@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.7.0**（2026-12-06）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.7.1**（2026-12-06）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -204,6 +204,16 @@ python annotation/finalize_rubric.py
 3. 交易所尚未发布下一年度安排时，用国务院办公厅年度节假日安排兜底，并标记 `provisional`。
 
 周末始终休市；调休上班的周六/周日不视为交易日。2027 年交易所公告发布后，替换 `exchange_calendar.py` 中的 provisional 表即可。
+
+调度器每天最多检查一次交易所官方页面：
+
+- 发现新年度已发布但内置表未覆盖时，只打印警告，不自动改表；
+- 检查结果缓存到 `output/.calendar_check.json`，失败也不阻塞抓取；
+- 也可手动检查：
+
+```bash
+python -m utils.exchange_calendar --no-cache
+```
 
 ### 输出到 `output/read` 的 Excel
 

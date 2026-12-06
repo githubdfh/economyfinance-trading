@@ -26,7 +26,12 @@ from storage.json_storage import JsonFileStorage
 from utils.config import load_config, resolve_path
 from utils.content_filter import is_unreadable
 from utils.dedup import DedupEngine, clean_text
-from utils.exchange_calendar import CST, calendar_info, load_non_trading_days
+from utils.exchange_calendar import (
+    CST,
+    calendar_info,
+    check_official_update_cached,
+    load_non_trading_days,
+)
 from utils.lang_filter import is_news_chinese
 from utils.logger import setup_logger
 from utils.rubric_v1 import classify as rubric_classify
@@ -437,6 +442,21 @@ class SignalCollector:
         logger.info(f"启用数据源: {len(self.spiders)} 个")
         logger.info(f"单源最大翻页: {max_pages}")
         logger.info("=" * 60)
+
+        # 每天最多检查一次交易所官方休市安排；只提示，不自动改表
+        try:
+            cal = await asyncio.to_thread(check_official_update_cached)
+            if cal.get("needs_update"):
+                logger.warning(
+                    f"[交易日历] 交易所已发布 {cal.get('latest_year')} 年安排，"
+                    f"当前内置表状态={cal.get('status')}，请更新 utils/exchange_calendar.py"
+                )
+            elif cal.get("ok"):
+                logger.info(f"[交易日历] 官方检查通过：最新年度 {cal.get('latest_year')}")
+            else:
+                logger.debug(f"[交易日历] 官方检查失败：{cal.get('error')}")
+        except Exception as e:
+            logger.debug(f"[交易日历] 官方检查异常：{e}")
 
         # 逐个爬虫批量抓取
         for source_id, spider in self.spiders.items():

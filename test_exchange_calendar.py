@@ -6,7 +6,12 @@
 import unittest
 from datetime import date, datetime
 
-from utils.exchange_calendar import load_non_trading_days, non_trading_days_for
+from utils.exchange_calendar import (
+    calendar_info,
+    load_non_trading_days,
+    non_trading_days_for,
+    parse_latest_year,
+)
 from utils.trading_calendar import (
     CST, calc_batch_window, get_previous_trading_day, is_trading_day,
 )
@@ -25,6 +30,12 @@ class ExchangeCalendarTest(unittest.TestCase):
     def test_2027_spring_festival(self):
         self.assertIn(date(2027, 2, 8), non_trading_days_for(2027))
         self.assertFalse(is_trading_day(datetime(2027, 2, 8, tzinfo=CST), self.holidays))
+        self.assertEqual(calendar_info(2027)["status"], "provisional")
+
+    def test_parse_latest_official_year(self):
+        html = "<h2>2026年休市安排</h2><h2>2027年休市安排</h2>"
+        self.assertEqual(parse_latest_year(html), 2027)
+        self.assertIsNone(parse_latest_year("无年度安排"))
 
     def test_previous_trading_day_across_holiday(self):
         prev = get_previous_trading_day(datetime(2026, 10, 8, tzinfo=CST), self.holidays)
