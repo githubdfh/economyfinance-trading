@@ -1,7 +1,7 @@
 # 版本记录（CHANGELOG）
 
 > 项目：股票交易信号捕捉系统 / 财经讯息收集模块
-> 当前版本：**v0.6.5**（2026-12-06）
+> 当前版本：**v0.6.6**（2026-12-06）
 
 ## 关于版本号
 
@@ -26,6 +26,7 @@
 
 | 版本 | 日期 | 类型 | 主题 | 关键结果 |
 |------|------|------|------|----------|
+| **v0.6.6** | 2026-12-06 | 入口/分析 | complete 去掉重要性、强制 LLM | 不输出重要性列；LLM 失败不回退规则 |
 | **v0.6.5** | 2026-12-06 | 入口/功能 | run 三分化：complete / incomplete / significant | incomplete 恢复重要性列；significant 丢弃 <3 星 |
 | **v0.6.4** | 2026-12-06 | 定稿 | Rubric v1.0 定稿 | 本周复验 20/20 一致；标注程序关闭；定稿包 |
 | **v0.6.3** | 2026-12-06 | 规则/过滤 | 本周复验收口、CLS 付费类型过滤 | W001 删除；19 条已复验全部一致；W021 待复核 |
@@ -94,6 +95,35 @@
 ---
 
 ## 三、详细版本记录
+
+### v0.6.6（2026-12-06）— complete 去掉重要性、强制 LLM
+
+**改动**
+
+- `run_complete.py`
+  - 设置 `with_importance=False`：`output/read` 不再输出“重要性”列；
+  - 强制 `benefit_analysis.mode="llm"`；
+  - 移除 `--rules` / `--llm` 参数，complete 入口不再支持规则分析；
+  - 设置 `allow_rules_fallback=False`：LLM 失败时不回退规则模式。
+- `scheduler.py`
+  - 新增 `allow_rules_fallback` 开关；
+  - LLM 失败且不允许回退时记录错误，不执行规则分析。
+
+**入口状态**
+
+| 入口 | 分析方式 | 重要性列 |
+|---|---|---|
+| `run_complete.py` | **仅 LLM** | **不输出** |
+| `run_incomplete.py` | 不做利好分析 | 输出 |
+| `run_significant.py` | 不做利好分析 | 输出（>=3 星） |
+
+**说明**
+
+- complete 需要配置 `ANTHROPIC_API_KEY`；
+- 未配置或 LLM 调用失败时，complete 不会退回规则分析；
+- 重要性字段仍由爬虫写入 DB/JSONL，但 complete 的 Excel 不再展示。
+
+---
 
 ### v0.6.5（2026-12-06）— run 入口三分化
 

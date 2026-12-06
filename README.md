@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.6.5**（2026-12-06）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.6.6**（2026-12-06）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -28,7 +28,7 @@ stock-signal-system/
 ├── docs/
 │   └── importance-rubric.md # 重要性分级 rubric
 ├── annotation/             # Rubric 测试集与查验脚本
-├── run_complete.py         # 启动入口：抓取 + 利好分析 + 报表
+├── run_complete.py         # 启动入口：抓取 + LLM 分析 + 报表（不输出重要性列）
 ├── run_incomplete.py       # 启动入口：仅抓取（保留重要性列）
 ├── run_significant.py      # 启动入口：只保留 >=3 星重要资讯
 ├── test_sources.py         # 单源测试
@@ -89,7 +89,7 @@ python test_sources.py
 ### 3. 启动系统
 
 ```bash
-# 完整流程：抓取 + 利好分析 + 生成报表
+# 完整流程：抓取 + LLM 分析 + 生成报表（不输出重要性列）
 python run_complete.py
 
 # 仅抓取：只存原始数据，不做利好分析、不生成利好报表
@@ -106,11 +106,13 @@ python run_complete.py --debug
 
 | 入口 | 抓取 | 利好分析 | 数据/财经资讯报表 | output/read Excel | 重要性过滤 |
 |------|------|---------|------------------|-------------------|------------|
-| `run_complete.py` | ✓ | ✓ | ✓ | 含"重要性"列 | 不过滤 |
+| `run_complete.py` | ✓ | ✓（仅 LLM） | ✓ | **不含"重要性"列** | 不过滤 |
 | `run_incomplete.py` | ✓ | ✗ | ✗ | 含"重要性"列 | 不过滤 |
 | `run_significant.py` | ✓ | ✗ | ✗ | 含"重要性"列 | **丢弃 <3 星** |
 
 `run_significant.py --min-importance 4` 可只保留 4/5 星。
+
+> `run_complete.py` 强制使用 LLM 分析，不启用规则回退；请先配置 `ANTHROPIC_API_KEY`。
 
 ### 4. 查询数据
 ```bash

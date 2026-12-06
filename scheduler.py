@@ -91,6 +91,8 @@ class SignalCollector:
 
         # 是否执行利好分析（可由外部设置）
         self.with_analysis = True
+        # LLM 分析失败时是否允许回退规则模式（complete 入口设为 False）
+        self.allow_rules_fallback = True
         # 是否在 JSONL→Excel 输出重要性列（incomplete/significant 也保留）
         self.with_importance = True
         # 重要性门槛：低于该等级的消息在入库前丢弃（1=不过滤）
@@ -527,8 +529,11 @@ class SignalCollector:
             llm_cfg = self.config.get("llm", {})
             ok = await self._analyze_benefits_llm(items_to_analyze, llm_cfg)
             if not ok:
-                logger.info("[利好分析] LLM 模式不可用，自动回退到规则模式")
-                self._analyze_benefits_rules(items_to_analyze, max_companies)
+                if self.allow_rules_fallback:
+                    logger.info("[利好分析] LLM 模式不可用，自动回退到规则模式")
+                    self._analyze_benefits_rules(items_to_analyze, max_companies)
+                else:
+                    logger.error("[利好分析] LLM 分析失败，且当前入口已禁用规则回退")
         else:
             logger.warning(f"[利好分析] 未知模式: {mode}，跳过分析")
 
