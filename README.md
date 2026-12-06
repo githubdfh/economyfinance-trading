@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.6.9**（2026-12-06）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.7.0**（2026-12-06）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -13,6 +13,7 @@
 - **多平台折叠[M]**：同一报道被不同平台重复收录时，折叠到首次收录的那条上，并标注"多平台验证[M]"
 - **多重存储**：SQLite 数据库 + JSON 行文件（按天归档）
 - **VIP/不可读过滤**：抓取阶段剔除付费、会员专享、登录后可见和空内容
+- **交易所休市日历**：按上交所/国务院官方安排处理法定节假日，批量窗口自动跨过长假
 - **重要性分级**：按信息类型分 5 档（国家政策/行业/公司/新内容/低信息），入库时由 Rubric v1.0 统一重算
 - **重要性可审计**：每条记录带 `importance_reason`，记录 Rubric 命中的主体、规则和判定理由
 - **重要性 Rubric**：五档定义、优先级和边界规则见 `docs/importance-rubric.md`
@@ -33,6 +34,7 @@ stock-signal-system/
 ├── run_significant.py      # 启动入口：只保留 >=3 星重要资讯
 ├── test_sources.py         # 单源测试
 ├── test_importance.py      # 重要性规则单测
+├── test_exchange_calendar.py # 交易所休市日历单测
 ├── query_db.py             # 数据查询
 ├── scheduler.py            # 核心调度器
 ├── models/
@@ -55,6 +57,7 @@ stock-signal-system/
 │   ├── time_parser.py      # 时间解析
 │   ├── importance.py       # 重要性规则/标签/颜色
 │   ├── content_filter.py   # VIP/付费/不可读过滤
+│   ├── exchange_calendar.py # 交易所/法定节假日休市日历
 │   ├── dedup.py            # 去重/多平台折叠引擎
 │   ├── dedupe_jsonl.py     # JSONL 归档去重工具
 │   └── backfill_importance.py  # 历史重要性依据回填
@@ -189,8 +192,18 @@ python annotation/finalize_rubric.py
 
 > **注意**
 > 1. 工作日 09:30 之后运行，窗口终点仍是当日 09:30，开盘后的新闻不会被本次批量任务收录（批量版设计为开盘前运行）。
-> 2. 目前只按周一~周五判断交易日，未接入法定节假日历，长假后的窗口起点可能落在非交易日，假期资讯会漏抓。
+> 2. 已接入交易所/国务院法定节假日休市安排；长假后窗口会自动回退到上一个真实交易日。2027 年交易所年度安排尚未发布时，先用国务院办公厅 2027 年安排作 provisional 兜底。
 > 3. 如果某个源明显缺数据，先看该源日志里的"回补完成：N 页，窗口内 M 条，起止时间"。页数打满 `max_pages` 且起点没到窗口开始，说明还需要调大该源的 `max_pages`。
+
+### 交易日历来源
+
+`utils/exchange_calendar.py` 按以下优先级维护休市日：
+
+1. 上交所「年度休市安排」：<https://www.sse.com.cn/disclosure/dealinstruc/closed/>
+2. 深交所通知公告：<https://www.szse.cn/disclosure/notice/general/index.html>
+3. 交易所尚未发布下一年度安排时，用国务院办公厅年度节假日安排兜底，并标记 `provisional`。
+
+周末始终休市；调休上班的周六/周日不视为交易日。2027 年交易所公告发布后，替换 `exchange_calendar.py` 中的 provisional 表即可。
 
 ### 输出到 `output/read` 的 Excel
 

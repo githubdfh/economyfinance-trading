@@ -13,6 +13,7 @@
 """
 import asyncio
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -25,6 +26,7 @@ from storage.json_storage import JsonFileStorage
 from utils.config import load_config, resolve_path
 from utils.content_filter import is_unreadable
 from utils.dedup import DedupEngine, clean_text
+from utils.exchange_calendar import CST, calendar_info, load_non_trading_days
 from utils.lang_filter import is_news_chinese
 from utils.logger import setup_logger
 from utils.rubric_v1 import classify as rubric_classify
@@ -348,9 +350,17 @@ class SignalCollector:
         batch_cfg = self.config.get("batch", {})
         close_time = batch_cfg.get("close_time", "15:00")
         open_time = batch_cfg.get("open_time", "09:30")
+        now = datetime.now(CST)
+        for year in (now.year, now.year + 1):
+            info = calendar_info(year)
+            if info["status"] != "official":
+                logger.warning(
+                    f"[交易日历] {year} 年状态={info['status']}，来源：{info['source'] or '无'}"
+                )
         return calc_batch_window(
             close_time=close_time, open_time=open_time,
             include_weekend=True,  # ✅ 周末不跳过，而是扩展到从周五收盘到当前
+            non_trading_days=load_non_trading_days(),
         )
 
     async def start(self):
