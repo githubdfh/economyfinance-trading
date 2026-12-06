@@ -1,0 +1,29 @@
+{
+  "seed": 20261208,
+  "n": 20,
+  "excluded": 300,
+  "levels": {
+    "2": 4,
+    "3": 6,
+    "4": 3,
+    "1": 5,
+    "5": 2
+  },
+  "buckets": {
+    "industry": 4,
+    "company": 4,
+    "general": 4,
+    "national": 4,
+    "low": 4
+  },
+  "sources": {
+    "gelonghui": 3,
+    "eastmoney": 6,
+    "stcn": 5,
+    "ths": 4,
+    "jin10": 1,
+    "cls": 1
+  },
+  "dates": 16,
+  "rubric": "type5-v1.0 / v0.6.1"
+}

@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+启动脚本 - 仅抓取版（incomplete）
+
+仅执行数据抓取和存储，不做利好分析；保留重要性分级列。
+适用于：
+- 快速获取原始数据
+- 后续手动分析
+- 数据备份
+
+用法:
+  python run_incomplete.py              # 仅抓取，不做分析
+  python run_incomplete.py --debug      # 调试模式
+
+输出:
+  - output/news/*.jsonl  - 原始 JSONL 数据
+  - output/read/*.xlsx   - 转换后的 Excel 文件（含重要性列）
+"""
+import asyncio
+import argparse
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+from scheduler import SignalCollector
+from utils.logger import setup_logger
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="股票交易信号收集系统 - 仅抓取版",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+示例:
+  python run_incomplete.py              # 仅抓取当天数据
+  python run_incomplete.py --debug      # 调试模式运行
+        """
+    )
+    parser.add_argument("--config", default="config.yaml", help="配置文件路径")
+    parser.add_argument("--debug", action="store_true", help="调试模式")
+
+    args = parser.parse_args()
+
+    if args.debug:
+        setup_logger(level="DEBUG")
+
+    config_path = Path(__file__).parent / args.config
+
+    collector = SignalCollector(config_path=str(config_path))
+
+    # 仅抓取模式：不做利好分析，但保留重要性分级列
+    collector.with_analysis = False
+    collector.with_importance = True
+
+    asyncio.run(_run(collector))
+
+
+async def _run(collector: SignalCollector):
+    await collector.init()
+    collector.setup_spiders()
+    await collector.start()
+
+
+if __name__ == "__main__":
+    main()

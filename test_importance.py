@@ -1,0 +1,74 @@
+"""重要性等级规则测试（无网络依赖）。
+
+运行：
+    python test_importance.py
+"""
+import unittest
+
+from utils.importance import (
+    color,
+    label,
+    score_cls,
+    score_eastmoney,
+    score_gelonghui,
+    score_jin10,
+    score_stcn,
+    score_ths,
+    to_int,
+)
+
+
+class ImportanceRuleTest(unittest.TestCase):
+    def test_labels_are_low_to_high(self):
+        self.assertEqual([label(i) for i in range(1, 6)],
+                         ["普通", "一般", "重要", "重大", "超级"])
+        self.assertNotEqual(color(1), color(5))
+
+    def test_to_int(self):
+        self.assertEqual(to_int("3"), 3)
+        self.assertEqual(to_int("3.0"), 3)
+        self.assertEqual(to_int(True), 1)
+        self.assertEqual(to_int("true"), 1)
+        self.assertEqual(to_int("bad", 7), 7)
+
+    def test_jin10(self):
+        self.assertEqual([score_jin10(i).level for i in range(4)], [2, 3, 4, 5])
+        self.assertIn("important", score_jin10(2).reason)
+
+    def test_cls(self):
+        self.assertEqual(score_cls(0).level, 2)
+        self.assertEqual(score_cls(1).level, 3)
+        self.assertEqual(score_cls("A").level, 4)
+        self.assertEqual(score_cls("B").level, 3)
+        self.assertEqual(score_cls("C").level, 2)
+        self.assertEqual(score_cls("C", is_top=True).level, 4)
+
+    def test_eastmoney(self):
+        self.assertEqual(score_eastmoney(1, "普通").level, 2)
+        self.assertEqual(score_eastmoney(3, "普通").level, 3)
+        self.assertEqual(score_eastmoney(1, "央行重磅政策").level, 3)
+
+    def test_gelonghui(self):
+        self.assertEqual([score_gelonghui(i).level for i in range(5)],
+                         [2, 2, 3, 4, 5])
+
+    def test_ths(self):
+        self.assertEqual([score_ths(i).level for i in range(5)],
+                         [2, 2, 3, 4, 5])
+        self.assertEqual(score_ths(True).level, 4)
+
+    def test_stcn(self):
+        self.assertEqual(score_stcn(0, 0, "普通").level, 2)
+        self.assertEqual(score_stcn(1, 0, "普通").level, 3)
+        self.assertEqual(score_stcn(0, 1, "普通").level, 4)
+        self.assertEqual(score_stcn(0, 0, "央行发布").level, 3)
+
+    def test_reason_is_readable(self):
+        decision = score_jin10(2)
+        self.assertIn("金十数据", decision.reason)
+        self.assertIn("4星", decision.reason)
+        self.assertIn("重大", decision.reason)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

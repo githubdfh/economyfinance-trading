@@ -1,0 +1,205 @@
+"""
+SQLite 存储 - 异步
+"""
+import json
+import os
+import sqlite3
+from pathlib import Path
+from typing import List, Optional
+
+import aiosqlite
+from loguru import logger
+
+from models import NewsItem
+
+
+SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS news (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_id TEXT NOT NULL,
+    source TEXT NOT NULL,
+    source_name TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    content TEXT NOT NULL DEFAULT '',
+    url TEXT NOT NULL DEFAULT '',
+    publish_time REAL NOT NULL DEFAULT 0,
+    fetch_time REAL NOT NULL DEFAULT 0,
+    category TEXT NOT NULL DEFAULT '',
+    channel TEXT NOT NULL DEFAULT '',
+    importance INTEGER NOT NULL DEFAULT 2,
+    importance_reason TEXT NOT NULL DEFAULT '',
+    related_stocks TEXT NOT NULL DEFAULT '[]',
+    tags TEXT NOT NULL DEFAULT '[]',
+    is_breaking INTEGER NOT NULL DEFAULT 0,
+    is_update INTEGER NOT NULL DEFAULT 0,
+    content_hash TEXT NOT NULL DEFAULT '',
+    raw_data TEXT NOT NULL DEFAULT '{}',
+    folded_sources TEXT NOT NULL DEFAULT '[]',
+    folded_count INTEGER NOT NULL DEFAULT 0,
+    is_multi INTEGER NOT NULL DEFAULT 0,
+    created_at REAL NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_news_publish_time ON news(publish_time);
+CREATE INDEX IF NOT EXISTS idx_news_source ON news(source, source_id);
+CREATE INDEX IF NOT EXISTS idx_news_content_hash ON news(content_hash);
+CREATE INDEX IF NOT EXISTS idx_news_importance ON news(importance);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_news_unique ON news(source, source_id);
+"""
+
+
+class SQLiteStorage:
+    """异步 SQLite 存储"""
+
+    def __init__(self, db_path: str = "./data/news.db"):
+        self.db_path = db_path
+        Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+
+    async def init_db(self):
+        """初始化数据库表（含旧库字段迁移）"""
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.executescript(SCHEMA_SQL)
+
+            # 兼容旧库：补充多平台折叠字段
+            async with db.execute("PRAGMA table_info(news)") as cur:
+                columns = {row[1] for row in await cur.fetchall()}
+            migrations = {
+                "folded_sources": "TEXT NOT NULL DEFAULT '[]'",
+                "folded_count": "INTEGER NOT NULL DEFAULT 0",
+                "is_multi": "INTEGER NOT NULL DEFAULT 0",
+                "importance_reason": "TEXT NOT NULL DEFAULT ''",
+            }
+            for column, ddl in migrations.items():
+                if column not in columns:
+                    await db.execute(f"ALTER TABLE news ADD COLUMN {column} {ddl}")
+                    logger.info(f"数据库迁移：新增字段 {column}")
+
+            await db.commit()
+        logger.info(f"数据库初始化完成: {self.db_path}")
+
+    async def save(self, item: NewsItem) -> bool:
+        """保存单条新闻，已存在则忽略（返回 False）"""
+        sql = """
+            INSERT OR IGNORE INTO news
+            (source_id, source, source_name, title, content, url,
+             publish_time, fetch_time, category, channel, importance, importance_reason,
+             related_stocks, tags, is_breaking, is_update, content_hash, raw_data, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """
+        params = (
+            item.id,
+            item.source,
+            item.source_name,
+            item.title,
+            item.content,
+            item.url,
+            item.publish_time,
+            item.fetch_time,
+            item.category,
+            item.channel,
+            int(item.importance),
+            str(item.importance_reason or ""),
+            json.dumps(item.related_stocks, ensure_ascii=False),
+            json.dumps(item.tags, ensure_ascii=False),
+            1 if item.is_breaking else 0,
+            1 if item.is_update else 0,
+            item.content_hash,
+            json.dumps(item.raw_data, ensure_ascii=False),
+            item.fetch_time,
+        )
+        try:
+            async with aiosqlite.connect(self.db_path) as db:
+                cur = await db.execute(sql, params)
+                await db.commit()
+                return cur.rowcount > 0
+        except Exception as e:
+            logger.error(f"保存新闻失败 [{item.source}]: {e}")
+            return False
+
+    async def save_batch(self, items: List[NewsItem]) -> int:
+        """批量保存，返回新增条数"""
+        if not items:
+            return 0
+        count = 0
+        for item in items:
+            if await self.save(item):
+                count += 1
+        return count
+
+    async def update_fold(self, item: NewsItem) -> bool:
+        """把折叠信息（重复来源列表 / 多平台标记）更新到已保存的报道行"""
+        sql = """
+            UPDATE news
+            SET folded_sources = ?, folded_count = ?, is_multi = ?, importance_reason = ?
+            WHERE source = ? AND source_id = ?
+        """
+        params = (
+            json.dumps(item.folded_sources, ensure_ascii=False),
+            int(item.folded_count),
+            1 if item.is_multi_source else 0,
+            str(item.importance_reason or ""),
+            item.source,
+            item.id,
+        )
+        try:
+            async with aiosqlite.connect(self.db_path) as db:
+                cur = await db.execute(sql, params)
+                await db.commit()
+                return cur.rowcount > 0
+        except Exception as e:
+            logger.error(f"更新折叠信息失败 [{item.source}]: {e}")
+            return False
+
+    async def query_recent(self, hours: int = 24, limit: int = 100,
+                           source: Optional[str] = None,
+                           min_importance: int = 0) -> List[dict]:
+        """查询最近 N 小时的新闻"""
+        import time
+        since = time.time() - hours * 3600
+
+        sql = """
+            SELECT source_id, source, source_name, title, content, url,
+                   publish_time, fetch_time, category, channel, importance, importance_reason,
+                   related_stocks, tags, is_breaking, content_hash,
+                   folded_sources, folded_count, is_multi
+            FROM news
+            WHERE publish_time > ? AND importance >= ?
+        """
+        params = [since, min_importance]
+
+        if source:
+            sql += " AND source = ?"
+            params.append(source)
+
+        sql += " ORDER BY publish_time DESC LIMIT ?"
+        params.append(limit)
+
+        async with aiosqlite.connect(self.db_path) as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute(sql, params) as cur:
+                rows = await cur.fetchall()
+                result = []
+                for row in rows:
+                    d = dict(row)
+                    d["related_stocks"] = json.loads(d["related_stocks"])
+                    d["tags"] = json.loads(d["tags"])
+                    try:
+                        d["folded_sources"] = json.loads(d.get("folded_sources") or "[]")
+                    except (TypeError, ValueError):
+                        d["folded_sources"] = []
+                    result.append(d)
+                return result
+
+    def stats(self) -> dict:
+        """统计信息（同步）"""
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cur = conn.execute("SELECT COUNT(*) FROM news")
+                total = cur.fetchone()[0]
+                cur = conn.execute(
+                    "SELECT source, COUNT(*) FROM news GROUP BY source ORDER BY COUNT(*) DESC"
+                )
+                by_source = dict(cur.fetchall())
+                return {"total": total, "by_source": by_source}
+        except Exception:
+            return {"total": 0, "by_source": {}}

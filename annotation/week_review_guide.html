@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>本周复验样本 - Rubric v0.6.2</title>
+<style>
+body{margin:0;padding:28px 18px 50px;background:#f8fafc;color:#1f2937;
+font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;line-height:1.75;font-size:15px}
+main{max-width:980px;margin:0 auto;background:#fff;border:1px solid #d1d5db;border-radius:10px;padding:36px 44px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:20px;margin:28px 0 8px;border-bottom:2px solid #e5e7eb;padding-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}th,td{border:1px solid #d1d5db;padding:8px}
+th{background:#f1f5f9}.callout{background:#eff6ff;border-left:4px solid #1d4ed8;padding:12px 16px;margin:14px 0}
+.warn{background:#fff7ed;border-left:4px solid #ea580c;padding:12px 16px;margin:14px 0}
+code{background:#f3f4f6;padding:1px 5px;border-radius:3px}
+.footer{margin-top:30px;padding-top:12px;border-top:1px solid #d1d5db;color:#6b7280;font-size:13px}
+</style>
+</head>
+<body><main>
+
+<h1>本周复验样本（n=20）</h1>
+<p>类型 5 档 Rubric v0.6.3（已冻结）｜2026-11-30～2026-12-06</p>
+
+<div class="callout"><strong>这是复验集，不是标注任务。</strong><br>
+打开 <code>01_本周复验样本_20.xlsx</code>，自动等级是规则初判；请在“人工复核”列写你的判断。</div>
+
+<h2>规则</h2>
+<table>
+<tr><th>等级</th><th>标准</th></tr>
+<tr><td>5 国家政策</td><td>中国国家级政策、国家级部委全国性行业政策、制度、监管、重大会议决定</td></tr>
+<tr><td>4 行业相关</td><td>行业政策、规则、供需/价格变化、地方行业政策；龙头明确改变行业</td></tr>
+<tr><td>3 单个公司公告</td><td>单公司公告、重大事件、监管处罚；非龙头行业事件</td></tr>
+<tr><td>2 稍微有新内容</td><td>有新增、可验证事实，但不属于 3/4/5；例行数据、项目进展、央行日常操作</td></tr>
+<tr><td>1 废话/汇总/外国大部分/假设</td><td>无新增事实、汇总、外国普通消息、预测/假设、纯行情、广告、传闻</td></tr>
+</table>
+<p><strong>优先级 5&gt;4&gt;3&gt;2&gt;1，重叠取最高。</strong></p>
+<div class="warn">
+本轮已按裁决执行：<br>
+- 商务部/工信部等全国性政策、配额、反倾销 → 5；纯工作会 → 2；<br>
+- 外国小国、持续战争无新升级 → 1；券商预测重大政策 → 1；<br>
+- 地方政策 → 4，地方数据 → 2；<br>
+- VIP/不可读已在抓取阶段过滤。
+</div>
+
+<h2>怎么查验</h2>
+<ol>
+<li>看标题、正文、原文链接；</li>
+<li>看“自动等级 / 规则 / 判定理由”是否合理；</li>
+<li>在“人工复核(1-5)”填你的判断；</li>
+<li>在“复核意见”写一句理由，尤其是自动与你不一致的地方。</li>
+</ol>
+
+<h2>样本说明</h2>
+<p>本周数据中按类型分层随机抽 20 条；已排除此前 300 条标注样本和旧测试集，并过滤 VIP/不可读内容。自动初判不是最终答案。</p>
+<p>清洗版中 W001 因财联社 <code>type=20072</code>（VIP 专享/付费）被删除，W021 为替换样本，待复核；W002～W020 保留原复验结论。</p>
+
+<div class="footer">本周复验样本 · Rubric v0.6.3 · 2026-12-06</div>
+</main></body></html>

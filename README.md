@@ -1,0 +1,324 @@
+# 股票交易信号捕捉系统 - 财经讯息收集模块
+
+以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
+
+> 当前版本：**v0.6.5**（2026-12-06）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+
+## 功能特性
+
+- **6 大主流财经信源**：金十数据、财联社、东方财富、格隆汇、同花顺、证券时报
+- **实时推送**：金十数据支持 WebSocket 实时推送（秒级延迟）
+- **多模式抓取**：HTTP 接口轮询 + WebSocket 推送 + HTML 兜底
+- **统一数据模型**：所有信源归一化为 `NewsItem` 结构
+- **多平台折叠[M]**：同一报道被不同平台重复收录时，折叠到首次收录的那条上，并标注"多平台验证[M]"
+- **多重存储**：SQLite 数据库 + JSON 行文件（按天归档）
+- **VIP/不可读过滤**：抓取阶段剔除付费、会员专享、登录后可见和空内容
+- **重要性分级**：5 级重要性统一映射，重要消息高亮显示
+- **重要性可审计**：每条记录带 `importance_reason`，记录源字段、关键词或 `is_top/is_red` 依据
+- **重要性 Rubric**：1～5 级判定标准、决策树与升降级规则见 `docs/importance-rubric.md`
+- **异步架构**：基于 asyncio / httpx，高并发低资源占用
+
+## 项目结构
+
+```
+stock-signal-system/
+├── config.yaml             # 全局配置
+├── requirements.txt        # Python 依赖
+├── CHANGELOG.md            # 版本与构筑优化记录
+├── docs/
+│   └── importance-rubric.md # 重要性分级 rubric
+├── annotation/             # Rubric 测试集与查验脚本
+├── run_complete.py         # 启动入口：抓取 + 利好分析 + 报表
+├── run_incomplete.py       # 启动入口：仅抓取（保留重要性列）
+├── run_significant.py      # 启动入口：只保留 >=3 星重要资讯
+├── test_sources.py         # 单源测试
+├── test_importance.py      # 重要性规则单测
+├── query_db.py             # 数据查询
+├── scheduler.py            # 核心调度器
+├── models/
+│   └── news_item.py        # 统一消息模型
+├── spiders/
+│   ├── base.py             # 爬虫基类
+│   ├── jin10.py            # 金十数据
+│   ├── cls.py              # 财联社
+│   ├── eastmoney.py        # 东方财富
+│   ├── gelonghui.py        # 格隆汇
+│   ├── ths.py              # 同花顺
+│   └── stcn.py             # 证券时报
+├── storage/
+│   ├── sqlite_storage.py   # SQLite 存储
+│   └── json_storage.py     # JSON 文件存储
+├── utils/
+│   ├── config.py           # 配置加载
+│   ├── logger.py           # 日志配置
+│   ├── http_client.py      # HTTP 客户端（带重试/UA轮换）
+│   ├── time_parser.py      # 时间解析
+│   ├── importance.py       # 重要性规则/标签/颜色
+│   ├── content_filter.py   # VIP/付费/不可读过滤
+│   ├── dedup.py            # 去重/多平台折叠引擎
+│   ├── dedupe_jsonl.py     # JSONL 归档去重工具
+│   └── backfill_importance.py  # 历史重要性依据回填
+├── data/                   # SQLite 数据库目录
+├── logs/                   # 日志目录
+└── output/
+    ├── news/               # JSONL 归档目录
+    └── read/               # 窗口内 JSONL 转出的 Excel
+```
+
+## 快速开始
+
+### 1. 安装依赖
+
+```bash
+cd /d/stock-signal-system
+pip install -r requirements.txt
+```
+
+### 2. 测试数据源
+
+```bash
+# 测试单个数据源
+python test_sources.py jin10    # 金十数据
+python test_sources.py cls      # 财联社
+python test_sources.py eastmoney # 东方财富
+
+# 查看所有可用源
+python test_sources.py
+```
+
+### 3. 启动系统
+
+```bash
+# 完整流程：抓取 + 利好分析 + 生成报表
+python run_complete.py
+
+# 仅抓取：只存原始数据，不做利好分析、不生成利好报表
+python run_incomplete.py
+
+# 重要资讯：丢弃 3 星以下，只保留 3/4/5 星
+python run_significant.py
+
+# 调试模式（更详细日志）
+python run_complete.py --debug
+```
+
+三个入口的差别：
+
+| 入口 | 抓取 | 利好分析 | 数据/财经资讯报表 | output/read Excel | 重要性过滤 |
+|------|------|---------|------------------|-------------------|------------|
+| `run_complete.py` | ✓ | ✓ | ✓ | 含"重要性"列 | 不过滤 |
+| `run_incomplete.py` | ✓ | ✗ | ✗ | 含"重要性"列 | 不过滤 |
+| `run_significant.py` | ✓ | ✗ | ✗ | 含"重要性"列 | **丢弃 <3 星** |
+
+`run_significant.py --min-importance 4` 可只保留 4/5 星。
+
+### 4. 查询数据
+```bash
+# 查看最近24小时新闻
+python query_db.py
+
+# 查看最近6小时的重要新闻（重要性>=3）
+python query_db.py --hours 6 --importance 3
+
+# 只看财联社的
+python query_db.py --source cls
+
+# 查看数据库统计
+python query_db.py --stats
+```
+
+## 重要性复验集
+
+Rubric v1.0 已定稿，人工标注/校准路线已关闭。当前保留本周 n=20 复验定稿版：
+
+- `annotation/复验样本_20261206_定稿版.xlsx`
+- `annotation/packages/复验样本_20261206_定稿版.zip`
+
+查验方式：打开 Excel，对照标题/正文/原文链接，看“自动等级 / 规则 / 判定理由”，在“人工复核(1-5)”和“复核意见”填写你的判断。自动等级是 `utils/rubric_v1.py` 的规则初判，不是人工 gold。
+
+重新生成复验样本：
+
+```bash
+python annotation/make_week_sample.py
+
+# 清洗版（删 W001、补 W021）
+python annotation/clean_week_sample.py
+
+# 定稿（校验 20/20，生成定稿版）
+python annotation/finalize_rubric.py
+```
+
+详见 [annotation/README.md](annotation/README.md)。
+
+## 配置说明
+
+编辑 `config.yaml` 可以调整：
+
+- **数据库路径**：`database.path`
+- **抓取频率**：`fetch.interval`、各源单独的 `interval`
+- **抓取时间窗口**：`batch.close_time`（收盘）/ `batch.open_time`（开盘）/ `batch.max_pages`（单源翻页上限）
+- **去重参数**：`dedup.window_size`
+- **多平台折叠**：`dedup.fold.enabled` / `dedup.fold.title_threshold` / `dedup.fold.content_threshold` / `dedup.fold.window_hours`
+- **数据源开关**：`sources.<name>.enabled`
+- **重要性过滤**：`sources.<name>.min_importance`
+- **输出方式**：`output.console` / `output.database` / `output.json_file`
+
+## 抓取时间范围
+
+### 批量模式（`run_mode: batch`，当前默认）
+
+窗口不是固定时长，而是"上一交易日收盘 ~ 今日开盘"，由 `utils/trading_calendar.py` 的 `calc_batch_window()` 计算（见 `scheduler.py` 的 `_get_batch_window()`）：
+
+| 运行日 | 抓取窗口 |
+|--------|----------|
+| 周二 ~ 周五 | 前一日 15:00 ~ 当日 09:30 |
+| 周一 | 上周五 15:00 ~ 周一 09:30 |
+| 周六、周日 | 上周五 15:00 ~ **当前运行时刻**（覆盖整个周末） |
+
+示例：2026-12-01（周二）07:07 运行，窗口为
+
+```
+2026-11-30 15:00:00  ~  2026-12-01 09:30:00
+```
+
+- 收盘 / 开盘时间：`config.yaml` → `batch.close_time` / `batch.open_time`
+- 单源翻页上限：`batch.max_pages`（默认 **120** 页），也可用 `sources.<name>.max_pages` 单独覆盖。各源抓到窗口起点后会提前结束，不会真的翻满；金十 21 条/页、财联社 50 条/页、格隆汇 15 条/页
+- 金十历史数据：`flash_YYYYMMDD.js` 这个按天归档文件**已经失效**（实测当天和历史日都返回 404），现在改用 `flash-api.jin10.com/get_flash_list` 的 `max_time` 游标逐页回补；某一页失败只跳过该页，已抓到的部分保留
+
+> **注意**
+> 1. 工作日 09:30 之后运行，窗口终点仍是当日 09:30，开盘后的新闻不会被本次批量任务收录（批量版设计为开盘前运行）。
+> 2. 目前只按周一~周五判断交易日，未接入法定节假日历，长假后的窗口起点可能落在非交易日，假期资讯会漏抓。
+> 3. 如果某个源明显缺数据，先看该源日志里的"回补完成：N 页，窗口内 M 条，起止时间"。页数打满 `max_pages` 且起点没到窗口开始，说明还需要调大该源的 `max_pages`。
+
+### 输出到 `output/read` 的 Excel
+
+批量模式现在只把**窗口覆盖日期**的 JSONL 转成 Excel，而不是只转"最新一天"：
+
+- 控制项：`output.jsonl_to_excel.only_latest`（默认 `false`）；调度器还会按窗口日期（如周五、周六、周日）再过滤，不会重转整个归档目录。
+- 每个文件的转换条数会打印在 `[JSONL转换]` 日志里，例如 `news_20261204.jsonl -> 1934 条`。
+- 各源日志里的"抓取完成"现在分成两个数：**抓取到 N 条**（含重复、跨自然日）与**过滤/去重后新增 M 条**（真正入库）。之前显示 200+ 但 Excel 只有几十条，就是因为旧逻辑把"抓取到"当成了"新增"，且只转换了最新那一个文件。
+- **同一天多次运行**：`output/read/news_YYYYMMDD.xlsx` 文件名固定，后一次运行覆盖前一次，所以当天只保留最新快照；JSONL/数据库仍是累计追加，12 点的文件会包含 9 点已抓到的内容（同一窗口的超集），不会因为覆盖 Excel 而丢掉 9 点的数据。
+- **窗口内历史日**：周五、周六各保留一个 `news_YYYYMMDD.xlsx`，不会因为"当天只留最新"而把历史日一起截掉。
+
+### 实时模式（`run_mode: realtime`）
+
+没有固定时间窗口：持续轮询 / WebSocket 只处理新出现的条目，经跨源去重后入库；"范围"就是自启动以来的增量。
+
+### 其它时间相关参数
+
+- 多平台折叠的匹配窗口：`dedup.fold.window_hours`（默认 48 小时），只用于判断是否为同一报道，**与抓取范围无关**。
+- 同一份稿在轮询中只计一次（按 `source + id`），不会重复折叠或重复计数。
+
+## 多平台折叠与"多平台验证[M]"
+
+同一篇报道常被多家平台转发或改写，系统按以下方式处理：
+
+1. 首次收录的那条作为主记录（canonical）；
+2. 后续重复报道不再单独入库，而是**折叠**到主记录上：
+   - `folded_sources`：被折叠报道的来源、链接、标题、发布时间
+   - `folded_count`：累计折叠条数（含同平台重复）
+   - `is_multi_source`：覆盖 ≥2 个平台时为 `true`
+3. 报表 / 查询中，主记录来源显示为 `东方财富[M]`，`多平台验证` 列列出"东方财富、同花顺、财联社"。
+
+判定规则（`utils/dedup.py`）：
+
+- 内容哈希相同，或归一化标题完全相同（会去掉"财联社11月23日电，"这类前缀）
+- 标题字符二元组相似度 ≥ 0.85
+- 标题相似度 ≥ 0.60 且正文前 200 字相似度 ≥ 0.80
+- 正文前 200 字相似度 ≥ 0.95（同稿转载）
+- 以上都要求两边数字集合互相包含，避免把"11月22日汇总 / 11月23日汇总"、"PMI 48.7 / 51.2"这类模板化标题误合并
+
+同一份稿在轮询中反复出现时只计一次，不会重复折叠。相关开关与阈值见 `config.yaml` 的 `dedup.fold`。
+
+如果历史 JSONL 里已经有重复（多次运行重复追加），可运行归档去重工具：
+
+```bash
+python -m utils.dedupe_jsonl            # 预览
+python -m utils.dedupe_jsonl --apply    # 执行（按 source+id 只保留一条，优先保留折叠信息）
+```
+
+## 各数据源说明
+
+| 数据源 | 反爬难度 | 实时性 | 推荐模式 | 核心价值 |
+|--------|---------|--------|---------|---------|
+| 金十数据 | 中 | ⭐⭐⭐⭐⭐ | WebSocket | 7x24快讯、财经日历、宏观数据 |
+| 财联社 | 中高 | ⭐⭐⭐⭐ | 轮询(5s) | A股电报，最及时的A股快讯 |
+| 东方财富 | 低-中 | ⭐⭐⭐⭐ | 轮询(5s) | 7x24快讯、个股新闻、数据全面 |
+| 格隆汇 | 中高 | ⭐⭐⭐ | 轮询(10s) | 港股/中概股视角 |
+| 同花顺 | 中 | ⭐⭐⭐⭐ | 轮询(8s) | 快讯质量高、A股覆盖全 |
+| 证券时报 | 低-中 | ⭐⭐⭐ | 轮询(10s) | 官方权威媒体 |
+
+## 统一消息模型 (NewsItem)
+
+```python
+{
+    "id": "jin10_20240115001",        # 源站原始ID
+    "source": "jin10",                # 来源标识
+    "source_name": "金十数据",          # 来源中文名
+    "title": "快讯标题",               # 标题
+    "content": "详细内容...",          # 正文
+    "url": "https://...",             # 原文链接
+    "publish_time": 1705288200.0,     # 发布时间戳
+    "category": "快讯",                # 分类
+    "channel": "telegraph",           # 频道
+    "importance": 3,                  # 重要性(1-5)
+    "importance_reason": "财联社 level=1 → 3星（重要）",  # 判定依据
+    "related_stocks": ["000001"],     # 关联股票
+    "tags": ["政策", "金融"],          # 标签
+    "is_breaking": true,              # 是否突发
+    "is_update": false,               # 是否更新稿
+    "content_hash": "...",            # 内容哈希(去重用)
+    "folded_sources": [...],          # 被折叠的重复报道(来源/链接/标题/时间)
+    "folded_count": 3,                # 折叠条数
+    "is_multi_source": true,          # 是否多平台验证([M])
+}
+```
+
+## 重要性等级
+
+| 等级 | 含义 | 金十 | 财联社 |
+|------|------|------|--------|
+| 1 ★ | 普通 | 普通 | 普通 |
+| 2 ★★ | 一般 | — | — |
+| 3 ★★★ | 重要 | 重要 | 重要 |
+| 4 ★★★★ | 重大 | 重磅 | 电报头等 |
+| 5 ★★★★★ | 超级 | 超级 | — |
+
+> 完整判定标准（影响范围、强度、增量、可验证性、决策树、升降级规则）见 [docs/importance-rubric.md](docs/importance-rubric.md)。
+
+## 后续模块规划
+
+本系统是完整交易信号捕捉系统的第一阶段（讯息收集）。后续阶段包括：
+
+1. **信号分析引擎**：基于 NLP / LLM 对新闻进行情绪分析、事件提取、影响评分
+2. **股票关联引擎**：自动识别新闻关联的个股、行业、概念板块
+3. **信号评分系统**：多维度打分（重要性×情绪×热度×时效性）
+4. **实时推送模块**：WebHook / 钉钉 / 企业微信 / 邮件告警
+5. **回测框架**：历史新闻数据 + 行情数据回测信号有效性
+
+## 注意事项
+
+1. **接口变化**：财经网站接口可能随时调整，如某源抓取失败，请用浏览器开发者工具重新抓包
+2. **反爬策略**：请合理控制抓取频率，避免对目标站点造成压力
+3. **数据用途**：本系统仅供学习研究使用，请遵守相关法律法规和网站服务条款
+4. **投资建议**：系统输出的信号仅供参考，不构成任何投资建议
+
+## 常见问题
+
+**Q: 某个数据源抓不到数据怎么办？**
+
+A: 先运行 `python test_sources.py <源ID>` 看具体错误。常见原因：
+- 接口 URL 或参数变更，需要重新抓包
+- 被反爬拦截，可尝试增加请求间隔、添加 Cookie、使用代理
+- 网络问题（需代理/VPN）
+
+**Q: 如何添加新的数据源？**
+
+A: 在 `spiders/` 目录下新建文件，继承 `BaseSpider`，实现 `fetch()` 方法，然后在 `spiders/__init__.py` 的 `SPIDER_MAP` 中注册。
+
+**Q: 数据保存在哪里？**
+
+A: 
+- SQLite 数据库：`data/news.db`
+- JSON 归档：`output/news/news_YYYYMMDD.jsonl`
+- 日志：`logs/spider.log`

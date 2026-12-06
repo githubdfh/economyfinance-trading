@@ -1,0 +1,33 @@
+{
+  "seed": 20261209,
+  "n": 20,
+  "range": [
+    "2026-11-30",
+    "2026-12-06"
+  ],
+  "excluded_prior": 300,
+  "levels": {
+    "2": 3,
+    "3": 6,
+    "5": 1,
+    "1": 7,
+    "4": 3
+  },
+  "buckets": {
+    "industry": 4,
+    "company": 4,
+    "national": 4,
+    "general": 4,
+    "low": 4
+  },
+  "sources": {
+    "cls": 5,
+    "stcn": 2,
+    "eastmoney": 4,
+    "jin10": 4,
+    "ths": 3,
+    "gelonghui": 2
+  },
+  "dates": 5,
+  "rubric": "type5-v1.1 / v0.6.2"
+}

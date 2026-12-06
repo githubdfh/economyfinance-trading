@@ -1,0 +1,211 @@
+# 股票交易信号捕捉系统 - 配置文件
+
+# 数据库配置
+database:
+  path: ./data/news.db
+
+# 日志配置
+logging:
+  level: INFO
+  file: ./logs/spider.log
+  rotation: "10 MB"
+  retention: "30 days"
+
+# 运行模式
+# batch: 批量模式，抓取指定时间窗口后退出
+# realtime: 持续模式，7x24 小时轮询/实时推送
+run_mode: batch
+
+# 批量抓取模式配置（run_mode: batch 时生效）
+batch:
+  # 时间窗口：前一个交易日收盘 ~ 今日开盘
+  close_time: "15:00"    # 收盘时间
+  open_time: "09:30"     # 开盘时间
+  # 每个源最多翻页数量（防止无限翻页）
+  # 周末窗口是"周五 15:00 → 现在"，约 42~66 小时；按 15~50 条/页估算，
+  # 20 页只能回溯 1 天左右，会把周五整段截掉。这里放宽到 80，
+  # 各源抓到 start_time 后会自行提前结束，不会真的翻满。
+  # 金十每页只有 21 条，周一窗口（周五 15:00 → 周一 09:30）约需 85 页，
+  # 因此放宽到 120；其他源通常翻到窗口起点就提前停止。
+  max_pages: 120
+  # 每页条数
+  # 注：当前调度器未使用该值，分页大小由各数据源接口决定
+  #（金十 21 条/页、财联社 50 条/页、格隆汇 15 条/页）。
+  page_size: 50
+
+# 全局抓取配置（持续模式下的轮询间隔等）
+fetch:
+  # 请求间隔（秒），每个源独立计时
+  interval: 3
+  # 单次请求超时（秒）
+  timeout: 15
+  # 最大重试次数
+  max_retries: 3
+  # 重试间隔基数（秒）
+  retry_delay: 2
+
+# 去重配置
+dedup:
+  # 基于内容哈希去重的时间窗口（小时）
+  window_hours: 24
+  # 相似度阈值（0-1），用于标题相似度去重
+  similarity_threshold: 0.85
+  # 多平台折叠：同一报道被不同平台重复收录时，附到首次收录的报道上
+  # 达到 2 个及以上平台时，报表中标记为"多平台验证[M]"
+  fold:
+    enabled: true
+    # 近似匹配开关（false 时只做哈希 / 归一化标题的精确匹配）
+    fuzzy: true
+    # 参与折叠的时间窗口（小时）
+    window_hours: 48
+    # 标题相似度阈值（字符二元组 Jaccard，0-1）
+    title_threshold: 0.85
+    # 标题中等相似时，正文（前200字）需要达到的相似度
+    content_threshold: 0.80
+    # 单条报道最多挂多少条重复来源
+    max_folded: 12
+
+# 内容过滤配置
+filter:
+  # 只保留中文资讯（过滤英文为主的内容）
+  chinese_only: true
+  # 中文占比阈值，低于此值判定为非中文
+  chinese_threshold: 0.3
+  # 丢弃 VIP/付费/登录后可见/空内容（在去重和入库前）
+  unreadable: true
+
+# 利好公司分析配置
+benefit_analysis:
+  # 分析方式: rules（关键词规则，无需API） | llm（AI 模型，需要API Key）
+  # llm 模式下若 Key 未配置或调用失败，会自动回退到 rules 模式
+  mode: "llm"
+  # 最少分析重要性（1-5），低于此不分析
+  min_importance: 1
+  # 最多返回利好公司数量
+  max_companies: 5
+
+# LLM 配置（mode=llm 时生效）
+llm:
+  enabled: true
+  # 服务提供商: openai（DashScope 兼容模式也用此值）
+  provider: "openai"
+  # API Key
+  # 安全提示：真实 Key 请优先用环境变量注入，避免明文提交进 git。
+  #   PowerShell:  $env:ANTHROPIC_API_KEY = "sk-..."
+  #   此处留空即可自动读取环境变量；如需持久化也可把 Key 直接填到下面引号内。
+  api_key: ""
+  # API 地址（阿里云 DashScope OpenAI 兼容模式）
+  base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  # 模型（可选: qwen-max / qwen-plus / qwen3.8-max / qwen3-max / deepseek-v4-pro 等）
+  model: "qwen-max"
+  # 单次请求最大输出 token
+  max_tokens: 8000
+  # 每批分析的资讯条数
+  batch_size: 15
+  # 单次运行最多分析条数
+  max_analyze: 200
+  # 最低分析重要性（1-5），低于此重要性的不分析
+  min_importance: 2
+
+# 各数据源开关与配置
+sources:
+
+  # ===== 金十数据 =====
+  jin10:
+    enabled: true
+    # 实时模式: websocket | polling
+    mode: websocket
+    # 轮询间隔（秒），仅 polling 模式有效
+    polling_interval: 5
+    # 是否抓取财经日历
+    fetch_calendar: true
+    # 重要性过滤: 0=全部, 1=1星以上, 2=2星以上, 3=仅3星
+    min_importance: 0
+
+  # ===== 财联社 =====
+  cls:
+    enabled: true
+    # 轮询间隔（秒）
+    interval: 5
+    # 抓取频道: telegraph(电报), depth(深度)
+    channels:
+      - telegraph
+    # 重要性过滤: 0=全部, 1=普通以上, 2=重要以上, 3=仅重大
+    min_importance: 0
+
+  # ===== 东方财富 =====
+  eastmoney:
+    enabled: true
+    interval: 5
+    # 抓取栏目
+    columns:
+      - news_flash   # 7x24快讯
+      - stock_news   # 个股新闻
+    min_importance: 0
+
+  # ===== 格隆汇 =====
+  gelonghui:
+    enabled: true
+    interval: 10
+    # 抓取频道: popular(热门), all(全部), international(国际), ai(AI), HKStock(港股)
+    channels:
+      - popular
+    # 历史回补频道：popular 接口会忽略 liveId 游标，只有 all 支持向前翻页
+    history_channel: all
+    min_importance: 0
+
+  # ===== 同花顺 =====
+  ths:
+    enabled: true
+    interval: 8
+    columns:
+      - flash  # 7x24快讯
+    min_importance: 0
+
+  # ===== 证券时报 =====
+  stcn:
+    enabled: true
+    interval: 10
+    columns:
+      - kuaixun  # 快讯
+    min_importance: 0
+
+# 输出配置
+output:
+  # 是否写入控制台
+  console: true
+  # 是否写入数据库
+  database: true
+  # 是否写入JSON文件（按天归档）
+  json_file: true
+  json_dir: ./output/news
+  # Excel 报表（批量模式下生成）
+  excel:
+    enabled: true
+    # 输出目录
+    output_dir: "./数据/"
+    # 文件名（留空则自动生成 财经资讯_YYYYMMDD.xlsx）
+    filename: ""
+    # 保留最低星级（默认 4 = 四星及以上保留）
+    min_star: 4
+
+  # JSONL 转 Excel（原始数据完整版）
+  # 注：仅抓取版（run_incomplete）不输出"重要性"列；完整版保留该列
+  jsonl_to_excel:
+    enabled: true
+    # JSONL 输入目录
+    input_dir: "./output/news"
+    # Excel 输出目录
+    output_dir: "./output/read"
+    # 是否只转换最新的 JSONL 文件。
+    # 批量模式建议 false：调度器会再按"窗口覆盖日期"过滤，
+    # 只转换窗口内的 2~3 个文件，不会重转整个归档目录。
+    # 同一天的文件名固定为 news_YYYYMMDD.xlsx，后一次运行会覆盖前一次，
+    # 因此"当天只留最新快照"由文件名+覆盖写入保证，不靠 only_latest。
+    only_latest: false
+
+  # 是否实时推送（预留接口，用于后续信号分析模块）
+  push:
+    enabled: false
+    type: webhook   # webhook | redis | mqtt
+    url: ""

@@ -1,0 +1,312 @@
+"""
+文本去重工具 - 精确哈希 + 标题/正文近似匹配 + 多平台折叠支持
+
+三层去重：
+1. content_hash 精确匹配（同一源重复）
+2. 归一化标题精确匹配（去掉"财联社11月23日电，"这类前缀后完全一致）
+3. 近似匹配：字符二元组 Jaccard（标题 / 正文前200字）+ 数字一致性校验
+
+近似匹配通过后，调用方可以把重复报道折叠到首次收录的那条上，
+形成"多平台验证[M]"。
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+import time
+import unicodedata
+from collections import deque
+from dataclasses import dataclass
+from typing import Deque, Dict, List, Optional, Set
+
+from models import NewsItem
+
+
+# 各数据源常见的前缀：财联社11月23日电， / 金十数据11月23日讯， / 格隆汇11月23日丨 ...
+_PREFIX_PATTERNS = [
+    re.compile(p) for p in (
+        r"^[\u4e00-\u9fa5A-Za-z]{2,10}\d{1,2}月\d{1,2}日(?:讯|电)[，,：:丨|]?",
+        r"^[\u4e00-\u9fa5A-Za-z]{2,10}\d{1,2}月\d{1,2}日[，,：:丨|]",
+        r"^【[^】]{0,20}】",
+    )
+]
+
+# 标点、空白（全角半角都覆盖）
+_PUNCT_RE = re.compile(
+    r"[\s\u3000，。！？；：、“”‘’（）【】《》〈〉…—·\-—_,.!?:;\"'()\[\]{}<>\\/|~`@#$%^&*+=]+"
+)
+
+# 数字（支持小数）
+_NUM_RE = re.compile(r"\d+(?:\.\d+)?")
+
+
+def normalize_text(text: str) -> str:
+    """归一化：全角转半角、去来源/日期前缀、去标点空白。用于精确标题匹配。"""
+    if not text:
+        return ""
+    t = unicodedata.normalize("NFKC", text)
+    for pat in _PREFIX_PATTERNS:
+        t = pat.sub("", t)
+    t = _PUNCT_RE.sub("", t)
+    return t
+
+
+def _bigrams(text: str) -> frozenset:
+    """字符二元组集合（中文短文本相似度比词袋更稳）"""
+    if not text:
+        return frozenset()
+    if len(text) == 1:
+        return frozenset([text])
+    return frozenset(text[i:i + 2] for i in range(len(text) - 1))
+
+
+def _normalize_number(raw: str) -> str:
+    """数字归一：去前导零、去小数末尾的 0（13.680 -> 13.68，80.0 -> 80）"""
+    if "." in raw:
+        raw = raw.rstrip("0").rstrip(".")
+    raw = raw.lstrip("0")
+    return raw or "0"
+
+
+def extract_numbers(text: str) -> frozenset:
+    """提取文本中的数字（先去掉千分位逗号），用于数字一致性校验"""
+    if not text:
+        return frozenset()
+    t = unicodedata.normalize("NFKC", text).replace(",", "").replace("，", "")
+    return frozenset(_normalize_number(n) for n in _NUM_RE.findall(t))
+
+
+def numbers_compatible(a: frozenset, b: frozenset) -> bool:
+    """
+    数字一致性：两边的数字集合必须是包含关系（或完全相同）。
+
+    目的：避免把同一模板、不同数据的两条报道合并，例如
+      "昨日今晨重要新闻汇总（2026-11-23）" 与 "……（2026-11-22）"
+      "PMI初值 48.7，前值49.6" 与 "PMI初值 51.2，前值48.7"
+    也允许"一条信息更全"的情况：
+      "指数跌破23000点，最新22985.09点" 与 "指数跌破23000点"
+    """
+    if not a or not b:
+        return True
+    return a <= b or b <= a
+
+
+def _jaccard(a: frozenset, b: frozenset) -> float:
+    if not a or not b:
+        return 0.0
+    inter = len(a & b)
+    if not inter:
+        return 0.0
+    return inter / (len(a) + len(b) - inter)
+
+
+def _content_prefix(text: str, limit: int = 200) -> str:
+    return (text or "")[:limit]
+
+
+@dataclass
+class _Record:
+    """已收录（canonical）报道的索引记录"""
+    item: NewsItem
+    key: Optional[tuple]
+    norm_title: str
+    title_bigrams: frozenset
+    content_bigrams: frozenset
+    numbers: frozenset
+    ts: float
+
+
+class DedupEngine:
+    """
+    轻量级去重/折叠引擎。
+
+    - check(item) -> None：新报道，已登记
+    - check(item) -> NewsItem：重复报道，返回首次收录的那条（调用方可折叠）
+    """
+
+    def __init__(
+        self,
+        max_size: int = 20000,
+        window_hours: float = 48,
+        title_threshold: float = 0.85,
+        content_threshold: float = 0.80,
+        fuzzy: bool = True,
+    ):
+        self.max_size = max_size
+        self.window = float(window_hours) * 3600
+        self.title_threshold = title_threshold
+        self.content_threshold = content_threshold
+        self.fuzzy = fuzzy
+
+        self._recent: Deque[_Record] = deque()
+        self._hash_map: Dict[str, _Record] = {}
+        self._title_map: Dict[str, _Record] = {}
+        self._key_map: Dict[tuple, _Record] = {}
+        self._seen_keys: Set[tuple] = set()
+        # 本次 check 的结果是否只是"已处理过的同一份稿"（轮询重复）
+        self.last_repeat = False
+
+    # ------------------------------------------------------------------ API
+    def check(self, item: NewsItem) -> Optional[NewsItem]:
+        """
+        判断 item 是否重复。
+        返回 None 表示新报道（并已登记到索引）；
+        返回 NewsItem 表示与之前某条重复（该条即首次收录的 canonical）。
+
+        若只是轮询中再次取到已经处理过的同一份稿，last_repeat 为 True，
+        调用方应直接跳过（不重复折叠、不重复计数）。
+        """
+        self.last_repeat = False
+
+        if not item.content_hash and (item.title or item.content):
+            item.content_hash = item._calc_hash()
+
+        key = (item.source, item.id) if item.id else None
+
+        # 同一条（源 + ID）已处理过：轮询重复
+        if key is not None and key in self._seen_keys:
+            self.last_repeat = True
+            rec = self._key_map.get(key)
+            return rec.item if rec is not None else None
+
+        norm_title = normalize_text(item.title) or normalize_text(item.content)
+
+        # 第 1 层：内容哈希精确匹配
+        rec = self._hash_map.get(item.content_hash) if item.content_hash else None
+        # 第 2 层：归一化标题精确匹配
+        if rec is None and norm_title:
+            rec = self._title_map.get(norm_title)
+        # 第 3 层：近似匹配
+        if rec is None and self.fuzzy and norm_title:
+            rec = self._find_similar(item, norm_title)
+
+        if rec is not None:
+            self._mark_duplicate(item, norm_title, key, rec)
+            return rec.item
+
+        # 新报道：登记
+        self._register(item, norm_title, key)
+        return None
+
+    def _mark_duplicate(self, item: NewsItem, norm_title: str, key, rec: _Record):
+        """登记重复稿：源+ID 索引、哈希/标题别名（不新建 canonical）"""
+        if key is not None:
+            self._seen_keys.add(key)
+            self._key_map.setdefault(key, rec)
+        self._add_alias(item, norm_title, rec)
+
+    def _find_similar(self, item: NewsItem, norm_title: str) -> Optional[_Record]:
+        if len(norm_title) < 6:
+            return None
+
+        ts = item.publish_time or item.fetch_time or time.time()
+        title_bigrams = _bigrams(norm_title)
+        content_bigrams = _bigrams(
+            normalize_text(_content_prefix(item.content or item.title))
+        )
+        numbers = extract_numbers(item.title)
+
+        # 时间窗口内、长度相近的候选
+        for rec in reversed(self._recent):
+            if abs(rec.ts - ts) > self.window:
+                continue
+
+            # 长度预筛：同一报道改写的标题长度接近
+            la, lb = len(norm_title), len(rec.norm_title)
+            if abs(la - lb) > max(6, int(0.5 * max(la, lb))):
+                continue
+
+            # 数字不一致直接排除（防止模板化标题误合并）
+            if not numbers_compatible(numbers, rec.numbers):
+                continue
+
+            tj = _jaccard(title_bigrams, rec.title_bigrams)
+            if tj < 0.30:
+                continue
+
+            # 规则 1：标题高度相似
+            if tj >= self.title_threshold:
+                return rec
+
+            # 规则 2：标题中等相似 + 正文高度相似
+            cj = _jaccard(content_bigrams, rec.content_bigrams)
+            if tj >= 0.60 and cj >= self.content_threshold:
+                return rec
+
+            # 规则 3：正文几乎逐字相同（同稿转载），标题只要有一定重合
+            if cj >= 0.95 and tj >= 0.30:
+                return rec
+
+        return None
+
+    # ------------------------------------------------------------ internals
+    def _register(self, item: NewsItem, norm_title: str, key=None):
+        ts = item.publish_time or item.fetch_time or time.time()
+        rec = _Record(
+            item=item,
+            key=key,
+            norm_title=norm_title,
+            title_bigrams=_bigrams(norm_title),
+            content_bigrams=_bigrams(
+                normalize_text(_content_prefix(item.content or item.title))
+            ),
+            numbers=extract_numbers(item.title),
+            ts=ts,
+        )
+
+        self._recent.append(rec)
+        if item.content_hash:
+            self._hash_map[item.content_hash] = rec
+        if norm_title:
+            self._title_map[norm_title] = rec
+        if key is not None:
+            self._seen_keys.add(key)
+            self._key_map[key] = rec
+
+        # 数量上限 + 时间窗口：清理最旧的，避免长期运行时内存膨胀
+        horizon = ts - 3 * self.window
+        while self._recent and (
+            len(self._recent) > self.max_size or self._recent[0].ts < horizon
+        ):
+            old = self._recent.popleft()
+            if old.key is not None:
+                self._seen_keys.discard(old.key)
+                if self._key_map.get(old.key) is old:
+                    self._key_map.pop(old.key, None)
+            if self._hash_map.get(old.item.content_hash) is old:
+                self._hash_map.pop(old.item.content_hash, None)
+            if old.norm_title and self._title_map.get(old.norm_title) is old:
+                self._title_map.pop(old.norm_title, None)
+
+    def _add_alias(self, item: NewsItem, norm_title: str, rec: _Record):
+        """记录重复项的哈希/标题别名，后续同稿可直达 canonical"""
+        if item.content_hash:
+            self._hash_map.setdefault(item.content_hash, rec)
+        if norm_title:
+            self._title_map.setdefault(norm_title, rec)
+
+    # ------------------------------------------------------------- utilities
+    def clear(self):
+        self._recent.clear()
+        self._hash_map.clear()
+        self._title_map.clear()
+        self._key_map.clear()
+        self._seen_keys.clear()
+        self.last_repeat = False
+
+    def __len__(self) -> int:
+        return len(self._recent)
+
+
+def clean_text(text: str) -> str:
+    """清洗文本，去除多余空白、HTML 标签等，提高去重准确率"""
+    if not text:
+        return ""
+    # 去 HTML 标签
+    text = re.sub(r"<[^>]+>", "", text)
+    # 去多余空白
+    text = re.sub(r"\s+", " ", text).strip()
+    # 去常见前缀标记
+    text = re.sub(r"^【[^】]*】", "", text)
+    text = re.sub(r"^\[.*?\]", "", text)
+    return text.strip()

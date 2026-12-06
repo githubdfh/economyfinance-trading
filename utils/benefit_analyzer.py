@@ -1,0 +1,189 @@
+"""
+利好公司分析器 - 使用 LLM 分析每条资讯最利好的 A 股公司
+
+优化策略：
+- 批量分析（一批送多条资讯），节省 API 调用次数和时间
+- 只分析达到最低重要性的资讯
+- 有最大分析条数上限
+- 结果缓存（按内容 hash），避免重复分析
+"""
+import asyncio
+import hashlib
+import time
+from typing import Dict, List, Optional
+
+from loguru import logger
+
+from models import NewsItem
+from utils.llm_client import LLMClient
+
+
+# 系统提示词
+_SYSTEM_PROMPT = """你是一位资深 A 股行业分析师，擅长从财经资讯中挖掘受益标的。
+你的任务是分析每条资讯对 A 股上市公司的影响，找出最利好的公司。
+
+分析原则：
+1. 只分析 A 股上市公司（代码 6 位，主板/创业板/科创板/北交所）
+2. 优先考虑主营业务直接相关的公司，而非概念沾边的
+3. 利好程度要实事求是，不要夸大
+4. 如果资讯是利空性的（如行业监管收紧、业绩暴雷），"利好公司"可以是空数组
+5. 如果资讯不涉及具体公司或行业，返回空数组
+
+请严格按 JSON 格式返回，不要输出额外的解释文字。"""
+
+
+# 用户提示模板
+_USER_PROMPT_TEMPLATE = """请分析以下财经资讯，对每条资讯判断最利好的 5 家 A 股上市公司，按利好程度从高到低排序。
+
+返回 JSON 数组格式：
+[
+  {{
+    "id": "资讯ID",
+    "benefit_companies": [
+      {{
+        "code": "股票代码(6位)",
+        "name": "公司名称",
+        "reason": "一句话说明利好逻辑",
+        "score": 5
+      }}
+    ]
+  }}
+]
+
+字段说明：
+- id: 资讯的唯一标识（与输入一致）
+- benefit_companies: 利好公司数组，最多 5 家，按利好程度从高到低
+- code: A 股股票代码，6 位数字
+- name: 公司简称
+- reason: 一句话说明为什么利好这家公司（不超过 30 字）
+- score: 利好程度评分，1-5 分（5=最大利好，1=轻微利好）
+
+如果资讯无法判断利好哪些公司，benefit_companies 返回空数组。
+
+=== 资讯列表 ===
+
+{news_list}
+"""
+
+
+class BenefitAnalyzer:
+    """利好公司分析器"""
+
+    def __init__(self, llm: LLMClient, config: Optional[dict] = None):
+        self.llm = llm
+        config = config or {}
+        self.batch_size = config.get("batch_size", 15)
+        self.max_analyze = config.get("max_analyze", 200)
+        self.min_importance = config.get("min_importance", 2)
+        self._cache: Dict[str, List[dict]] = {}  # hash -> benefit_stocks
+
+    def _content_hash(self, item: NewsItem) -> str:
+        """计算内容 hash 用于缓存"""
+        text = (item.title + item.content[:300]).strip()
+        return hashlib.md5(text.encode("utf-8")).hexdigest()
+
+    def _build_news_text(self, items: List[NewsItem]) -> str:
+        """构建资讯列表文本"""
+        lines = []
+        for i, item in enumerate(items, 1):
+            title = item.title or "(无标题)"
+            content = (item.content or "").strip()[:200]
+            source = item.source_name or item.source
+            lines.append(f"【资讯{i}】ID: {item.id}")
+            lines.append(f"  来源: {source}")
+            lines.append(f"  标题: {title}")
+            if content:
+                lines.append(f"  内容: {content}")
+            lines.append("")
+        return "\n".join(lines)
+
+    async def analyze_items(self, items: List[NewsItem]) -> int:
+        """
+        批量分析一批资讯的利好公司。
+
+        直接修改传入的 NewsItem 对象，设置 benefit_stocks 字段。
+
+        返回实际分析的条数。
+        """
+        if not items:
+            return 0
+
+        # 筛选需要分析的资讯
+        to_analyze = []
+        for item in items:
+            # 重要性过滤
+            if item.importance < self.min_importance:
+                continue
+            # 缓存命中
+            h = self._content_hash(item)
+            if h in self._cache:
+                item.benefit_stocks = self._cache[h]
+                continue
+            # 加入待分析列表
+            to_analyze.append((item, h))
+
+        if not to_analyze:
+            return 0
+
+        # 控制最大分析数
+        if len(to_analyze) > self.max_analyze:
+            # 按重要性倒序取前 N 条
+            to_analyze.sort(key=lambda x: x[0].importance, reverse=True)
+            to_analyze = to_analyze[: self.max_analyze]
+
+        logger.info(f"[利好分析] 待分析 {len(to_analyze)} 条，每批 {self.batch_size} 条")
+
+        # 分批分析
+        total_analyzed = 0
+        for i in range(0, len(to_analyze), self.batch_size):
+            batch = to_analyze[i : i + self.batch_size]
+            batch_items = [item for item, _ in batch]
+
+            try:
+                results = await self._analyze_batch(batch_items)
+                total_analyzed += len(results)
+
+                # 将结果回填到 NewsItem，并更新缓存
+                result_map = {r["id"]: r.get("benefit_companies", []) for r in results}
+                for item, h in batch:
+                    benefits = result_map.get(item.id, [])
+                    # 标准化格式
+                    normalized = []
+                    for b in benefits:
+                        if isinstance(b, dict):
+                            normalized.append({
+                                "code": str(b.get("code", "")),
+                                "name": str(b.get("name", "")),
+                                "reason": str(b.get("reason", "")),
+                                "score": int(b.get("score", 0)),
+                            })
+                    item.benefit_stocks = normalized
+                    self._cache[h] = normalized
+
+                logger.info(f"[利好分析] 第 {i//self.batch_size + 1} 批完成，已分析 {total_analyzed}/{len(to_analyze)}")
+            except Exception as e:
+                logger.error(f"[利好分析] 批次分析失败: {e}")
+
+        logger.info(f"[利好分析] 全部完成，共分析 {total_analyzed} 条")
+        return total_analyzed
+
+    async def _analyze_batch(self, items: List[NewsItem]) -> List[dict]:
+        """
+        调用 LLM 分析一批资讯。
+        返回 [{id, benefit_companies: [{code, name, reason, score}]}]
+        """
+        news_text = self._build_news_text(items)
+        user_prompt = _USER_PROMPT_TEMPLATE.format(news_list=news_text)
+
+        # 异步调用（在线程池中运行同步的 LLM 调用）
+        loop = asyncio.get_running_loop()
+        result = await loop.run_in_executor(
+            None,
+            lambda: self.llm.chat_json(user_prompt, system=_SYSTEM_PROMPT),
+        )
+
+        if not result or not isinstance(result, list):
+            logger.warning("[利好分析] LLM 返回格式异常")
+            return []
+
+        return result
