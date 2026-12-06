@@ -3,6 +3,10 @@ JSON 文件存储 - 按天归档
 """
 import json
 import os
+import time
+import threading
+import uuid
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import List
@@ -10,6 +14,11 @@ from typing import List
 from loguru import logger
 
 from models import NewsItem
+
+try:
+    import msvcrt  # Windows
+except ImportError:  # pragma: no cover
+    msvcrt = None
 
 
 def _dumps_line(obj: dict) -> str:
@@ -32,9 +41,58 @@ class JsonFileStorage:
         self.output_dir.mkdir(parents=True, exist_ok=True)
         # 每天文件已收录的 (source, id)，避免跨进程重复追加同一篇
         self._known_keys: dict = {}
+        self._thread_lock = threading.RLock()
 
     def _get_file(self, dt: datetime) -> Path:
         return self.output_dir / f"news_{dt.strftime('%Y%m%d')}.jsonl"
+
+    @contextmanager
+    def _file_lock(self, path: Path, timeout: float = 30.0):
+        """跨进程锁：避免多个 run 同时改写同一个 JSONL。"""
+        lock_path = path.with_name(path.name + ".lock")
+        lock_file = open(lock_path, "a+b")
+        try:
+            if msvcrt is not None:
+                lock_file.seek(0, os.SEEK_END)
+                if lock_file.tell() == 0:
+                    lock_file.write(b"\0")
+                    lock_file.flush()
+                lock_file.seek(0)
+                deadline = time.time() + timeout
+                while True:
+                    try:
+                        msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+                        break
+                    except OSError:
+                        if time.time() >= deadline:
+                            raise TimeoutError(f"等待 JSONL 文件锁超时: {path.name}")
+                        time.sleep(0.1)
+            else:  # pragma: no cover - 非 Windows
+                import fcntl
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+            yield
+        finally:
+            try:
+                if msvcrt is not None:
+                    lock_file.seek(0)
+                    msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+                else:  # pragma: no cover
+                    import fcntl
+                    fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+            except OSError:
+                pass
+            lock_file.close()
+
+    @staticmethod
+    def _replace_with_retry(tmp: Path, path: Path, attempts: int = 10) -> None:
+        for i in range(attempts):
+            try:
+                os.replace(tmp, path)
+                return
+            except PermissionError:
+                if i == attempts - 1:
+                    raise
+                time.sleep(0.2 * (i + 1))
 
     def _get_known_keys(self, path: Path) -> set:
         """懒加载当天文件里已有的 (source, id)"""
@@ -65,17 +123,18 @@ class JsonFileStorage:
             dt = item.publish_datetime if item.publish_time else datetime.now()
             filepath = self._get_file(dt)
 
-            known = self._get_known_keys(filepath)
-            key = (item.source, item.id)
-            if item.id and key in known:
-                return False
+            with self._thread_lock, self._file_lock(filepath):
+                known = self._get_known_keys(filepath)
+                key = (item.source, item.id)
+                if item.id and key in known:
+                    return False
 
-            line = _dumps_line(item.to_dict()) + "\n"
-            with open(filepath, "a", encoding="utf-8") as f:
-                f.write(line)
-            if item.id:
-                known.add(key)
-            return True
+                line = _dumps_line(item.to_dict()) + "\n"
+                with open(filepath, "a", encoding="utf-8", newline="") as f:
+                    f.write(line)
+                if item.id:
+                    known.add(key)
+                return True
         except Exception as e:
             logger.error(f"写入JSON文件失败: {e}")
             return False
@@ -101,34 +160,42 @@ class JsonFileStorage:
         if not path.exists():
             return False
 
-        try:
-            lines = path.read_text(encoding="utf-8").split("\n")
-            if lines and lines[-1] == "":
-                lines.pop()
-        except OSError as e:
-            logger.error(f"读取JSON文件失败: {e}")
-            return False
+        with self._thread_lock, self._file_lock(path):
+            try:
+                with open(path, "r", encoding="utf-8", newline="") as f:
+                    lines = f.read().split("\n")
+                lines = [line[:-1] if line.endswith("\r") else line for line in lines]
+                if lines and lines[-1] == "":
+                    lines.pop()
+            except (OSError, UnicodeDecodeError) as e:
+                logger.error(f"读取JSON文件失败: {e}")
+                return False
 
-        needle_id = f'"id": "{item.id}"'
-        needle_source = f'"source": "{item.source}"'
-        new_line = _dumps_line(item.to_dict())
+            needle_id = f'"id": "{item.id}"'
+            needle_source = f'"source": "{item.source}"'
+            new_line = _dumps_line(item.to_dict())
 
-        changed = False
-        for i, line in enumerate(lines):
-            if needle_id in line and needle_source in line:
-                if line != new_line:
-                    lines[i] = new_line
-                    changed = True
-                break
+            changed = False
+            for i, line in enumerate(lines):
+                if needle_id in line and needle_source in line:
+                    if line != new_line:
+                        lines[i] = new_line
+                        changed = True
+                    break
 
-        if not changed:
-            return False
+            if not changed:
+                return False
 
-        try:
-            tmp = path.with_name(path.name + ".tmp")
-            tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
-            tmp.replace(path)
-        except OSError as e:
-            logger.error(f"更新JSON文件失败: {e}")
-            return False
-        return True
+            tmp = path.with_name(f"{path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
+            try:
+                with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+                    f.write("\n".join(lines) + "\n")
+                self._replace_with_retry(tmp, path)
+            except OSError as e:
+                logger.error(f"更新JSON文件失败: {e}")
+                try:
+                    tmp.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                return False
+            return True
