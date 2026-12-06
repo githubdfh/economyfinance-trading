@@ -27,6 +27,7 @@ from utils.content_filter import is_unreadable
 from utils.dedup import DedupEngine, clean_text
 from utils.lang_filter import is_news_chinese
 from utils.logger import setup_logger
+from utils.rubric_v1 import classify as rubric_classify
 from utils.trading_calendar import calc_batch_window, format_ts, iter_window_days
 
 
@@ -159,6 +160,14 @@ class SignalCollector:
             item.content = cleaned_content
         # 重新计算 hash
         item.content_hash = item._calc_hash()
+
+        # 统一使用最终 Rubric v1.0 重算重要性，避免各源旧字段映射只剩 2/3/4 星
+        try:
+            decision = rubric_classify(item.title, item.content)
+            item.importance = decision.level
+            item.importance_reason = f"rubric_v1 {decision.rule}：{decision.reason}"
+        except Exception as e:
+            logger.debug(f"[重要性] Rubric 计算失败，保留源字段: {e}")
 
         # 语言过滤（只保留中文资讯）
         if self.lang_filter_enabled:

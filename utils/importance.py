@@ -7,8 +7,9 @@
   （写进 NewsItem.importance_reason / JSONL），方便回溯“为什么是 N 星”；
 - 关键词只做有限加权，不把“最新/刚刚”这类时效词当成重大性。
 
-注意：这里只是“源字段映射 + 有限关键词”的近似评分，不是完整的语义 rubric。
-目标判定标准（影响范围/强度/增量/可验证性）见 docs/importance-rubric.md。
+注意：这里只是“源字段映射 + 有限关键词”的兼容层。
+最终入库时 `scheduler.handle_message()` 会用 `utils/rubric_v1.py`（Rubric v1.0）重算，
+标准见 docs/importance-rubric.md。
 """
 from __future__ import annotations
 

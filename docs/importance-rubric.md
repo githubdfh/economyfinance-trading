@@ -139,8 +139,8 @@
 
 ## 6. 与当前代码的关系
 
-`utils/rubric_v1.py` 是本 Rubric 的规则初判实现，用于测试集/辅助评分；`utils/importance.py` 仍是旧的源字段映射，二者不要混用。
+`utils/rubric_v1.py` 是本 Rubric 的实现；`scheduler.handle_message()` 已在入库前统一用它重算重要性，`utils/importance.py` 只保留旧的源字段映射作为兼容层。
 
 - 标注/测试以本 Rubric 为准；
-- 代码侧后续按本 Rubric 重做评分，`importance_reason` 记录实际依据；
+- 抓取入库时由 `rubric_v1` 统一评分，`importance_reason` 记录实际依据；
 - 本版已定稿，不再接受“边标边改标准”；如需修改，走新版本。
