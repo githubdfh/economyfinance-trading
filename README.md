@@ -13,9 +13,9 @@
 - **多平台折叠[M]**：同一报道被不同平台重复收录时，折叠到首次收录的那条上，并标注"多平台验证[M]"
 - **多重存储**：SQLite 数据库 + JSON 行文件（按天归档）
 - **VIP/不可读过滤**：抓取阶段剔除付费、会员专享、登录后可见和空内容
-- **重要性分级**：5 级重要性统一映射，重要消息高亮显示
-- **重要性可审计**：每条记录带 `importance_reason`，记录源字段、关键词或 `is_top/is_red` 依据
-- **重要性 Rubric**：1～5 级判定标准、决策树与升降级规则见 `docs/importance-rubric.md`
+- **重要性分级**：按信息类型分 5 档（国家政策/行业/公司/新内容/低信息），入库时由 Rubric v1.0 统一重算
+- **重要性可审计**：每条记录带 `importance_reason`，记录 Rubric 命中的主体、规则和判定理由
+- **重要性 Rubric**：五档定义、优先级和边界规则见 `docs/importance-rubric.md`
 - **异步架构**：基于 asyncio / httpx，高并发低资源占用
 
 ## 项目结构
@@ -162,7 +162,7 @@ python annotation/finalize_rubric.py
 - **去重参数**：`dedup.window_size`
 - **多平台折叠**：`dedup.fold.enabled` / `dedup.fold.title_threshold` / `dedup.fold.content_threshold` / `dedup.fold.window_hours`
 - **数据源开关**：`sources.<name>.enabled`
-- **重要性过滤**：`sources.<name>.min_importance`
+- **重要性过滤**：`run_significant.py` 的 `--min-importance` / `importance_floor`（默认只保留 ≥3 星）
 - **输出方式**：`output.console` / `output.database` / `output.json_file`
 
 ## 抓取时间范围
@@ -264,7 +264,7 @@ python -m utils.dedupe_jsonl --apply    # 执行（按 source+id 只保留一条
     "category": "快讯",                # 分类
     "channel": "telegraph",           # 频道
     "importance": 3,                  # 重要性(1-5)
-    "importance_reason": "财联社 level=1 → 3星（重要）",  # 判定依据
+    "importance_reason": "rubric_v1 单个公司公告：命中公司名前缀",  # 判定依据
     "related_stocks": ["000001"],     # 关联股票
     "tags": ["政策", "金融"],          # 标签
     "is_breaking": true,              # 是否突发
@@ -278,15 +278,15 @@ python -m utils.dedupe_jsonl --apply    # 执行（按 source+id 只保留一条
 
 ## 重要性等级
 
-| 等级 | 含义 | 金十 | 财联社 |
-|------|------|------|--------|
-| 1 ★ | 普通 | 普通 | 普通 |
-| 2 ★★ | 一般 | — | — |
-| 3 ★★★ | 重要 | 重要 | 重要 |
-| 4 ★★★★ | 重大 | 重磅 | 电报头等 |
-| 5 ★★★★★ | 超级 | 超级 | — |
+| 等级 | 判定标准 | 典型内容 |
+|---|---|---|
+| **5 国家政策** | 中国国家级政策、国家级部委全国性行业政策、制度、监管、重大会议决定 | 国务院、央行、证监会、财政部、发改委、工信部等全国性政策 |
+| **4 行业相关** | 行业政策、规则、供需/价格变化、地方行业政策；龙头明确改变行业 | 行业补贴、准入、地方产业政策、龙头价格变化 |
+| **3 单个公司公告** | 单个公司公告、重大事件、监管处罚；非龙头行业事件 | 回购、派息、合同、业绩、立案、问询 |
+| **2 稍微有新内容** | 有新增、可验证事实，但不属于 3/4/5 | 例行数据、项目进展、央行日常操作、局部小型冲突 |
+| **1 废话/汇总/外国大部分/假设** | 无新增事实、汇总、外国普通消息、预测/假设、纯行情、广告、传闻 | 收盘行情、早报汇总、券商预测、外国普通表态 |
 
-> 完整判定标准（影响范围、强度、增量、可验证性、决策树、升降级规则）见 [docs/importance-rubric.md](docs/importance-rubric.md)。
+优先级：**5 > 4 > 3 > 2 > 1**，重叠取最高。完整规则见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿）。
 
 ## 后续模块规划
 
