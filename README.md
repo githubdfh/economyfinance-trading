@@ -322,3 +322,7 @@ A:
 - SQLite 数据库：`data/news.db`
 - JSON 归档：`output/news/news_YYYYMMDD.jsonl`
 - 日志：`logs/spider.log`
+
+## 许可证
+
+本项目采用 **MIT License**，详见 [LICENSE](LICENSE)。
