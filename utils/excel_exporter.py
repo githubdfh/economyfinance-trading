@@ -211,11 +211,59 @@ def _format_benefit(benefit_stocks: List[dict]) -> str:
     return "\n".join(parts)
 
 
+def _write_raw_excel(items: List[NewsItem], filepath: Path) -> None:
+    """写未处理报表：所有 LLM 分析结果原样输出，不做板块/市值/星级过滤。"""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
+    filepath.parent.mkdir(parents=True, exist_ok=True)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "LLM原始结果"
+
+    headers = ["时间", "来源", "多平台验证", "重要性", "标题", "利好公司", "原文链接"]
+    widths = [18, 14, 26, 8, 60, 65, 50]
+    for idx, (h, w) in enumerate(zip(headers, widths), 1):
+        cell = ws.cell(1, idx, h)
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill("solid", start_color="7F7F7F", end_color="7F7F7F")
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+        ws.column_dimensions[get_column_letter(idx)].width = w
+
+    rows = sorted(items, key=lambda x: (-x.importance, -x.publish_time))
+    for r, item in enumerate(rows, 2):
+        time_str = ""
+        if item.publish_time:
+            time_str = datetime.fromtimestamp(item.publish_time, CST).strftime("%Y-%m-%d %H:%M")
+        source = item.source_name or item.source
+        multi = ""
+        if item.is_multi_source:
+            multi = "[M] " + " / ".join(item.platforms)
+        ws.cell(r, 1, time_str)
+        ws.cell(r, 2, source)
+        ws.cell(r, 3, multi)
+        ws.cell(r, 4, item.importance)
+        ws.cell(r, 5, item.title or "")
+        ws.cell(r, 6, _format_benefit(item.benefit_stocks))
+        cell = ws.cell(r, 7, item.url or "")
+        if item.url:
+            cell.hyperlink = item.url
+            cell.font = Font(color="0563C1", underline="single")
+        for c in range(1, 8):
+            ws.cell(r, c).alignment = Alignment(vertical="top", wrap_text=True)
+
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = f"A1:G{len(rows) + 1}"
+    wb.save(filepath)
+
+
 def export_to_excel(
     items: List[NewsItem],
     output_path: str = "",
     filename: str = "",
     min_star: int = 4,
+    raw_filename: str = "",
 ) -> str:
     """
     导出资讯列表为 Excel 文件。
@@ -238,6 +286,14 @@ def export_to_excel(
     if not items:
         logger.warning("[Excel导出] 没有数据，跳过生成")
         return ""
+
+    # 先输出未处理版本（保留 LLM 原始结果，不做任何过滤/清洗）
+    if raw_filename:
+        if not output_path:
+            output_path = str(_get_desktop_path())
+        raw_path = Path(output_path) / raw_filename
+        _write_raw_excel(items, raw_path)
+        logger.info(f"[Excel导出] 未处理报表已保存: {raw_path}")
 
     # 第一层过滤：股票板块过滤（全是港股/创业板/科创板/北交所的排除）
     filtered_items = []

@@ -1,0 +1,40 @@
+"""Excel 导出测试：未处理与处理后双输出。"""
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+
+from openpyxl import load_workbook
+
+from models import NewsItem
+from utils.excel_exporter import export_to_excel
+
+
+class ExcelExportTest(unittest.TestCase):
+    def test_raw_and_processed_outputs(self):
+        items = [
+            NewsItem(
+                id="1", source="x", source_name="x", title="资讯1",
+                publish_time=datetime.now().timestamp(),
+                benefit_stocks=[{"code": "600519", "name": "贵州茅台", "reason": "测试", "score": 5}],
+            ),
+            NewsItem(
+                id="2", source="x", source_name="x", title="资讯2（无利好）",
+                publish_time=datetime.now().timestamp(),
+            ),
+        ]
+        out = Path(tempfile.mkdtemp())
+        export_to_excel(
+            items, output_path=str(out), filename="processed.xlsx",
+            min_star=4, raw_filename="raw.xlsx",
+        )
+        raw = out / "raw.xlsx"
+        self.assertTrue(raw.exists())
+        wb = load_workbook(raw, read_only=True)
+        self.assertEqual(wb.active.max_row, 3)  # 表头 + 2 条
+        self.assertEqual(wb.active.title, "LLM原始结果")
+        wb.close()
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

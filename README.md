@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.7.5**（2026-12-07）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.7.6**（2026-12-07）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -15,6 +15,7 @@
 - **VIP/不可读过滤**：抓取阶段剔除付费、会员专享、登录后可见和空内容
 - **交易所休市日历**：按上交所/国务院官方安排处理法定节假日，批量窗口自动跨过长假
 - **Qwen 财经分析**：run_complete 使用 Qwen4-35B-A3B + 财经分析 prompt overlay（可关闭 thinking、并行批处理）
+- **双报表输出**：同时保留 LLM 未处理原始结果与规则过滤后的报表
 - **重要性分级**：按信息类型分 5 档（国家政策/行业/公司/新内容/低信息），入库时由 Rubric v1.0 统一重算
 - **重要性可审计**：每条记录带 `importance_reason`，记录 Rubric 命中的主体、规则和判定理由
 - **重要性 Rubric**：五档定义、优先级和边界规则见 `docs/importance-rubric.md`
@@ -132,6 +133,19 @@ python run_complete.py --reanalyze-hours 96 --limit 1000
 - 重新跑 Qwen 分析；
 - 输出 `数据/财经资讯_回填_YYYYMMDD_HHMM.xlsx`；
 - 不重新抓取、不改变原 JSONL/DB 数据。
+
+### 双报表输出
+
+每次生成 `数据/财经资讯_*.xlsx` 时，会同时输出两份：
+
+```text
+财经资讯_20261207.xlsx          # 规则过滤后的报表
+财经资讯_20261207_未处理.xlsx   # LLM 原始分析结果
+```
+
+- 未处理版：所有 LLM 分析条目，保留原始利好公司，不做板块/市值/星级/重复过滤；
+- 处理后版：继续执行原有过滤规则，只保留最终可交易标的；
+- 回填报表同样生成 `财经资讯_回填_*_未处理.xlsx`。
 
 ### Qwen4-35B-A3B + 财经分析 prompt
 

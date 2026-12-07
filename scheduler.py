@@ -649,14 +649,22 @@ class SignalCollector:
     def _export_excel(self, excel_cfg: dict):
         """导出 Excel 报表"""
         from utils.excel_exporter import export_to_excel
+        from datetime import datetime
 
         logger.info("[Excel导出] 正在生成报表...")
+
+        filename = excel_cfg.get("filename", "")
+        if filename:
+            raw_filename = filename.replace(".xlsx", "_未处理.xlsx")
+        else:
+            raw_filename = f"财经资讯_{datetime.now().strftime('%Y%m%d')}_未处理.xlsx"
 
         filepath = export_to_excel(
             self.collected_items,
             output_path=resolve_path(excel_cfg.get("output_dir", "")),
-            filename=excel_cfg.get("filename", ""),
+            filename=filename,
             min_star=excel_cfg.get("min_star", 4),
+            raw_filename=raw_filename,
         )
 
         if filepath:
