@@ -658,13 +658,18 @@ class SignalCollector:
             raw_filename = filename.replace(".xlsx", "_未处理.xlsx")
         else:
             raw_filename = f"财经资讯_{datetime.now().strftime('%Y%m%d')}_未处理.xlsx"
+        processed_dir = resolve_path(excel_cfg.get("output_dir", "./output/llm/processed"))
+        raw_dir = resolve_path(excel_cfg.get("raw_output_dir", "./output/llm/raw"))
+        processed_dir.mkdir(parents=True, exist_ok=True)
+        raw_dir.mkdir(parents=True, exist_ok=True)
 
         filepath = export_to_excel(
             self.collected_items,
-            output_path=resolve_path(excel_cfg.get("output_dir", "")),
+            output_path=str(processed_dir),
             filename=filename,
             min_star=excel_cfg.get("min_star", 4),
             raw_filename=raw_filename,
+            raw_output_path=str(raw_dir),
         )
 
         if filepath:

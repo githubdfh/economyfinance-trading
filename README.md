@@ -111,7 +111,7 @@ python run_complete.py --debug
 
 三个入口的差别：
 
-| 入口 | 抓取 | 利好分析 | 数据/财经资讯报表 | output/read Excel | 重要性过滤 |
+| 入口 | 抓取 | 利好分析 | output/llm 报表 | output/read Excel | 重要性过滤 |
 |------|------|---------|------------------|-------------------|------------|
 | `run_complete.py` | ✓ | ✓（仅 LLM） | ✓ | **不含"重要性"列** | 不过滤 |
 | `run_incomplete.py` | ✓ | ✗ | ✗ | 含"重要性"列 | 不过滤 |
@@ -131,21 +131,21 @@ python run_complete.py --reanalyze-hours 96 --limit 1000
 
 - 读取最近 96 小时数据库资讯；
 - 重新跑 Qwen 分析；
-- 输出 `数据/财经资讯_回填_YYYYMMDD_HHMM.xlsx`；
+- 输出 `output/llm/processed/财经资讯_回填_YYYYMMDD_HHMM.xlsx`；
 - 不重新抓取、不改变原 JSONL/DB 数据。
 
 ### 双报表输出
 
-每次生成 `数据/财经资讯_*.xlsx` 时，会同时输出两份：
+每次生成 LLM 报表时，会分别输出到两个子目录：
 
 ```text
-财经资讯_20261207.xlsx          # 规则过滤后的报表
-财经资讯_20261207_未处理.xlsx   # LLM 原始分析结果
+output/llm/processed/财经资讯_20261207.xlsx          # 规则过滤后的报表
+output/llm/raw/财经资讯_20261207_未处理.xlsx         # LLM 原始分析结果
 ```
 
 - 未处理版：所有 LLM 分析条目，保留原始利好公司，不做板块/市值/星级/重复过滤；
 - 处理后版：继续执行原有过滤规则，只保留最终可交易标的；
-- 回填报表同样生成 `财经资讯_回填_*_未处理.xlsx`。
+- 回填报表同样分别生成 `processed/财经资讯_回填_*.xlsx` 和 `raw/财经资讯_回填_*_未处理.xlsx`。
 
 ### Qwen4-35B-A3B + 财经分析 prompt
 

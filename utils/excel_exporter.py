@@ -264,6 +264,7 @@ def export_to_excel(
     filename: str = "",
     min_star: int = 4,
     raw_filename: str = "",
+    raw_output_path: str = "",
 ) -> str:
     """
     导出资讯列表为 Excel 文件。
@@ -289,9 +290,10 @@ def export_to_excel(
 
     # 先输出未处理版本（保留 LLM 原始结果，不做任何过滤/清洗）
     if raw_filename:
-        if not output_path:
-            output_path = str(_get_desktop_path())
-        raw_path = Path(output_path) / raw_filename
+        raw_dir = Path(raw_output_path) if raw_output_path else (
+            Path(output_path) if output_path else _get_desktop_path()
+        )
+        raw_path = raw_dir / raw_filename
         _write_raw_excel(items, raw_path)
         logger.info(f"[Excel导出] 未处理报表已保存: {raw_path}")
 

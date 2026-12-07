@@ -24,11 +24,13 @@ class ExcelExportTest(unittest.TestCase):
             ),
         ]
         out = Path(tempfile.mkdtemp())
+        raw_dir = out / "raw"
+        processed_dir = out / "processed"
         export_to_excel(
-            items, output_path=str(out), filename="processed.xlsx",
-            min_star=4, raw_filename="raw.xlsx",
+            items, output_path=str(processed_dir), filename="processed.xlsx",
+            min_star=4, raw_filename="raw.xlsx", raw_output_path=str(raw_dir),
         )
-        raw = out / "raw.xlsx"
+        raw = raw_dir / "raw.xlsx"
         self.assertTrue(raw.exists())
         wb = load_workbook(raw, read_only=True)
         self.assertEqual(wb.active.max_row, 3)  # 表头 + 2 条

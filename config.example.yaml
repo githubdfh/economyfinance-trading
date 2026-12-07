@@ -190,8 +190,10 @@ output:
   # Excel 报表（批量模式下生成）
   excel:
     enabled: true
-    # 输出目录
-    output_dir: "./数据/"
+    # 过滤后报表目录
+    output_dir: "./output/llm/processed"
+    # LLM 未处理原始报表目录
+    raw_output_dir: "./output/llm/raw"
     # 文件名（留空则自动生成 财经资讯_YYYYMMDD.xlsx）
     filename: ""
     # 保留最低星级（默认 4 = 四星及以上保留）
