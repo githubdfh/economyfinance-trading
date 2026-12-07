@@ -222,8 +222,8 @@ def _write_raw_excel(items: List[NewsItem], filepath: Path) -> None:
     ws = wb.active
     ws.title = "LLM原始结果"
 
-    headers = ["发布时间", "来源", "频道", "标题", "内容", "利好", "重要性", "URL"]
-    widths = [18, 14, 12, 50, 80, 65, 8, 50]
+    headers = ["发布时间", "来源", "标题", "内容", "重要性", "利好", "URL"]
+    widths = [18, 14, 50, 80, 8, 65, 50]
     for idx, (h, w) in enumerate(zip(headers, widths), 1):
         cell = ws.cell(1, idx, h)
         cell.font = Font(bold=True, color="FFFFFF")
@@ -241,20 +241,19 @@ def _write_raw_excel(items: List[NewsItem], filepath: Path) -> None:
             source = f"{source}[M]"
         ws.cell(r, 1, time_str)
         ws.cell(r, 2, source)
-        ws.cell(r, 3, item.channel or item.category or "")
-        ws.cell(r, 4, item.title or "")
-        ws.cell(r, 5, item.content or "")
+        ws.cell(r, 3, item.title or "")
+        ws.cell(r, 4, item.content or "")
+        ws.cell(r, 5, _importance_text(item.importance))
         ws.cell(r, 6, _format_benefit(item.benefit_stocks))
-        ws.cell(r, 7, _importance_text(item.importance))
-        cell = ws.cell(r, 8, item.url or "")
+        cell = ws.cell(r, 7, item.url or "")
         if item.url:
             cell.hyperlink = item.url
             cell.font = Font(color="0563C1", underline="single")
-        for c in range(1, 9):
+        for c in range(1, 8):
             ws.cell(r, c).alignment = Alignment(vertical="top", wrap_text=True)
 
     ws.freeze_panes = "A2"
-    ws.auto_filter.ref = f"A1:H{len(rows) + 1}"
+    ws.auto_filter.ref = f"A1:G{len(rows) + 1}"
     wb.save(filepath)
 
 
@@ -462,11 +461,10 @@ def export_to_excel(
     headers = [
         "发布时间",
         "来源",
-        "频道",
         "标题",
         "内容",
-        "利好",
         "重要性",
+        "利好",
         "URL",
     ]
 
@@ -494,12 +492,11 @@ def export_to_excel(
     col_widths = {
         1: 18,   # 发布时间
         2: 14,   # 来源
-        3: 12,   # 频道
-        4: 50,   # 标题
-        5: 80,   # 内容
+        3: 50,   # 标题
+        4: 80,   # 内容
+        5: 8,    # 重要性
         6: 65,   # 利好
-        7: 8,    # 重要性
-        8: 50,   # URL
+        7: 50,   # URL
     }
     for col, width in col_widths.items():
         ws.column_dimensions[get_column_letter(col)].width = width
@@ -523,11 +520,10 @@ def export_to_excel(
         row_data = [
             time_str,
             source_text,
-            item.channel or item.category or "",
             item.title or "",
             item.content or "",
-            benefit_text,
             _importance_label(item.importance),
+            benefit_text,
             url,
         ]
 
@@ -541,7 +537,7 @@ def export_to_excel(
             )
 
         # 重要性列居中
-        ws.cell(row=row_idx, column=7).alignment = Alignment(
+        ws.cell(row=row_idx, column=5).alignment = Alignment(
             horizontal="center", vertical="center"
         )
 
@@ -557,7 +553,7 @@ def export_to_excel(
 
         # 原文链接超链接样式
         if url:
-            link_cell = ws.cell(row=row_idx, column=8)
+            link_cell = ws.cell(row=row_idx, column=7)
             link_cell.hyperlink = url
             link_cell.font = Font(color="0563C1", underline="single")
 

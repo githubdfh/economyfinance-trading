@@ -105,6 +105,8 @@ class SignalCollector:
         self.with_importance = True
         # 重要性门槛：低于该等级的消息在入库前丢弃（1=不过滤）
         self.importance_floor = 1
+        # 按天 JSONL→Excel 的输出目录；None 时使用配置 output.jsonl_to_excel.output_dir
+        self.read_output_dir: Optional[str] = None
 
     def _setup_logging(self):
         log_cfg = self.config.get("logging", {})
@@ -685,7 +687,9 @@ class SignalCollector:
 
         # 获取输入输出目录
         input_dir = resolve_path(cfg.get("input_dir", "output/news"))
-        output_dir = resolve_path(cfg.get("output_dir", "output/read"))
+        output_dir = resolve_path(
+            self.read_output_dir or cfg.get("output_dir", "output/read")
+        )
 
         # 批量模式只转换窗口覆盖的日期：之前写死 only_latest=True，会把
         # 周五、周六的文件全部漏掉，read 目录永远只剩"今天"那一份。

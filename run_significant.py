@@ -20,7 +20,7 @@
 
 输出:
   - output/news/*.jsonl  - 本次新写入的 >=门槛 记录
-  - output/read/*.xlsx   - 仅 >=门槛 的 Excel（含重要性列）
+  - output/significant/*.xlsx - 仅 >=门槛 的 Excel（含重要性列）
 """
 import argparse
 import asyncio
@@ -64,6 +64,7 @@ def main():
     # 不做利好分析，但保留重要性列
     collector.with_analysis = False
     collector.with_importance = True
+    collector.read_output_dir = "./output/significant"
 
     # 关键：低于门槛的资讯在入库前去重前丢弃
     collector.importance_floor = args.min_importance

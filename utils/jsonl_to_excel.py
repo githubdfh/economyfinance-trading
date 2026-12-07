@@ -9,6 +9,8 @@ import os
 import glob
 import re
 import sys
+import time
+import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional
@@ -43,6 +45,31 @@ def parse_jsonl_file(file_path: str) -> List[dict]:
 def format_importance(importance: int) -> str:
     """格式化重要性标签（1 普通 / 2 一般 / 3 重要 / 4 重大 / 5 超级）"""
     return importance_label(importance)
+
+
+def _safe_save_workbook(wb, output_path: str) -> str:
+    """原子保存；目标被 Excel 占用时自动改用带时间戳的文件名。"""
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
+    wb.save(tmp)
+
+    for attempt in range(8):
+        try:
+            os.replace(tmp, path)
+            return str(path)
+        except PermissionError:
+            if attempt == 7:
+                alt = path.with_name(
+                    f"{path.stem}_locked_{datetime.now().strftime('%H%M%S')}.xlsx"
+                )
+                os.replace(tmp, alt)
+                logger.warning(
+                    f"[JSONL转换] 目标文件被占用，已改存: {alt}"
+                )
+                return str(alt)
+            time.sleep(0.25 * (attempt + 1))
+    return str(path)
 
 
 def create_excel_from_news(news_list: List[dict], output_path: str,
@@ -80,7 +107,6 @@ def create_excel_from_news(news_list: List[dict], output_path: str,
     columns = [
         ("发布时间", 18),
         ("来源", 12),
-        ("频道", 12),
         ("标题", 35),
         ("内容", 60),
     ]
@@ -117,7 +143,6 @@ def create_excel_from_news(news_list: List[dict], output_path: str,
         values = {
             "发布时间": publish_time,
             "来源": source_name,
-            "频道": news.get('channel', news.get('category', '')),
             "标题": news.get('title', ''),
             "内容": news.get('content', ''),
             "URL": news.get('url', ''),
@@ -148,8 +173,8 @@ def create_excel_from_news(news_list: List[dict], output_path: str,
     # 冻结首行
     ws.freeze_panes = 'A2'
 
-    # 保存文件
-    wb.save(output_path)
+    # 保存文件（目标被 Excel 占用时自动改存）
+    _safe_save_workbook(wb, output_path)
     return len(news_list)
 
 
@@ -266,10 +291,14 @@ def convert_jsonl_files(input_dir: str, output_dir: str, only_latest: bool = Tru
         if not news_list:
             continue
 
-        # 创建 Excel
-        record_count = create_excel_from_news(
-            news_list, output_path, include_importance=include_importance
-        )
+        # 创建 Excel（单个文件失败不阻塞其它日期）
+        try:
+            record_count = create_excel_from_news(
+                news_list, output_path, include_importance=include_importance
+            )
+        except Exception as e:
+            logger.error(f"[JSONL转换] {filename} 转换失败: {e}")
+            continue
         total_records += record_count
         details.append({"file": filename, "records": record_count})
 

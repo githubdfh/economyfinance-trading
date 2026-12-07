@@ -15,7 +15,7 @@
 
 输出:
   - output/news/*.jsonl  - 原始 JSONL 数据
-  - output/read/*.xlsx   - 转换后的 Excel 文件（含重要性列）
+  - output/incomplete/*.xlsx - 转换后的 Excel 文件（含重要性列）
 """
 import asyncio
 import argparse
@@ -53,6 +53,7 @@ def main():
     # 仅抓取模式：不做利好分析，但保留重要性分级列
     collector.with_analysis = False
     collector.with_importance = True
+    collector.read_output_dir = "./output/incomplete"
 
     asyncio.run(_run(collector))
 

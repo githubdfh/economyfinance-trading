@@ -3,11 +3,13 @@ import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
+import json
 
 from openpyxl import load_workbook
 
 from models import NewsItem
 from utils.excel_exporter import export_to_excel
+from utils.jsonl_to_excel import convert_jsonl_files
 
 
 class ExcelExportTest(unittest.TestCase):
@@ -37,8 +39,30 @@ class ExcelExportTest(unittest.TestCase):
         self.assertEqual(wb.active.title, "LLM原始结果")
         self.assertEqual(
             [c.value for c in wb.active[1]],
-            ["发布时间", "来源", "频道", "标题", "内容", "利好", "重要性", "URL"],
+            ["发布时间", "来源", "标题", "内容", "重要性", "利好", "URL"],
         )
+        wb.close()
+
+    def test_read_export_has_no_channel_column(self):
+        root = Path(tempfile.mkdtemp())
+        (root / "news_20261207.jsonl").write_text(
+            json.dumps({
+                "source": "x", "source_name": "x", "title": "测试",
+                "content": "内容", "publish_time": datetime.now().timestamp(),
+                "importance": 3, "channel": "快讯", "url": "https://example.com",
+            }, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        out = root / "out"
+        result = convert_jsonl_files(
+            str(root), str(out), only_latest=False,
+            include_importance=True, dates=["20261207"],
+        )
+        self.assertEqual(result["total_records"], 1)
+        wb = load_workbook(out / "news_20261207.xlsx", read_only=True)
+        headers = [c.value for c in wb.active[1]]
+        self.assertNotIn("频道", headers)
+        self.assertEqual(headers, ["发布时间", "来源", "标题", "内容", "重要性", "URL"])
         wb.close()
 
 

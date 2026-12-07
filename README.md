@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.7.9**（2026-12-07）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.8.0**（2026-12-07）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -111,11 +111,11 @@ python run_complete.py --debug
 
 三个入口的差别：
 
-| 入口 | 抓取 | 利好分析 | output/llm 报表 | output/read Excel | 重要性过滤 |
+| 入口 | 抓取 | 利好分析 | output/llm 报表 | 按天 Excel | 重要性过滤 |
 |------|------|---------|------------------|-------------------|------------|
-| `run_complete.py` | ✓ | ✓（仅 LLM） | ✓ | **不含"重要性"列** | 不过滤 |
-| `run_incomplete.py` | ✓ | ✗ | ✗ | 含"重要性"列 | 不过滤 |
-| `run_significant.py` | ✓ | ✗ | ✗ | 含"重要性"列 | **丢弃 <3 星** |
+| `run_complete.py` | ✓ | ✓（仅 LLM） | ✓ | `output/read`，不含"重要性"列 | 不过滤 |
+| `run_incomplete.py` | ✓ | ✗ | ✗ | `output/incomplete`，含"重要性"列 | 不过滤 |
+| `run_significant.py` | ✓ | ✗ | ✗ | `output/significant`，含"重要性"列 | **丢弃 <3 星** |
 
 `run_significant.py --min-importance 4` 可只保留 4/5 星。
 
@@ -147,10 +147,10 @@ output/llm/raw/财经资讯_20261207_未处理.xlsx         # LLM 原始分析�
 - 处理后版：继续执行原有过滤规则，只保留最终可交易标的；
 - 回填报表同样分别生成 `processed/财经资讯_回填_*.xlsx` 和 `raw/财经资讯_回填_*_未处理.xlsx`。
 
-两份报表的列格式与 `output/read` 一致，并在“内容”右侧新增“利好”列：
+两份报表的列格式与 `output/read` 一致，去掉“频道”，并在“重要性”右侧新增“利好”列：
 
 ```text
-发布时间 | 来源 | 频道 | 标题 | 内容 | 利好 | 重要性 | URL
+发布时间 | 来源 | 标题 | 内容 | 重要性 | 利好 | URL
 ```
 
 ### Qwen4-35B-A3B + 财经分析 prompt
@@ -293,14 +293,19 @@ python annotation/finalize_rubric.py
 python -m utils.exchange_calendar --no-cache
 ```
 
-### 输出到 `output/read` 的 Excel
+### 按天 Excel 输出
 
 批量模式现在只把**窗口覆盖日期**的 JSONL 转成 Excel，而不是只转"最新一天"：
 
+- 输出目录按入口分开：
+  - `run_complete.py` → `output/read/`
+  - `run_incomplete.py` → `output/incomplete/`
+  - `run_significant.py` → `output/significant/`
 - 控制项：`output.jsonl_to_excel.only_latest`（默认 `false`）；调度器还会按窗口日期（如周五、周六、周日）再过滤，不会重转整个归档目录。
+- 列结构：`发布时间 | 来源 | 标题 | 内容 | 重要性 | URL`，不再输出“频道”。
 - 每个文件的转换条数会打印在 `[JSONL转换]` 日志里，例如 `news_20261204.jsonl -> 1934 条`。
 - 各源日志里的"抓取完成"现在分成两个数：**抓取到 N 条**（含重复、跨自然日）与**过滤/去重后新增 M 条**（真正入库）。之前显示 200+ 但 Excel 只有几十条，就是因为旧逻辑把"抓取到"当成了"新增"，且只转换了最新那一个文件。
-- **同一天多次运行**：`output/read/news_YYYYMMDD.xlsx` 文件名固定，后一次运行覆盖前一次，所以当天只保留最新快照；JSONL/数据库仍是累计追加，12 点的文件会包含 9 点已抓到的内容（同一窗口的超集），不会因为覆盖 Excel 而丢掉 9 点的数据。
+- **同一天多次运行**：`news_YYYYMMDD.xlsx` 文件名固定，后一次运行覆盖前一次，所以当天只保留最新快照；JSONL/数据库仍是累计追加，12 点的文件会包含 9 点已抓到的内容（同一窗口的超集），不会因为覆盖 Excel 而丢掉 9 点的数据。
 - **窗口内历史日**：周五、周六各保留一个 `news_YYYYMMDD.xlsx`，不会因为"当天只留最新"而把历史日一起截掉。
 
 ### 实时模式（`run_mode: realtime`）

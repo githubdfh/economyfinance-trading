@@ -1,7 +1,7 @@
 # 版本记录（CHANGELOG）
 
 > 项目：股票交易信号捕捉系统 / 财经讯息收集模块
-> 当前版本：**v0.7.9**（2026-12-07）
+> 当前版本：**v0.8.0**（2026-12-07）
 
 ## 关于版本号
 
@@ -26,6 +26,7 @@
 
 | 版本 | 日期 | 类型 | 主题 | 关键结果 |
 |------|------|------|------|----------|
+| **v0.8.0** | 2026-12-07 | 输出/稳定性 | 按入口分目录、read 去频道、修复 Excel 占用 | incomplete/significant 分离；锁定自动改存 |
 | **v0.7.9** | 2026-12-07 | 修复 | 分目录导出 Path 类型错误 | 修复 `'str' object has no attribute 'mkdir'` |
 | **v0.7.8** | 2026-12-07 | 输出 | LLM 报表对齐 read 格式 | 内容右侧新增利好列 |
 | **v0.7.7** | 2026-12-07 | 输出 | LLM 报表分目录 | processed/ 与 raw/ 分别输出 |
@@ -108,6 +109,37 @@
 ---
 
 ## 三、详细版本记录
+
+### v0.8.0（2026-12-07）— 按入口分目录、read 去频道、修复 Excel 占用
+
+**按入口分目录**
+
+- `run_complete.py` → `output/read/`
+- `run_incomplete.py` → `output/incomplete/`
+- `run_significant.py` → `output/significant/`
+- `SignalCollector` 新增 `read_output_dir`，避免三个入口互相覆盖。
+
+**表格格式**
+
+- incomplete/significant 的按天 Excel 去掉“频道”列：
+  ```text
+  发布时间 | 来源 | 标题 | 内容 | 重要性 | URL
+  ```
+- LLM raw/processed 同样去掉“频道”，并把“利好”放到“重要性”右侧：
+  ```text
+  发布时间 | 来源 | 标题 | 内容 | 重要性 | 利好 | URL
+  ```
+
+**修复 Excel 被占用**
+
+- `jsonl_to_excel` 改为先写唯一临时文件，再 `os.replace` 重试；
+- 目标仍被 Excel 占用时，自动改存为：
+  ```text
+  news_YYYYMMDD_locked_HHMMSS.xlsx
+  ```
+- 单日文件转换失败不再阻塞其它日期。
+
+---
 
 ### v0.7.9（2026-12-07）— 修复分目录导出的 Path 类型错误
 
