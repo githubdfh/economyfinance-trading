@@ -1,0 +1,37 @@
+"""财经分析 prompt 与受益标的清洗测试（无网络、无 LLM 调用）。"""
+import unittest
+from unittest.mock import patch
+
+from utils.benefit_analyzer import BenefitAnalyzer
+from utils.llm_client import resolve_api_key
+
+
+class _FakeLLM:
+    pass
+
+
+class BenefitAnalyzerTest(unittest.TestCase):
+    def test_loads_finance_prompt(self):
+        analyzer = BenefitAnalyzer(_FakeLLM(), {"prompt_file": "prompts/finance_news_analyst.md"})
+        self.assertIn("A 股政策", analyzer.system_prompt)
+        self.assertIn("严格 JSON", analyzer.system_prompt)
+
+    def test_normalizes_and_rejects_invalid(self):
+        raw = [
+            {"code": "600000", "name": "浦发银行", "reason": "直接受益", "score": 5},
+            {"code": "600000", "name": "重复", "reason": "重复", "score": 4},
+            {"code": "12345", "name": "错误代码", "reason": "x", "score": 3},
+            {"code": "000001", "name": "平安银行", "reason": "x", "score": 9},
+            {"code": "300750", "name": "宁德时代", "reason": "直接受益", "score": 4},
+        ]
+        out = BenefitAnalyzer._normalize_benefits(raw)
+        self.assertEqual([x["code"] for x in out], ["600000", "300750"])
+
+    def test_resolve_api_key_priority(self):
+        with patch.dict("os.environ", {"DASHSCOPE_API_KEY": "dash", "LLM_API_KEY": "llm"}, clear=True):
+            self.assertEqual(resolve_api_key({}), "llm")
+            self.assertEqual(resolve_api_key({"api_key": "cfg"}), "cfg")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

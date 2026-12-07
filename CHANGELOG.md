@@ -1,7 +1,7 @@
 # 版本记录（CHANGELOG）
 
 > 项目：股票交易信号捕捉系统 / 财经讯息收集模块
-> 当前版本：**v0.7.1**（2026-12-06）
+> 当前版本：**v0.7.2**（2026-12-07）
 
 ## 关于版本号
 
@@ -26,6 +26,7 @@
 
 | 版本 | 日期 | 类型 | 主题 | 关键结果 |
 |------|------|------|------|----------|
+| **v0.7.2** | 2026-12-07 | LLM | Qwen4-35B-A3B + 财经分析 prompt overlay | 模型切换、Key 解析、严格 JSON 清洗 |
 | **v0.7.1** | 2026-12-06 | 日历 | 官方休市日历半自动检查 | 每日一次、缓存、只提示不自动改表 |
 | **v0.7.0** | 2026-12-06 | 日历 | 接入交易所/国务院法定节假日日历 | 批量窗口跨长假；2027 provisional 兜底 |
 | **v0.6.9** | 2026-12-06 | 文档 | README 对齐 Rubric v1.0 | 五档类型表、优先级、判定依据说明同步 |
@@ -100,6 +101,45 @@
 ---
 
 ## 三、详细版本记录
+
+### v0.7.2（2026-12-07）— Qwen4-35B-A3B + 财经分析 prompt overlay
+
+**模型接入**
+
+- `config.yaml` / `config.example.yaml` 默认改为：
+  - provider: `openai`
+  - base_url: `https://dashscope.aliyuncs.com/compatible-mode/v1`
+  - model: `qwen4-35b-a3b`
+- 新增 `resolve_api_key()`，支持：
+  - `LLM_API_KEY`
+  - `DASHSCOPE_API_KEY`
+  - `OPENAI_API_KEY`
+  - `ANTHROPIC_API_KEY`
+- 不再强制把 Qwen 的 Key 叫成 `ANTHROPIC_API_KEY`。
+
+**财经分析 prompt overlay**
+
+- 新增 `prompts/finance_news_analyst.md`：
+  - 政策 → 行业 → 公司传导链；
+  - 只推荐主营业务直接相关的 A 股；
+  - 事实/预期/传闻分级；
+  - 严格 JSON schema。
+- `BenefitAnalyzer` 启动时加载该 prompt，与内置系统提示词叠加。
+
+**JSON 清洗**
+
+- LLM 返回的受益公司会二次校验：
+  - 6 位 A 股代码；
+  - 公司名和理由非空；
+  - score 必须在 1–5；
+  - 去重，最多 5 家；
+  - 非法项直接丢弃。
+
+**测试**
+
+- `test_benefit_analyzer.py`：prompt 加载、非法项清洗、Key 优先级，3 项通过。
+
+---
 
 ### v0.7.1（2026-12-06）— 官方休市日历半自动检查
 

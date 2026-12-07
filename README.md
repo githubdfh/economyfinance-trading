@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.7.1**（2026-12-06）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.7.2**（2026-12-07）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -14,6 +14,7 @@
 - **多重存储**：SQLite 数据库 + JSON 行文件（按天归档）
 - **VIP/不可读过滤**：抓取阶段剔除付费、会员专享、登录后可见和空内容
 - **交易所休市日历**：按上交所/国务院官方安排处理法定节假日，批量窗口自动跨过长假
+- **Qwen 财经分析**：run_complete 使用 Qwen4-35B-A3B + 财经分析 prompt overlay
 - **重要性分级**：按信息类型分 5 档（国家政策/行业/公司/新内容/低信息），入库时由 Rubric v1.0 统一重算
 - **重要性可审计**：每条记录带 `importance_reason`，记录 Rubric 命中的主体、规则和判定理由
 - **重要性 Rubric**：五档定义、优先级和边界规则见 `docs/importance-rubric.md`
@@ -29,12 +30,14 @@ stock-signal-system/
 ├── docs/
 │   └── importance-rubric.md # 重要性分级 rubric
 ├── annotation/             # Rubric 测试集与查验脚本
+├── prompts/                # LLM 分析 prompt（财经分析 overlay）
 ├── run_complete.py         # 启动入口：抓取 + LLM 分析 + 报表（不输出重要性列）
 ├── run_incomplete.py       # 启动入口：仅抓取（保留重要性列）
 ├── run_significant.py      # 启动入口：只保留 >=3 星重要资讯
 ├── test_sources.py         # 单源测试
 ├── test_importance.py      # 重要性规则单测
 ├── test_exchange_calendar.py # 交易所休市日历单测
+├── test_benefit_analyzer.py # 财经 prompt/受益标的清洗单测
 ├── query_db.py             # 数据查询
 ├── scheduler.py            # 核心调度器
 ├── models/
@@ -115,7 +118,31 @@ python run_complete.py --debug
 
 `run_significant.py --min-importance 4` 可只保留 4/5 星。
 
-> `run_complete.py` 强制使用 LLM 分析，不启用规则回退；请先配置 `ANTHROPIC_API_KEY`。
+> `run_complete.py` 强制使用 LLM 分析，不启用规则回退；请先配置 `DASHSCOPE_API_KEY`（也支持 `LLM_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`）。
+
+### Qwen4-35B-A3B + 财经分析 prompt
+
+`config.yaml` 默认使用阿里云百炼的 Qwen4-35B-A3B：
+
+```yaml
+llm:
+  provider: "openai"
+  base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  model: "qwen4-35b-a3b"
+  api_key: ""
+```
+
+```powershell
+$env:DASHSCOPE_API_KEY = "你的百炼 Key"
+```
+
+财经分析指令在 [prompts/finance_news_analyst.md](prompts/finance_news_analyst.md)：
+
+- 政策 → 行业 → 公司传导链；
+- 只推荐主营业务直接相关的 A 股；
+- 明确区分事实、预期和传闻；
+- 严格 JSON 输出；
+- 代码、名称、评分由 `BenefitAnalyzer` 二次校验，非法项丢弃。
 
 ### 4. 查询数据
 ```bash

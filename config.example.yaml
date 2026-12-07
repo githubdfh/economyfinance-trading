@@ -83,6 +83,8 @@ benefit_analysis:
   min_importance: 1
   # 最多返回利好公司数量
   max_companies: 5
+  # 财经分析 prompt overlay（相对项目根目录）
+  prompt_file: "prompts/finance_news_analyst.md"
 
 # LLM 配置（mode=llm 时生效）
 llm:
@@ -91,13 +93,14 @@ llm:
   provider: "openai"
   # API Key
   # 安全提示：真实 Key 请优先用环境变量注入，避免明文提交进 git。
-  #   PowerShell:  $env:ANTHROPIC_API_KEY = "sk-..."
-  #   此处留空即可自动读取环境变量；如需持久化也可把 Key 直接填到下面引号内。
+  #   PowerShell:  $env:DASHSCOPE_API_KEY = "sk-..."
+  #   也支持 LLM_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY。
+  #   此处留空即可自动读取环境变量。
   api_key: ""
   # API 地址（阿里云 DashScope OpenAI 兼容模式）
   base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
-  # 模型（可选: qwen-max / qwen-plus / qwen3.8-max / qwen3-max / deepseek-v4-pro 等）
-  model: "qwen-max"
+  # 模型：Qwen4-35B-A3B（阿里云百炼）
+  model: "qwen4-35b-a3b"
   # 单次请求最大输出 token
   max_tokens: 8000
   # 每批分析的资讯条数

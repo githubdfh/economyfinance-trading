@@ -566,6 +566,13 @@ class SignalCollector:
             self._analyze_benefits_rules(items_to_analyze, max_companies)
         elif mode == "llm":
             llm_cfg = self.config.get("llm", {})
+            llm_cfg = dict(llm_cfg)
+            llm_cfg.setdefault(
+                "prompt_file",
+                self.config.get("benefit_analysis", {}).get(
+                    "prompt_file", "prompts/finance_news_analyst.md"
+                ),
+            )
             ok = await self._analyze_benefits_llm(items_to_analyze, llm_cfg)
             if not ok:
                 if self.allow_rules_fallback:
@@ -599,8 +606,7 @@ class SignalCollector:
 
         返回: True = LLM 分析成功；False = 不可用/失败，调用方应回退规则模式
         """
-        import os
-        from utils.llm_client import LLMClient
+        from utils.llm_client import LLMClient, resolve_api_key
         from utils.benefit_analyzer import BenefitAnalyzer
 
         # 检查开关
@@ -609,7 +615,7 @@ class SignalCollector:
             return False
 
         # 检查 API key
-        api_key = llm_cfg.get("api_key", "") or os.environ.get("ANTHROPIC_API_KEY", "")
+        api_key = resolve_api_key(llm_cfg)
         if not api_key:
             logger.warning("[利好分析] LLM 模式未配置 API Key")
             return False
@@ -624,6 +630,7 @@ class SignalCollector:
             model=model,
             provider=provider,
             max_tokens=int(llm_cfg.get("max_tokens", 8000)),
+            extra_body=llm_cfg.get("extra_body") or None,
         )
 
         analyzer = BenefitAnalyzer(llm, config=llm_cfg)

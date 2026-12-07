@@ -9,7 +9,9 @@
 """
 import asyncio
 import hashlib
+import re
 import time
+from pathlib import Path
 from typing import Dict, List, Optional
 
 from loguru import logger
@@ -76,6 +78,25 @@ class BenefitAnalyzer:
         self.max_analyze = config.get("max_analyze", 200)
         self.min_importance = config.get("min_importance", 2)
         self._cache: Dict[str, List[dict]] = {}  # hash -> benefit_stocks
+        self.system_prompt = self._load_system_prompt(config)
+
+    @staticmethod
+    def _load_system_prompt(config: dict) -> str:
+        """加载财经分析 prompt overlay；文件不存在时只使用内置提示词。"""
+        base = _SYSTEM_PROMPT
+        prompt_file = config.get("prompt_file", "prompts/finance_news_analyst.md")
+        path = Path(prompt_file)
+        if not path.is_absolute():
+            path = Path(__file__).resolve().parent.parent / path
+        try:
+            if path.exists():
+                overlay = path.read_text(encoding="utf-8").strip()
+                if overlay:
+                    logger.info(f"[利好分析] 已加载财经分析 prompt: {path}")
+                    return f"{base}\n\n---\n\n{overlay}"
+        except OSError as e:
+            logger.warning(f"[利好分析] 读取 prompt 失败，使用内置提示词: {e}")
+        return base
 
     def _content_hash(self, item: NewsItem) -> str:
         """计算内容 hash 用于缓存"""
@@ -144,19 +165,13 @@ class BenefitAnalyzer:
                 total_analyzed += len(results)
 
                 # 将结果回填到 NewsItem，并更新缓存
-                result_map = {r["id"]: r.get("benefit_companies", []) for r in results}
+                result_map = {
+                    str(r.get("id")): self._normalize_benefits(r.get("benefit_companies"))
+                    for r in results
+                    if isinstance(r, dict) and r.get("id")
+                }
                 for item, h in batch:
-                    benefits = result_map.get(item.id, [])
-                    # 标准化格式
-                    normalized = []
-                    for b in benefits:
-                        if isinstance(b, dict):
-                            normalized.append({
-                                "code": str(b.get("code", "")),
-                                "name": str(b.get("name", "")),
-                                "reason": str(b.get("reason", "")),
-                                "score": int(b.get("score", 0)),
-                            })
+                    normalized = result_map.get(str(item.id), [])
                     item.benefit_stocks = normalized
                     self._cache[h] = normalized
 
@@ -179,11 +194,45 @@ class BenefitAnalyzer:
         loop = asyncio.get_running_loop()
         result = await loop.run_in_executor(
             None,
-            lambda: self.llm.chat_json(user_prompt, system=_SYSTEM_PROMPT),
+            lambda: self.llm.chat_json(user_prompt, system=self.system_prompt),
         )
 
         if not result or not isinstance(result, list):
             logger.warning("[利好分析] LLM 返回格式异常")
             return []
 
-        return result
+        return [r for r in result if isinstance(r, dict) and r.get("id")]
+
+    @staticmethod
+    def _normalize_benefits(raw) -> List[dict]:
+        """严格清洗 LLM 返回的受益公司，过滤编造/非法代码/越界评分。"""
+        if not isinstance(raw, list):
+            return []
+        normalized = []
+        seen = set()
+        for b in raw:
+            if not isinstance(b, dict):
+                continue
+            code = str(b.get("code", "")).strip()
+            name = str(b.get("name", "")).strip()
+            reason = str(b.get("reason", "")).strip()
+            if not re.fullmatch(r"\d{6}", code):
+                continue
+            if not name or not reason:
+                continue
+            try:
+                score = int(b.get("score", 0))
+            except (TypeError, ValueError):
+                continue
+            if not 1 <= score <= 5 or code in seen:
+                continue
+            seen.add(code)
+            normalized.append({
+                "code": code,
+                "name": name,
+                "reason": reason[:60],
+                "score": score,
+            })
+            if len(normalized) >= 5:
+                break
+        return normalized

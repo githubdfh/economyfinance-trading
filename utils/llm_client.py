@@ -12,6 +12,21 @@ from typing import Any, Dict, List, Optional
 from loguru import logger
 
 
+def resolve_api_key(config: Optional[dict] = None) -> str:
+    """按通用 → 云厂商顺序解析 API Key，避免把 Qwen Key 叫成 ANTHROPIC_API_KEY。"""
+    config = config or {}
+    for value in (
+        config.get("api_key"),
+        os.environ.get("LLM_API_KEY"),
+        os.environ.get("DASHSCOPE_API_KEY"),
+        os.environ.get("OPENAI_API_KEY"),
+        os.environ.get("ANTHROPIC_API_KEY"),
+    ):
+        if value:
+            return str(value)
+    return ""
+
+
 class LLMClient:
     """LLM 调用客户端"""
 
@@ -23,13 +38,15 @@ class LLMClient:
         provider: str = "anthropic",
         max_tokens: int = 4000,
         temperature: float = 0.3,
+        extra_body: Optional[dict] = None,
     ):
-        self.api_key = api_key or os.environ.get("ANTHROPIC_API_KEY", "")
+        self.api_key = api_key or resolve_api_key({"api_key": ""})
         self.base_url = base_url or os.environ.get("ANTHROPIC_BASE_URL", "")
         self.model = model
         self.provider = provider.lower()
         self.max_tokens = max_tokens
         self.temperature = temperature
+        self.extra_body = extra_body or {}
         self._client = None
 
     def _get_client(self):
@@ -124,6 +141,7 @@ class LLMClient:
                 max_tokens=self.max_tokens,
                 temperature=self.temperature,
                 messages=messages,
+                **({"extra_body": self.extra_body} if self.extra_body else {}),
             )
             return resp.choices[0].message.content or ""
 
