@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.7.3**（2026-12-07）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.7.4**（2026-12-07）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -119,6 +119,19 @@ python run_complete.py --debug
 `run_significant.py --min-importance 4` 可只保留 4/5 星。
 
 > `run_complete.py` 强制使用 LLM 分析，不启用规则回退；请先配置 `DASHSCOPE_API_KEY`（也支持 `LLM_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`）。
+
+### 回填分析
+
+如果上一轮抓取成功但 LLM 分析失败（例如缺 `openai`/Key），可以直接从数据库回填，不用重新抓取：
+
+```bash
+python run_complete.py --reanalyze-hours 96 --limit 1000
+```
+
+- 读取最近 96 小时数据库资讯；
+- 重新跑 Qwen 分析；
+- 输出 `数据/财经资讯_回填_YYYYMMDD_HHMM.xlsx`；
+- 不重新抓取、不改变原 JSONL/DB 数据。
 
 ### Qwen4-35B-A3B + 财经分析 prompt
 
