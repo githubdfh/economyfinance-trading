@@ -222,8 +222,8 @@ def _write_raw_excel(items: List[NewsItem], filepath: Path) -> None:
     ws = wb.active
     ws.title = "LLM原始结果"
 
-    headers = ["时间", "来源", "多平台验证", "重要性", "标题", "利好公司", "原文链接"]
-    widths = [18, 14, 26, 8, 60, 65, 50]
+    headers = ["发布时间", "来源", "频道", "标题", "内容", "利好", "重要性", "URL"]
+    widths = [18, 14, 12, 50, 80, 65, 8, 50]
     for idx, (h, w) in enumerate(zip(headers, widths), 1):
         cell = ws.cell(1, idx, h)
         cell.font = Font(bold=True, color="FFFFFF")
@@ -235,26 +235,26 @@ def _write_raw_excel(items: List[NewsItem], filepath: Path) -> None:
     for r, item in enumerate(rows, 2):
         time_str = ""
         if item.publish_time:
-            time_str = datetime.fromtimestamp(item.publish_time, CST).strftime("%Y-%m-%d %H:%M")
+            time_str = datetime.fromtimestamp(item.publish_time, CST).strftime("%Y-%m-%d %H:%M:%S")
         source = item.source_name or item.source
-        multi = ""
         if item.is_multi_source:
-            multi = "[M] " + " / ".join(item.platforms)
+            source = f"{source}[M]"
         ws.cell(r, 1, time_str)
         ws.cell(r, 2, source)
-        ws.cell(r, 3, multi)
-        ws.cell(r, 4, item.importance)
-        ws.cell(r, 5, item.title or "")
+        ws.cell(r, 3, item.channel or item.category or "")
+        ws.cell(r, 4, item.title or "")
+        ws.cell(r, 5, item.content or "")
         ws.cell(r, 6, _format_benefit(item.benefit_stocks))
-        cell = ws.cell(r, 7, item.url or "")
+        ws.cell(r, 7, _importance_text(item.importance))
+        cell = ws.cell(r, 8, item.url or "")
         if item.url:
             cell.hyperlink = item.url
             cell.font = Font(color="0563C1", underline="single")
-        for c in range(1, 8):
+        for c in range(1, 9):
             ws.cell(r, c).alignment = Alignment(vertical="top", wrap_text=True)
 
     ws.freeze_panes = "A2"
-    ws.auto_filter.ref = f"A1:G{len(rows) + 1}"
+    ws.auto_filter.ref = f"A1:H{len(rows) + 1}"
     wb.save(filepath)
 
 
@@ -460,13 +460,14 @@ def export_to_excel(
 
     # 表头
     headers = [
-        "时间",
+        "发布时间",
         "来源",
-        "多平台验证",
-        "重要性",
+        "频道",
         "标题",
-        "利好公司",
-        "原文链接",
+        "内容",
+        "利好",
+        "重要性",
+        "URL",
     ]
 
     # 表头样式
@@ -491,13 +492,14 @@ def export_to_excel(
     # 行高、列宽
     ws.row_dimensions[1].height = 25
     col_widths = {
-        1: 18,   # 时间
+        1: 18,   # 发布时间
         2: 14,   # 来源
-        3: 26,   # 多平台验证
-        4: 8,    # 重要性
-        5: 60,   # 标题
-        6: 65,   # 利好公司
-        7: 50,   # 原文链接
+        3: 12,   # 频道
+        4: 50,   # 标题
+        5: 80,   # 内容
+        6: 65,   # 利好
+        7: 8,    # 重要性
+        8: 50,   # URL
     }
     for col, width in col_widths.items():
         ws.column_dimensions[get_column_letter(col)].width = width
@@ -507,27 +509,25 @@ def export_to_excel(
         time_str = ""
         if item.publish_time:
             time_str = datetime.fromtimestamp(item.publish_time, CST).strftime(
-                "%Y-%m-%d %H:%M"
+                "%Y-%m-%d %H:%M:%S"
             )
 
-        title = item.title or ""
         benefit_text = _format_benefit(item.benefit_stocks)
         url = item.url or ""
 
-        # 多平台验证标记：来源列加 [M]，并列出覆盖的平台
+        # 多平台验证标记：来源列加 [M]
         source_text = item.source_name or item.source
-        platforms_text = ""
         if item.is_multi_source:
             source_text = f"{source_text}[M]"
-            platforms_text = "、".join(item.platforms)
 
         row_data = [
             time_str,
             source_text,
-            platforms_text,
-            _importance_label(item.importance),
-            title,
+            item.channel or item.category or "",
+            item.title or "",
+            item.content or "",
             benefit_text,
+            _importance_label(item.importance),
             url,
         ]
 
@@ -541,7 +541,7 @@ def export_to_excel(
             )
 
         # 重要性列居中
-        ws.cell(row=row_idx, column=4).alignment = Alignment(
+        ws.cell(row=row_idx, column=7).alignment = Alignment(
             horizontal="center", vertical="center"
         )
 
@@ -555,17 +555,9 @@ def export_to_excel(
             horizontal="center", vertical="center"
         )
 
-        # 多平台验证列：有验证时高亮
-        if platforms_text:
-            multi_cell = ws.cell(row=row_idx, column=3)
-            multi_cell.font = Font(color="1F4E79", bold=True)
-            multi_cell.alignment = Alignment(
-                horizontal="left", vertical="center", wrap_text=True
-            )
-
         # 原文链接超链接样式
         if url:
-            link_cell = ws.cell(row=row_idx, column=7)
+            link_cell = ws.cell(row=row_idx, column=8)
             link_cell.hyperlink = url
             link_cell.font = Font(color="0563C1", underline="single")
 

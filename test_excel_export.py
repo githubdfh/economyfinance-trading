@@ -35,6 +35,10 @@ class ExcelExportTest(unittest.TestCase):
         wb = load_workbook(raw, read_only=True)
         self.assertEqual(wb.active.max_row, 3)  # 表头 + 2 条
         self.assertEqual(wb.active.title, "LLM原始结果")
+        self.assertEqual(
+            [c.value for c in wb.active[1]],
+            ["发布时间", "来源", "频道", "标题", "内容", "利好", "重要性", "URL"],
+        )
         wb.close()
 
 

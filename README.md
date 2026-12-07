@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.7.6**（2026-12-07）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.7.8**（2026-12-07）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -146,6 +146,12 @@ output/llm/raw/财经资讯_20261207_未处理.xlsx         # LLM 原始分析�
 - 未处理版：所有 LLM 分析条目，保留原始利好公司，不做板块/市值/星级/重复过滤；
 - 处理后版：继续执行原有过滤规则，只保留最终可交易标的；
 - 回填报表同样分别生成 `processed/财经资讯_回填_*.xlsx` 和 `raw/财经资讯_回填_*_未处理.xlsx`。
+
+两份报表的列格式与 `output/read` 一致，并在“内容”右侧新增“利好”列：
+
+```text
+发布时间 | 来源 | 频道 | 标题 | 内容 | 利好 | 重要性 | URL
+```
 
 ### Qwen4-35B-A3B + 财经分析 prompt
 
