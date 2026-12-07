@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from utils.benefit_analyzer import BenefitAnalyzer
-from utils.llm_client import resolve_api_key
+from utils.llm_client import LLMClient, resolve_api_key
 
 
 class _FakeLLM:
@@ -31,6 +31,15 @@ class BenefitAnalyzerTest(unittest.TestCase):
         with patch.dict("os.environ", {"DASHSCOPE_API_KEY": "dash", "LLM_API_KEY": "llm"}, clear=True):
             self.assertEqual(resolve_api_key({}), "llm")
             self.assertEqual(resolve_api_key({"api_key": "cfg"}), "cfg")
+
+    def test_qwen_extra_body(self):
+        client = LLMClient(
+            api_key="x",
+            provider="openai",
+            model="qwen4-35b-a3b",
+            extra_body={"enable_thinking": False},
+        )
+        self.assertFalse(client.extra_body["enable_thinking"])
 
 
 if __name__ == "__main__":

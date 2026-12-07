@@ -102,9 +102,14 @@ llm:
   # 模型：Qwen4-35B-A3B（阿里云百炼）
   model: "qwen4-35b-a3b"
   # 单次请求最大输出 token
-  max_tokens: 8000
+  max_tokens: 4000
   # 每批分析的资讯条数
-  batch_size: 15
+  batch_size: 20
+  # 并行请求数（受 Qwen RPM/TPM 限制，建议 2-4）
+  concurrency: 3
+  # Qwen4 默认开启思考，批量结构化抽取关闭以降低延迟
+  extra_body:
+    enable_thinking: false
   # 单次运行最多分析条数
   max_analyze: 200
   # 最低分析重要性（1-5），低于此重要性的不分析

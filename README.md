@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.7.4**（2026-12-07）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.7.5**（2026-12-07）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -14,7 +14,7 @@
 - **多重存储**：SQLite 数据库 + JSON 行文件（按天归档）
 - **VIP/不可读过滤**：抓取阶段剔除付费、会员专享、登录后可见和空内容
 - **交易所休市日历**：按上交所/国务院官方安排处理法定节假日，批量窗口自动跨过长假
-- **Qwen 财经分析**：run_complete 使用 Qwen4-35B-A3B + 财经分析 prompt overlay
+- **Qwen 财经分析**：run_complete 使用 Qwen4-35B-A3B + 财经分析 prompt overlay（可关闭 thinking、并行批处理）
 - **重要性分级**：按信息类型分 5 档（国家政策/行业/公司/新内容/低信息），入库时由 Rubric v1.0 统一重算
 - **重要性可审计**：每条记录带 `importance_reason`，记录 Rubric 命中的主体、规则和判定理由
 - **重要性 Rubric**：五档定义、优先级和边界规则见 `docs/importance-rubric.md`
@@ -156,6 +156,24 @@ $env:DASHSCOPE_API_KEY = "你的百炼 Key"
 - 明确区分事实、预期和传闻；
 - 严格 JSON 输出；
 - 代码、名称、评分由 `BenefitAnalyzer` 二次校验，非法项丢弃。
+
+### 延迟优化
+
+Qwen4-35B-A3B **默认开启 thinking**，批量 JSON 抽取会明显变慢。默认配置已关闭：
+
+```yaml
+llm:
+  batch_size: 20
+  concurrency: 3
+  max_tokens: 4000
+  extra_body:
+    enable_thinking: false
+```
+
+- `batch_size`：每批资讯条数，20 条比 15 条减少请求次数；
+- `concurrency`：同时请求的批次数，3 表示最多 3 批并行；
+- `enable_thinking: false`：关闭思考，显著降低延迟；如果发现复杂政策分析质量下降，可改回 `true` 并降低 `concurrency`；
+- 实际并发不要超过 Qwen 账号的 RPM/TPM 限额。
 
 ### 4. 查询数据
 ```bash

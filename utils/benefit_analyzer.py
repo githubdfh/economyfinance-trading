@@ -77,6 +77,7 @@ class BenefitAnalyzer:
         self.batch_size = config.get("batch_size", 15)
         self.max_analyze = config.get("max_analyze", 200)
         self.min_importance = config.get("min_importance", 2)
+        self.concurrency = max(1, int(config.get("concurrency", 1)))
         self._cache: Dict[str, List[dict]] = {}  # hash -> benefit_stocks
         self.system_prompt = self._load_system_prompt(config)
 
@@ -154,30 +155,54 @@ class BenefitAnalyzer:
 
         logger.info(f"[利好分析] 待分析 {len(to_analyze)} 条，每批 {self.batch_size} 条")
 
-        # 分批分析
+        # 分批分析：concurrency > 1 时并行请求，降低总墙钟时间
+        batches = [
+            to_analyze[i : i + self.batch_size]
+            for i in range(0, len(to_analyze), self.batch_size)
+        ]
+
+        def apply_results(batch, results):
+            result_map = {
+                str(r.get("id")): self._normalize_benefits(r.get("benefit_companies"))
+                for r in results
+                if isinstance(r, dict) and r.get("id")
+            }
+            for item, h in batch:
+                normalized = result_map.get(str(item.id), [])
+                item.benefit_stocks = normalized
+                self._cache[h] = normalized
+            return len(results)
+
         total_analyzed = 0
-        for i in range(0, len(to_analyze), self.batch_size):
-            batch = to_analyze[i : i + self.batch_size]
-            batch_items = [item for item, _ in batch]
+        if self.concurrency > 1:
+            sem = asyncio.Semaphore(self.concurrency)
 
-            try:
-                results = await self._analyze_batch(batch_items)
-                total_analyzed += len(results)
+            async def run_batch(batch):
+                async with sem:
+                    try:
+                        results = await self._analyze_batch([item for item, _ in batch])
+                        return apply_results(batch, results)
+                    except Exception as e:
+                        logger.error(f"[利好分析] 批次分析失败: {e}")
+                        return 0
 
-                # 将结果回填到 NewsItem，并更新缓存
-                result_map = {
-                    str(r.get("id")): self._normalize_benefits(r.get("benefit_companies"))
-                    for r in results
-                    if isinstance(r, dict) and r.get("id")
-                }
-                for item, h in batch:
-                    normalized = result_map.get(str(item.id), [])
-                    item.benefit_stocks = normalized
-                    self._cache[h] = normalized
-
-                logger.info(f"[利好分析] 第 {i//self.batch_size + 1} 批完成，已分析 {total_analyzed}/{len(to_analyze)}")
-            except Exception as e:
-                logger.error(f"[利好分析] 批次分析失败: {e}")
+            counts = await asyncio.gather(*(run_batch(b) for b in batches))
+            total_analyzed = sum(counts)
+            logger.info(
+                f"[利好分析] 并发完成 {len(batches)} 批，"
+                f"并发={self.concurrency}，已分析 {total_analyzed}/{len(to_analyze)}"
+            )
+        else:
+            for i, batch in enumerate(batches, 1):
+                try:
+                    results = await self._analyze_batch([item for item, _ in batch])
+                    total_analyzed += apply_results(batch, results)
+                    logger.info(
+                        f"[利好分析] 第 {i}/{len(batches)} 批完成，"
+                        f"已分析 {total_analyzed}/{len(to_analyze)}"
+                    )
+                except Exception as e:
+                    logger.error(f"[利好分析] 批次分析失败: {e}")
 
         logger.info(f"[利好分析] 全部完成，共分析 {total_analyzed} 条")
         return total_analyzed
