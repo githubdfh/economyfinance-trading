@@ -4,18 +4,19 @@
 
 - `output/news/news_YYYYMMDD.jsonl`：只追加新资讯、source+id 去重、duplicate fold；
 - `data/news.db`：与 JSONL 的按日数量对比；
-- `output/read` / `output/incomplete` / `output/significant`：转换后的按天 Excel。
+- `output/complete` / `output/incomplete` / `output/significant`：转换后的按天 Excel。
 
 ## 2. 审计结果
 
 | 日期 | JSONL 行数 | DB 行数 | 非法行 | 重复 source+id | 重复 content_hash |
 |---|---:|---:|---:|---:|---:|
+| 11-22 | 395 | 395 | 0 | 0 | 0 |
 | 12-04 | 1947 | 1947 | 0 | 0 | 0 |
-| 12-05 | 956 | 956 | 0 | 0 | 1 |
-| 12-06 | 643 | 644 | 0 | 0 | 0 |
+| 12-05 | 955 | 955 | 0 | 0 | 0 |
+| 12-06 | 643 | 643 | 0 | 0 | 0 |
 | 12-07 | 520 | 520 | 0 | 0 | 0 |
 
-已清理 5 条重复 `source+id` 行，latest 4 天不再有重复 key。
+已清理 5 条重复 `source+id` 行 + 6 组同内容双 canonical；上述日期不再有重复 key 或重复 content_hash。
 
 ## 3. 修复的根因
 
@@ -35,13 +36,20 @@
    - 文件锁 + 唯一临时文件 + 原子替换重试；
    - 目标 Excel 被占用时自动改存 `*_locked_HHMMSS.xlsx`。
 
-## 4. 仍待清理的历史异常
+## 4. 历史异常清理
 
-- 12-06：DB 有 `cls_2554128`，JSONL 无对应行；该记录与 eastmoney canonical 内容相同，属于历史双 canonical 残留；
-- 12-05：eastmoney 与 cls 两条内容相同，互为 folded_sources，属于历史跨运行双 canonical；
-- 11-22：DB 比 JSONL 多 3 条，属于更早历史数据。
+- 12-05：删除 eastmoney 双 canonical，保留 `cls_2553829`，其 folded_sources 已覆盖 eastmoney/ths/stcn；
+- 12-06：删除 eastmoney 双 canonical，补入 `cls_2554128`，保留完整 folded_sources；
+- 11-22：把 DB-only 的 3 条记录补回 JSONL，再合并 6 组 eastmoney/ths 同内容 canonical；
+- 已重新生成 11-22、12-05、12-06、12-07 的 complete/incomplete/significant Excel；
+- 清理前备份：
+  - `data/backup/news_before_canonical_20261207_235321.db`
+  - `data/backup/news_before_canonical2_20261207_235358.db`
+  - `output/news/backup/news_*.canonical_20261207_235329.bak`
+  - `output/news/backup/news_*.canonical2_20261207_235401.bak`
+  - `output/backup/quarantine/news_* 1 (*).xlsx`（重复的同步副本）
 
-这些不影响新抓取，但会让历史 read 行数与 DB 不完全一致；需要时可以单独做一次 canonical 合并。
+清理后上述日期 JSONL 与 DB 行数完全一致。
 
 ## 5. 转换链路
 

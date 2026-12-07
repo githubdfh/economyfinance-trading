@@ -25,6 +25,7 @@ data/news.db
 data/*.db
 data/*.sqlite
 data/*.sqlite3
+data/backup/
 output/
 logs/
 *.jsonl
