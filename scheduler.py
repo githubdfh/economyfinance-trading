@@ -121,7 +121,37 @@ class SignalCollector:
         """初始化存储等"""
         if self.db_storage:
             await self.db_storage.init_db()
+            await self._seed_dedup_from_db()
         logger.info("信号收集器初始化完成")
+
+    async def _seed_dedup_from_db(self):
+        """把最近窗口的已入库记录预热到去重索引，避免跨运行重复建 canonical。"""
+        if not self.db_storage:
+            return
+        hours = max(1.0, self.dedup.window / 3600.0)
+        rows = await self.db_storage.query_recent(
+            hours=hours, limit=5000, min_importance=0
+        )
+        fuzzy = self.dedup.fuzzy
+        self.dedup.fuzzy = False  # 预热只建精确索引，避免启动时 O(n²) 近似匹配
+        try:
+            for r in rows:
+                item = NewsItem(
+                    id=r["source_id"],
+                    source=r["source"],
+                    source_name=r["source_name"],
+                    title=r["title"] or "",
+                    content=r["content"] or "",
+                    url=r["url"] or "",
+                    publish_time=float(r["publish_time"] or 0),
+                    fetch_time=float(r["fetch_time"] or 0),
+                    importance=int(r["importance"] or 2),
+                    content_hash=r.get("content_hash") or "",
+                )
+                self.dedup.check(item)
+        finally:
+            self.dedup.fuzzy = fuzzy
+        logger.info(f"[去重预热] 已加载最近 {hours:g} 小时 {len(rows)} 条入库记录")
 
     def setup_spiders(self):
         """根据配置创建爬虫实例"""
@@ -214,8 +244,14 @@ class SignalCollector:
         # 存储
         stored = False
         if self.db_storage:
-            if await self.db_storage.save(item):
-                stored = True
+            if not await self.db_storage.save(item):
+                # 数据库已有同一 source+id：不要再去 JSONL 追加一条
+                logger.debug(
+                    f"[存储] 数据库已存在，跳过 JSONL: "
+                    f"{item.source} / {item.id}"
+                )
+                return
+            stored = True
 
         if self.json_storage:
             if await self.json_storage.save(item):

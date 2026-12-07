@@ -41,6 +41,8 @@ class JsonFileStorage:
         self.output_dir.mkdir(parents=True, exist_ok=True)
         # 每天文件已收录的 (source, id)，避免跨进程重复追加同一篇
         self._known_keys: dict = {}
+        # 跨日期全局索引：同一 source+id 不能出现在两个日期的 JSONL 里
+        self._global_keys = None
         self._thread_lock = threading.RLock()
 
     def _get_file(self, dt: datetime) -> Path:
@@ -94,10 +96,10 @@ class JsonFileStorage:
                     raise
                 time.sleep(0.2 * (i + 1))
 
-    def _get_known_keys(self, path: Path) -> set:
-        """懒加载当天文件里已有的 (source, id)"""
+    def _get_known_keys(self, path: Path, refresh: bool = False) -> set:
+        """懒加载当天文件里已有的 (source, id)；refresh=True 时强制重读。"""
         keys = self._known_keys.get(path)
-        if keys is None:
+        if keys is None or refresh:
             keys = set()
             if path.exists():
                 try:
@@ -117,6 +119,28 @@ class JsonFileStorage:
             self._known_keys[path] = keys
         return keys
 
+    def _get_global_keys(self) -> set:
+        """扫描整个输出目录，建立跨日期的 source+id 索引。"""
+        if self._global_keys is not None:
+            return self._global_keys
+        keys = set()
+        for path in self.output_dir.glob("news_*.jsonl"):
+            try:
+                for line in path.read_text(encoding="utf-8").split("\n"):
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        d = json.loads(line)
+                    except ValueError:
+                        continue
+                    if d.get("source") and d.get("id"):
+                        keys.add((d["source"], d["id"]))
+            except OSError:
+                continue
+        self._global_keys = keys
+        return keys
+
     async def save(self, item: NewsItem) -> bool:
         """追加写入当天的 jsonl 文件（同一 source+id 只写一次）"""
         try:
@@ -124,9 +148,13 @@ class JsonFileStorage:
             filepath = self._get_file(dt)
 
             with self._thread_lock, self._file_lock(filepath):
-                known = self._get_known_keys(filepath)
+                # 必须重新读文件：另一个进程可能刚追加了同一 source+id
+                known = self._get_known_keys(filepath, refresh=True)
                 key = (item.source, item.id)
                 if item.id and key in known:
+                    return False
+                global_keys = self._get_global_keys()
+                if item.id and key in global_keys:
                     return False
 
                 line = _dumps_line(item.to_dict()) + "\n"
@@ -134,6 +162,7 @@ class JsonFileStorage:
                     f.write(line)
                 if item.id:
                     known.add(key)
+                    global_keys.add(key)
                 return True
         except Exception as e:
             logger.error(f"写入JSON文件失败: {e}")
