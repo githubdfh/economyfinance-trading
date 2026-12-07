@@ -2,7 +2,7 @@
 JSONL 转 Excel 工具模块
 
 将 output/news 目录下的 JSONL 文件转换为排版得当的 Excel 文件，
-保存到 output/read 目录。
+保存到 output/complete 目录（或调用方指定目录）。
 """
 import json
 import os
@@ -315,7 +315,7 @@ def main():
 
     parser = argparse.ArgumentParser(description="JSONL 转 Excel 工具")
     parser.add_argument("--input", default="output/news", help="JSONL 输入目录")
-    parser.add_argument("--output", default="output/read", help="Excel 输出目录")
+    parser.add_argument("--output", default="output/complete", help="Excel 输出目录")
     parser.add_argument("--all", action="store_true", 
                         help="转换所有 JSONL 文件（默认只转换最新的）")
     parser.add_argument("--no-importance", action="store_true",

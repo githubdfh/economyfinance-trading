@@ -660,8 +660,8 @@ class SignalCollector:
             raw_filename = filename.replace(".xlsx", "_未处理.xlsx")
         else:
             raw_filename = f"财经资讯_{datetime.now().strftime('%Y%m%d')}_未处理.xlsx"
-        processed_dir = Path(resolve_path(excel_cfg.get("output_dir", "./output/llm/processed")))
-        raw_dir = Path(resolve_path(excel_cfg.get("raw_output_dir", "./output/llm/raw")))
+        processed_dir = Path(resolve_path(excel_cfg.get("output_dir", "./output/complete/processed")))
+        raw_dir = Path(resolve_path(excel_cfg.get("raw_output_dir", "./output/complete/raw")))
         processed_dir.mkdir(parents=True, exist_ok=True)
         raw_dir.mkdir(parents=True, exist_ok=True)
 
@@ -688,11 +688,11 @@ class SignalCollector:
         # 获取输入输出目录
         input_dir = resolve_path(cfg.get("input_dir", "output/news"))
         output_dir = resolve_path(
-            self.read_output_dir or cfg.get("output_dir", "output/read")
+            self.read_output_dir or cfg.get("output_dir", "output/complete")
         )
 
         # 批量模式只转换窗口覆盖的日期：之前写死 only_latest=True，会把
-        # 周五、周六的文件全部漏掉，read 目录永远只剩"今天"那一份。
+        # 周五、周六的文件全部漏掉，输出目录永远只剩"今天"那一份。
         dates = None
         if start_time is not None and end_time is not None:
             dates = [d.strftime("%Y%m%d") for d in iter_window_days(start_time, end_time)]

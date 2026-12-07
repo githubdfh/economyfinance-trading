@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.8.0**（2026-12-07）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.8.1**（2026-12-07）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -111,9 +111,9 @@ python run_complete.py --debug
 
 三个入口的差别：
 
-| 入口 | 抓取 | 利好分析 | output/llm 报表 | 按天 Excel | 重要性过滤 |
+| 入口 | 抓取 | 利好分析 | LLM 报表 | 按天 Excel | 重要性过滤 |
 |------|------|---------|------------------|-------------------|------------|
-| `run_complete.py` | ✓ | ✓（仅 LLM） | ✓ | `output/read`，不含"重要性"列 | 不过滤 |
+| `run_complete.py` | ✓ | ✓（仅 LLM） | ✓ | `output/complete`，不含"重要性"列 | 不过滤 |
 | `run_incomplete.py` | ✓ | ✗ | ✗ | `output/incomplete`，含"重要性"列 | 不过滤 |
 | `run_significant.py` | ✓ | ✗ | ✗ | `output/significant`，含"重要性"列 | **丢弃 <3 星** |
 
@@ -131,7 +131,7 @@ python run_complete.py --reanalyze-hours 96 --limit 1000
 
 - 读取最近 96 小时数据库资讯；
 - 重新跑 Qwen 分析；
-- 输出 `output/llm/processed/财经资讯_回填_YYYYMMDD_HHMM.xlsx`；
+- 输出 `output/complete/processed/财经资讯_回填_YYYYMMDD_HHMM.xlsx`；
 - 不重新抓取、不改变原 JSONL/DB 数据。
 
 ### 双报表输出
@@ -139,15 +139,15 @@ python run_complete.py --reanalyze-hours 96 --limit 1000
 每次生成 LLM 报表时，会分别输出到两个子目录：
 
 ```text
-output/llm/processed/财经资讯_20261207.xlsx          # 规则过滤后的报表
-output/llm/raw/财经资讯_20261207_未处理.xlsx         # LLM 原始分析结果
+output/complete/processed/财经资讯_20261207.xlsx          # 规则过滤后的报表
+output/complete/raw/财经资讯_20261207_未处理.xlsx         # LLM 原始分析结果
 ```
 
 - 未处理版：所有 LLM 分析条目，保留原始利好公司，不做板块/市值/星级/重复过滤；
 - 处理后版：继续执行原有过滤规则，只保留最终可交易标的；
 - 回填报表同样分别生成 `processed/财经资讯_回填_*.xlsx` 和 `raw/财经资讯_回填_*_未处理.xlsx`。
 
-两份报表的列格式与 `output/read` 一致，去掉“频道”，并在“重要性”右侧新增“利好”列：
+两份报表的列格式与按天 Excel 一致，去掉“频道”，并在“重要性”右侧新增“利好”列：
 
 ```text
 发布时间 | 来源 | 标题 | 内容 | 重要性 | 利好 | URL
@@ -298,7 +298,7 @@ python -m utils.exchange_calendar --no-cache
 批量模式现在只把**窗口覆盖日期**的 JSONL 转成 Excel，而不是只转"最新一天"：
 
 - 输出目录按入口分开：
-  - `run_complete.py` → `output/read/`
+  - `run_complete.py` → `output/complete/`
   - `run_incomplete.py` → `output/incomplete/`
   - `run_significant.py` → `output/significant/`
 - 控制项：`output.jsonl_to_excel.only_latest`（默认 `false`）；调度器还会按窗口日期（如周五、周六、周日）再过滤，不会重转整个归档目录。

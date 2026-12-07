@@ -16,7 +16,7 @@
 
 输出:
   - output/news/*.jsonl  - 原始 JSONL 数据
-  - output/read/*.xlsx   - 转换后的 Excel 文件
+  - output/complete/*.xlsx - 转换后的按天 Excel 文件
   - 数据/财经资讯_*.xlsx - LLM 利好分析报表
 """
 import asyncio
@@ -73,6 +73,7 @@ def main():
     collector.with_analysis = True
     collector.with_importance = False
     collector.allow_rules_fallback = False
+    collector.read_output_dir = "./output/complete"
     collector.config.setdefault("benefit_analysis", {})["mode"] = "llm"
 
     if args.reanalyze_hours > 0:

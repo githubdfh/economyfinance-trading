@@ -1,7 +1,7 @@
 # 版本记录（CHANGELOG）
 
 > 项目：股票交易信号捕捉系统 / 财经讯息收集模块
-> 当前版本：**v0.8.0**（2026-12-07）
+> 当前版本：**v0.8.1**（2026-12-07）
 
 ## 关于版本号
 
@@ -26,6 +26,7 @@
 
 | 版本 | 日期 | 类型 | 主题 | 关键结果 |
 |------|------|------|------|----------|
+| **v0.8.1** | 2026-12-07 | 输出 | 入口目录统一为 complete/incomplete/significant | 移除 read/llm 目录 |
 | **v0.8.0** | 2026-12-07 | 输出/稳定性 | 按入口分目录、read 去频道、修复 Excel 占用 | incomplete/significant 分离；锁定自动改存 |
 | **v0.7.9** | 2026-12-07 | 修复 | 分目录导出 Path 类型错误 | 修复 `'str' object has no attribute 'mkdir'` |
 | **v0.7.8** | 2026-12-07 | 输出 | LLM 报表对齐 read 格式 | 内容右侧新增利好列 |
@@ -109,6 +110,23 @@
 ---
 
 ## 三、详细版本记录
+
+### v0.8.1（2026-12-07）— 入口目录统一
+
+**调整**
+
+- 不再使用 `output/read` 和 `output/llm`；
+- 三个入口分别输出到：
+  - `run_complete.py` → `output/complete/`
+  - `run_incomplete.py` → `output/incomplete/`
+  - `run_significant.py` → `output/significant/`
+- complete 的 LLM 报表放在：
+  - `output/complete/raw/`
+  - `output/complete/processed/`
+- 已把现有 `output/read/` 内容迁移到 `output/complete/`；
+- 已把 `output/llm/raw|processed` 迁移到 `output/complete/raw|processed`。
+
+---
 
 ### v0.8.0（2026-12-07）— 按入口分目录、read 去频道、修复 Excel 占用
 

@@ -191,9 +191,9 @@ output:
   excel:
     enabled: true
     # 过滤后报表目录
-    output_dir: "./output/llm/processed"
+    output_dir: "./output/complete/processed"
     # LLM 未处理原始报表目录
-    raw_output_dir: "./output/llm/raw"
+    raw_output_dir: "./output/complete/raw"
     # 文件名（留空则自动生成 财经资讯_YYYYMMDD.xlsx）
     filename: ""
     # 保留最低星级（默认 4 = 四星及以上保留）
@@ -206,7 +206,7 @@ output:
     # JSONL 输入目录
     input_dir: "./output/news"
     # Excel 输出目录
-    output_dir: "./output/read"
+    output_dir: "./output/complete"
     # 是否只转换最新的 JSONL 文件。
     # 批量模式建议 false：调度器会再按"窗口覆盖日期"过滤，
     # 只转换窗口内的 2~3 个文件，不会重转整个归档目录。
