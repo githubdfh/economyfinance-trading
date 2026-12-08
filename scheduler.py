@@ -540,6 +540,11 @@ class SignalCollector:
                 await self._analyze_benefits()
             except Exception as e:
                 logger.error(f"[利好分析] 分析失败: {e}")
+        elif with_analysis:
+            logger.info(
+                "[利好分析] 本次实际新入库 0 条，跳过 LLM；"
+                "如需分析历史窗口，请使用 --reanalyze-hours N"
+            )
 
         # 生成 Excel 报表（利好分析版，仅完整版执行）
         if with_analysis:
@@ -549,6 +554,8 @@ class SignalCollector:
                     self._export_excel(excel_cfg)
                 except Exception as e:
                     logger.error(f"[Excel导出] 生成报表失败: {e}")
+            elif excel_cfg.get("enabled", True):
+                logger.info("[Excel导出] 本次无新增利好分析结果，跳过 LLM 报表")
 
         # 转换 JSONL 为 Excel（原始数据完整版）
         jsonl_convert_cfg = self.config.get("output", {}).get("jsonl_to_excel", {})

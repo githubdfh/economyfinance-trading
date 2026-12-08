@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.8.6**（2026-12-08）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.8.7**（2026-12-08）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -126,13 +126,15 @@ python run_complete.py --debug
 如果上一轮抓取成功但 LLM 分析失败（例如缺 `openai`/Key），可以直接从数据库回填，不用重新抓取：
 
 ```bash
-python run_complete.py --reanalyze-hours 96 --limit 1000
+python run_complete.py --reanalyze-hours 96 --limit 0
 ```
 
 - 读取最近 96 小时数据库资讯；
 - 重新跑 Qwen 分析；
 - 输出 `output/complete/processed/财经资讯_回填_YYYYMMDD_HHMM.xlsx`；
 - 不重新抓取、不改变原 JSONL/DB 数据。
+
+> `run_complete.py` 正常模式只分析**本次新入库**资讯。如果日志显示“实际新入库 0”，会跳过 LLM 并提示；要分析窗口内已有资讯，请使用上面的 `--reanalyze-hours`。
 
 ### 双报表输出
 

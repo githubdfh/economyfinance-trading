@@ -58,8 +58,8 @@ def main():
     parser.add_argument(
         "--limit",
         type=int,
-        default=1000,
-        help="回填分析最多读取多少条（默认 1000）",
+        default=0,
+        help="回填分析最多读取多少条（0=不限制）",
     )
 
     args = parser.parse_args()
@@ -106,7 +106,7 @@ async def _reanalyze(collector: SignalCollector, hours: float, limit: int):
         return
 
     rows = await collector.db_storage.query_recent(
-        hours=hours, limit=limit, min_importance=0
+        hours=hours, limit=limit if limit > 0 else 100000, min_importance=0
     )
     logger.info(f"[回填分析] 读取最近 {hours:g} 小时数据库资讯: {len(rows)} 条")
     if not rows:
@@ -138,8 +138,9 @@ async def _reanalyze(collector: SignalCollector, hours: float, limit: int):
         ))
 
     collector.collected_items = items
-    # 回填时允许分析更多条，不受默认 200 条上限限制
-    collector.config.setdefault("llm", {})["max_analyze"] = max(limit, len(items))
+    # 显式 --limit 才截断；默认沿用配置（0=不限制）
+    if limit > 0:
+        collector.config.setdefault("llm", {})["max_analyze"] = limit
     await collector._analyze_benefits()
 
     excel_cfg = dict(collector.config.get("output", {}).get("excel", {}) or {})
