@@ -110,8 +110,13 @@ llm:
   # Qwen4 默认开启思考，批量结构化抽取关闭以降低延迟
   extra_body:
     enable_thinking: false
-  # 单次运行最多分析条数
-  max_analyze: 200
+  # 单次运行最多分析条数；0=不限制（分析所有达到 min_importance 的资讯）
+  max_analyze: 0
+  # 按重要性自适应传给 LLM 的正文字数
+  content_chars:
+    high: 800     # 4/5 星
+    normal: 400   # 3 星
+    low: 200      # 1/2 星
   # 最低分析重要性（1-5），低于此重要性的不分析
   min_importance: 2
 

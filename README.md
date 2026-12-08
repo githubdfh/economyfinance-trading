@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.8.4**（2026-12-08）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.8.5**（2026-12-08）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -186,12 +186,19 @@ llm:
   batch_size: 20
   concurrency: 3
   max_tokens: 4000
+  max_analyze: 0          # 0=不设上限
+  content_chars:
+    high: 800             # 4/5 星
+    normal: 400           # 3 星
+    low: 200              # 1/2 星
   extra_body:
     enable_thinking: false
 ```
 
 - `batch_size`：每批资讯条数，20 条比 15 条减少请求次数；
 - `concurrency`：同时请求的批次数，3 表示最多 3 批并行；
+- `max_analyze: 0`：分析所有达到 `min_importance` 的资讯；token 成本和耗时随条数近似线性增长；
+- `content_chars`：按重要性自适应保留正文，高重要性保留更多，长文保留头+尾，避免只传 200 字导致依据不足；
 - `enable_thinking: false`：关闭思考，显著降低延迟；如果发现复杂政策分析质量下降，可改回 `true` 并降低 `concurrency`；
 - 实际并发不要超过 Qwen 账号的 RPM/TPM 限额。
 

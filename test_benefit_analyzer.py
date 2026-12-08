@@ -2,6 +2,7 @@
 import unittest
 from unittest.mock import patch
 
+from models import NewsItem
 from utils.benefit_analyzer import BenefitAnalyzer
 from utils.llm_client import LLMClient, resolve_api_key
 
@@ -40,6 +41,25 @@ class BenefitAnalyzerTest(unittest.TestCase):
             extra_body={"enable_thinking": False},
         )
         self.assertFalse(client.extra_body["enable_thinking"])
+
+    def test_unlimited_and_adaptive_content(self):
+        class FakeLLM:
+            def chat_json(self, *args, **kwargs):
+                return []
+
+        analyzer = BenefitAnalyzer(FakeLLM(), {
+            "max_analyze": 0,
+            "min_importance": 1,
+            "content_chars": {"high": 80, "normal": 40, "low": 20},
+        })
+        item = NewsItem(
+            id="1", source="x", source_name="x", title="标题",
+            content="甲" * 200, importance=5,
+        )
+        text = analyzer._build_news_text([item])
+        self.assertIn("……", text)
+        self.assertIn("重要性: 5", text)
+        self.assertEqual(analyzer.max_analyze, 0)
 
 
 if __name__ == "__main__":

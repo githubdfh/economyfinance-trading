@@ -75,9 +75,14 @@ class BenefitAnalyzer:
         self.llm = llm
         config = config or {}
         self.batch_size = config.get("batch_size", 15)
-        self.max_analyze = config.get("max_analyze", 200)
+        # 0 或空表示不设上限；正数才截断
+        self.max_analyze = int(config.get("max_analyze", 0) or 0)
         self.min_importance = config.get("min_importance", 2)
         self.concurrency = max(1, int(config.get("concurrency", 1)))
+        content_chars = config.get("content_chars", {}) or {}
+        self.content_high = int(content_chars.get("high", 800))
+        self.content_normal = int(content_chars.get("normal", 400))
+        self.content_low = int(content_chars.get("low", 200))
         self._cache: Dict[str, List[dict]] = {}  # hash -> benefit_stocks
         self.system_prompt = self._load_system_prompt(config)
 
@@ -109,15 +114,31 @@ class BenefitAnalyzer:
         lines = []
         for i, item in enumerate(items, 1):
             title = item.title or "(无标题)"
-            content = (item.content or "").strip()[:200]
+            content = self._clip_content(item)
             source = item.source_name or item.source
             lines.append(f"【资讯{i}】ID: {item.id}")
             lines.append(f"  来源: {source}")
+            lines.append(f"  重要性: {item.importance}")
             lines.append(f"  标题: {title}")
             if content:
                 lines.append(f"  内容: {content}")
             lines.append("")
         return "\n".join(lines)
+
+    def _clip_content(self, item: NewsItem) -> str:
+        """按重要性自适应截断：高重要性保留更多，长文保留头+尾。"""
+        content = (item.content or "").strip()
+        if item.importance >= 4:
+            limit = self.content_high
+        elif item.importance >= 3:
+            limit = self.content_normal
+        else:
+            limit = self.content_low
+        if len(content) <= limit:
+            return content
+        head = int(limit * 0.75)
+        tail = limit - head
+        return f"{content[:head].rstrip()}\n……\n{content[-tail:].lstrip()}"
 
     async def analyze_items(self, items: List[NewsItem]) -> int:
         """
@@ -132,26 +153,38 @@ class BenefitAnalyzer:
 
         # 筛选需要分析的资讯
         to_analyze = []
+        skipped_by_importance = 0
+        cache_hits = 0
         for item in items:
             # 重要性过滤
             if item.importance < self.min_importance:
+                skipped_by_importance += 1
                 continue
             # 缓存命中
             h = self._content_hash(item)
             if h in self._cache:
                 item.benefit_stocks = self._cache[h]
+                cache_hits += 1
                 continue
             # 加入待分析列表
             to_analyze.append((item, h))
 
+        logger.info(
+            f"[利好分析] 候选 {len(items)} 条：重要性过滤 {skipped_by_importance} 条，"
+            f"缓存命中 {cache_hits} 条，待分析 {len(to_analyze)} 条"
+        )
         if not to_analyze:
             return 0
 
         # 控制最大分析数
-        if len(to_analyze) > self.max_analyze:
+        if self.max_analyze > 0 and len(to_analyze) > self.max_analyze:
             # 按重要性倒序取前 N 条
             to_analyze.sort(key=lambda x: x[0].importance, reverse=True)
+            truncated = len(to_analyze) - self.max_analyze
             to_analyze = to_analyze[: self.max_analyze]
+            logger.warning(
+                f"[利好分析] max_analyze={self.max_analyze}，截断 {truncated} 条"
+            )
 
         logger.info(f"[利好分析] 待分析 {len(to_analyze)} 条，每批 {self.batch_size} 条")
 
