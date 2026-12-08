@@ -662,6 +662,9 @@ class SignalCollector:
 
         model = llm_cfg.get("model", "claude-sonnet-5")
         provider = llm_cfg.get("provider", "anthropic")
+        llm_cfg["results_dir"] = resolve_path(
+            llm_cfg.get("results_dir", "output/complete")
+        )
         logger.info(f"[利好分析] LLM 模式（{provider}/{model}），待分析 {len(items)} 条...")
 
         llm = LLMClient(

@@ -1,5 +1,8 @@
 """财经分析 prompt 与受益标的清洗测试（无网络、无 LLM 调用）。"""
+import asyncio
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from models import NewsItem
@@ -60,6 +63,30 @@ class BenefitAnalyzerTest(unittest.TestCase):
         self.assertIn("……", text)
         self.assertIn("重要性: 5", text)
         self.assertEqual(analyzer.max_analyze, 0)
+
+    def test_retry_missing_ids_and_persist(self):
+        class RetryLLM:
+            def __init__(self):
+                self.calls = 0
+
+            def chat_json(self, *args, **kwargs):
+                self.calls += 1
+                if self.calls == 1:
+                    return [{"id": "1", "benefit_companies": []}]
+                return [{"id": "2", "benefit_companies": []}]
+
+        out = tempfile.mkdtemp()
+        analyzer = BenefitAnalyzer(RetryLLM(), {
+            "max_analyze": 0, "min_importance": 1,
+            "batch_size": 2, "results_dir": out,
+        })
+        items = [
+            NewsItem(id="1", source="x", source_name="x", title="a", content="a"),
+            NewsItem(id="2", source="x", source_name="x", title="b", content="b"),
+        ]
+        results = asyncio.run(analyzer._analyze_with_retry(items))
+        self.assertEqual({r["id"] for r in results}, {"1", "2"})
+        self.assertTrue(list(Path(out).glob("llm_results_*.jsonl")))
 
 
 if __name__ == "__main__":

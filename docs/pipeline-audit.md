@@ -83,3 +83,12 @@ id | 来源 | 重要性 | 标题 | 正文（4/5 星 800 字，3 星 400 字，1/
 ```
 
 `llm.max_analyze=0` 表示不设硬上限；成本随条数近似线性增长。
+
+实际发送/返回会落盘到：
+
+```text
+output/complete/llm_payload_YYYYMMDD.jsonl
+output/complete/llm_results_YYYYMMDD.jsonl
+```
+
+漏回 id 会补分析一次；整批无结果拆半重试，仍缺失则记录日志。

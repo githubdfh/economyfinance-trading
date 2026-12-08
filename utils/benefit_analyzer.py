@@ -9,8 +9,11 @@
 """
 import asyncio
 import hashlib
+import json
 import re
+import threading
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -83,6 +86,8 @@ class BenefitAnalyzer:
         self.content_high = int(content_chars.get("high", 800))
         self.content_normal = int(content_chars.get("normal", 400))
         self.content_low = int(content_chars.get("low", 200))
+        self.results_dir = config.get("results_dir", "")
+        self._write_lock = threading.Lock()
         self._cache: Dict[str, List[dict]] = {}  # hash -> benefit_stocks
         self.system_prompt = self._load_system_prompt(config)
 
@@ -140,6 +145,33 @@ class BenefitAnalyzer:
         tail = limit - head
         return f"{content[:head].rstrip()}\n……\n{content[-tail:].lstrip()}"
 
+    def _append_jsonl(self, name: str, records: List[dict]) -> None:
+        if not self.results_dir or not records:
+            return
+        path = Path(self.results_dir) / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with self._write_lock:
+            with open(path, "a", encoding="utf-8", newline="\n") as f:
+                for rec in records:
+                    f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+    def _persist_payload(self, items: List[NewsItem]) -> None:
+        """记录实际发送给 LLM 的紧凑载荷，便于审计。"""
+        date = datetime.now().strftime("%Y%m%d")
+        records = [{
+            "id": item.id,
+            "source": item.source,
+            "source_name": item.source_name,
+            "importance": item.importance,
+            "title": item.title,
+            "content": self._clip_content(item),
+        } for item in items]
+        self._append_jsonl(f"llm_payload_{date}.jsonl", records)
+
+    def _persist_results(self, results: List[dict]) -> None:
+        date = datetime.now().strftime("%Y%m%d")
+        self._append_jsonl(f"llm_results_{date}.jsonl", results)
+
     async def analyze_items(self, items: List[NewsItem]) -> int:
         """
         批量分析一批资讯的利好公司。
@@ -187,6 +219,7 @@ class BenefitAnalyzer:
             )
 
         logger.info(f"[利好分析] 待分析 {len(to_analyze)} 条，每批 {self.batch_size} 条")
+        self._persist_payload([item for item, _ in to_analyze])
 
         # 分批分析：concurrency > 1 时并行请求，降低总墙钟时间
         batches = [
@@ -200,11 +233,14 @@ class BenefitAnalyzer:
                 for r in results
                 if isinstance(r, dict) and r.get("id")
             }
+            matched = 0
             for item, h in batch:
                 normalized = result_map.get(str(item.id), [])
                 item.benefit_stocks = normalized
                 self._cache[h] = normalized
-            return len(results)
+                if str(item.id) in result_map:
+                    matched += 1
+            return matched, len(batch) - matched
 
         total_analyzed = 0
         if self.concurrency > 1:
@@ -213,32 +249,89 @@ class BenefitAnalyzer:
             async def run_batch(batch):
                 async with sem:
                     try:
-                        results = await self._analyze_batch([item for item, _ in batch])
+                        results = await self._analyze_with_retry(
+                            [item for item, _ in batch]
+                        )
                         return apply_results(batch, results)
                     except Exception as e:
                         logger.error(f"[利好分析] 批次分析失败: {e}")
-                        return 0
+                        return 0, len(batch)
 
-            counts = await asyncio.gather(*(run_batch(b) for b in batches))
-            total_analyzed = sum(counts)
+            outcomes = await asyncio.gather(*(run_batch(b) for b in batches))
+            total_analyzed = sum(x[0] for x in outcomes)
+            total_missing = sum(x[1] for x in outcomes)
             logger.info(
                 f"[利好分析] 并发完成 {len(batches)} 批，"
-                f"并发={self.concurrency}，已分析 {total_analyzed}/{len(to_analyze)}"
+                f"并发={self.concurrency}，匹配 {total_analyzed}/{len(to_analyze)}，"
+                f"未匹配 {total_missing}"
             )
         else:
+            total_missing = 0
             for i, batch in enumerate(batches, 1):
                 try:
-                    results = await self._analyze_batch([item for item, _ in batch])
-                    total_analyzed += apply_results(batch, results)
+                    results = await self._analyze_with_retry(
+                        [item for item, _ in batch]
+                    )
+                    matched, missing = apply_results(batch, results)
+                    total_analyzed += matched
+                    total_missing += missing
                     logger.info(
                         f"[利好分析] 第 {i}/{len(batches)} 批完成，"
-                        f"已分析 {total_analyzed}/{len(to_analyze)}"
+                        f"匹配 {total_analyzed}/{len(to_analyze)}，未匹配 {total_missing}"
                     )
                 except Exception as e:
                     logger.error(f"[利好分析] 批次分析失败: {e}")
 
-        logger.info(f"[利好分析] 全部完成，共分析 {total_analyzed} 条")
+        logger.info(
+            f"[利好分析] 全部完成：发送 {len(to_analyze)} 条，"
+            f"匹配 {total_analyzed} 条，未匹配 {total_missing} 条"
+        )
         return total_analyzed
+
+    async def _analyze_with_retry(self, items: List[NewsItem],
+                                  depth: int = 0) -> List[dict]:
+        """对 LLM 漏回的 id 做一次补分析；整批无结果时再拆半重试一次。"""
+        results = await self._analyze_batch(items)
+        returned = {str(r.get("id")) for r in results if isinstance(r, dict) and r.get("id")}
+        missing = [item for item in items if str(item.id) not in returned]
+
+        if missing and len(missing) < len(items):
+            logger.warning(
+                f"[利好分析] 批次漏回 {len(missing)}/{len(items)} 条，启动补分析"
+            )
+            retry = await self._analyze_batch(missing)
+            results.extend(retry)
+            returned = {
+                str(r.get("id")) for r in results
+                if isinstance(r, dict) and r.get("id")
+            }
+            missing = [item for item in items if str(item.id) not in returned]
+
+        # 整批解析失败/全漏回：拆成两半再试一次
+        if missing and len(missing) == len(items) and len(items) > 1 and depth < 1:
+            mid = len(items) // 2
+            left = await self._analyze_with_retry(items[:mid], depth + 1)
+            right = await self._analyze_with_retry(items[mid:], depth + 1)
+            results.extend(left)
+            results.extend(right)
+            returned = {
+                str(r.get("id")) for r in results
+                if isinstance(r, dict) and r.get("id")
+            }
+            missing = [item for item in items if str(item.id) not in returned]
+
+        if missing:
+            logger.error(
+                f"[利好分析] 补分析后仍缺 {len(missing)} 条: "
+                f"{[item.id for item in missing[:10]]}"
+            )
+
+        # 按 id 去重，保留首次结果
+        dedup = {}
+        for r in results:
+            if isinstance(r, dict) and r.get("id"):
+                dedup.setdefault(str(r["id"]), r)
+        return list(dedup.values())
 
     async def _analyze_batch(self, items: List[NewsItem]) -> List[dict]:
         """
@@ -259,7 +352,9 @@ class BenefitAnalyzer:
             logger.warning("[利好分析] LLM 返回格式异常")
             return []
 
-        return [r for r in result if isinstance(r, dict) and r.get("id")]
+        cleaned = [r for r in result if isinstance(r, dict) and r.get("id")]
+        self._persist_results(cleaned)
+        return cleaned
 
     @staticmethod
     def _normalize_benefits(raw) -> List[dict]:

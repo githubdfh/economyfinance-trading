@@ -112,6 +112,8 @@ llm:
     enable_thinking: false
   # 单次运行最多分析条数；0=不限制（分析所有达到 min_importance 的资讯）
   max_analyze: 0
+  # LLM 输入/输出审计文件目录
+  results_dir: "./output/complete"
   # 按重要性自适应传给 LLM 的正文字数
   content_chars:
     high: 800     # 4/5 星
