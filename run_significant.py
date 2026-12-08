@@ -3,10 +3,10 @@
 """
 启动脚本 - 重要资讯版（significant）
 
-只保留重要性 >= 3 星的资讯：
-- 3 星以下在入库/去重前直接丢弃；
-- 不做利好公司分析（比 complete 轻）；
-- 保留重要性分级列（JSONL→Excel）。
+抓取时 JSONL 保存全量，只在转换阶段生成显著分类：
+- incomplete 分类：全量（含重要性列）；
+- significant 分类：仅 >= 门槛（默认 3 星）。
+- 不做利好公司分析（比 complete 轻）。
 
 适用于：
 - 只看重要/重大/超级资讯；
@@ -19,7 +19,8 @@
   python run_significant.py --debug
 
 输出:
-  - output/news/*.jsonl  - 本次新写入的 >=门槛 记录
+  - output/news/*.jsonl  - 本次新写入的全量记录
+  - output/incomplete/*.xlsx - 全量分类（含重要性列）
   - output/significant/*.xlsx - 仅 >=门槛 的 Excel（含重要性列）
 """
 import argparse
@@ -65,9 +66,15 @@ def main():
     collector.with_analysis = False
     collector.with_importance = True
     collector.read_output_dir = "./output/significant"
+    collector.export_targets = [
+        {"name": "incomplete", "output_dir": "./output/incomplete",
+         "include_importance": True, "min_importance": 1},
+        {"name": "significant", "output_dir": "./output/significant",
+         "include_importance": True, "min_importance": args.min_importance},
+    ]
 
-    # 关键：低于门槛的资讯在入库前去重前丢弃
-    collector.importance_floor = args.min_importance
+    # JSONL 始终保存全量；门槛只作用于 significant 的 Excel 分类
+    collector.importance_floor = 1
 
     asyncio.run(_run(collector))
 

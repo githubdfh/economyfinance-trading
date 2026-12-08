@@ -14,7 +14,8 @@
 | 12-04 | 1947 | 1947 | 0 | 0 | 0 |
 | 12-05 | 955 | 955 | 0 | 0 | 0 |
 | 12-06 | 643 | 643 | 0 | 0 | 0 |
-| 12-07 | 520 | 520 | 0 | 0 | 0 |
+| 12-07 | 2085 | 2085 | 0 | 0 | 0 |
+| 12-08 | 647 | 647 | 0 | 0 | 0 |
 
 已清理 5 条重复 `source+id` 行 + 6 组同内容双 canonical；上述日期不再有重复 key 或重复 content_hash。
 
@@ -57,10 +58,10 @@
 JSONL 追加（只新 source+id）
   → duplicate fold（更新 canonical 的 folded_sources/folded_count）
   → 按窗口日期筛选
-  → 按入口输出 Excel：
-       output/complete/
-       output/incomplete/
-       output/significant/
+  → 按入口输出 Excel 分类：
+       run_complete   → complete + incomplete + significant
+       run_incomplete → incomplete + significant
+       run_significant→ incomplete + significant
 ```
 
 格式：

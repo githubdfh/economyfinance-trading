@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.8.3**（2026-12-07）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.8.4**（2026-12-08）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -102,7 +102,7 @@ python run_complete.py
 # 仅抓取：只存原始数据，不做利好分析、不生成利好报表
 python run_incomplete.py
 
-# 重要资讯：丢弃 3 星以下，只保留 3/4/5 星
+# 重要资讯：JSONL 全量，significant 分类只保留 3/4/5 星
 python run_significant.py
 
 # 调试模式（更详细日志）
@@ -111,13 +111,13 @@ python run_complete.py --debug
 
 三个入口的差别：
 
-| 入口 | 抓取 | 利好分析 | LLM 报表 | 按天 Excel | 重要性过滤 |
-|------|------|---------|------------------|-------------------|------------|
-| `run_complete.py` | ✓ | ✓（仅 LLM） | ✓ | `output/complete`，不含"重要性"列 | 不过滤 |
-| `run_incomplete.py` | ✓ | ✗ | ✗ | `output/incomplete`，含"重要性"列 | 不过滤 |
-| `run_significant.py` | ✓ | ✗ | ✗ | `output/significant`，含"重要性"列 | **丢弃 <3 星** |
+| 入口 | 抓取 | 利好分析 | LLM 报表 | 按天 Excel 分类 | JSONL |
+|------|------|---------|------------------|-------------------|--------|
+| `run_complete.py` | ✓ | ✓（仅 LLM） | ✓ | complete + incomplete + significant | 全量 |
+| `run_incomplete.py` | ✓ | ✗ | ✗ | incomplete + significant | 全量 |
+| `run_significant.py` | ✓ | ✗ | ✗ | incomplete + significant | 全量 |
 
-`run_significant.py --min-importance 4` 可只保留 4/5 星。
+`run_significant.py --min-importance 4` 只影响 significant 分类，incomplete 仍保留全量。
 
 > `run_complete.py` 强制使用 LLM 分析，不启用规则回退；请先配置 `DASHSCOPE_API_KEY`（也支持 `LLM_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`）。
 
@@ -297,10 +297,11 @@ python -m utils.exchange_calendar --no-cache
 
 批量模式现在只把**窗口覆盖日期**的 JSONL 转成 Excel，而不是只转"最新一天"：
 
-- 输出目录按入口分开：
-  - `run_complete.py` → `output/complete/`
-  - `run_incomplete.py` → `output/incomplete/`
-  - `run_significant.py` → `output/significant/`
+- 同一次抓取可以同时生成多个分类：
+  - `run_complete.py` → `complete` + `incomplete` + `significant`
+  - `run_incomplete.py` → `incomplete` + `significant`
+  - `run_significant.py` → `incomplete` + `significant`
+- JSONL 始终保存全量，分类只发生在 JSONL→Excel 阶段。
 - 控制项：`output.jsonl_to_excel.only_latest`（默认 `false`）；调度器还会按窗口日期（如周五、周六、周日）再过滤，不会重转整个归档目录。
 - 列结构：`发布时间 | 来源 | 标题 | 内容 | 重要性 | URL`，不再输出“频道”。
 - 每个文件的转换条数会打印在 `[JSONL转换]` 日志里，例如 `news_20261204.jsonl -> 1934 条`。

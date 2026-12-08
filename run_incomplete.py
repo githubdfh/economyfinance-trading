@@ -3,7 +3,7 @@
 """
 启动脚本 - 仅抓取版（incomplete）
 
-仅执行数据抓取和存储，不做利好分析；保留重要性分级列。
+仅执行数据抓取和存储，不做利好分析；JSONL 保存全量。
 适用于：
 - 快速获取原始数据
 - 后续手动分析
@@ -15,7 +15,8 @@
 
 输出:
   - output/news/*.jsonl  - 原始 JSONL 数据
-  - output/incomplete/*.xlsx - 转换后的 Excel 文件（含重要性列）
+  - output/incomplete/*.xlsx - 全量分类（含重要性列）
+  - output/significant/*.xlsx - 重要性 >=3 分类（含重要性列）
 """
 import asyncio
 import argparse
@@ -54,6 +55,12 @@ def main():
     collector.with_analysis = False
     collector.with_importance = True
     collector.read_output_dir = "./output/incomplete"
+    collector.export_targets = [
+        {"name": "incomplete", "output_dir": "./output/incomplete",
+         "include_importance": True, "min_importance": 1},
+        {"name": "significant", "output_dir": "./output/significant",
+         "include_importance": True, "min_importance": 3},
+    ]
 
     asyncio.run(_run(collector))
 

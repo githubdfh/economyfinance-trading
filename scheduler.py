@@ -107,6 +107,8 @@ class SignalCollector:
         self.importance_floor = 1
         # 按天 JSONL→Excel 的输出目录；None 时使用配置 output.jsonl_to_excel.output_dir
         self.read_output_dir: Optional[str] = None
+        # 一次抓取可同时产出多个分类；None 时退化为单目录
+        self.export_targets = None
 
     def _setup_logging(self):
         log_cfg = self.config.get("logging", {})
@@ -723,9 +725,12 @@ class SignalCollector:
 
         # 获取输入输出目录
         input_dir = resolve_path(cfg.get("input_dir", "output/news"))
-        output_dir = resolve_path(
-            self.read_output_dir or cfg.get("output_dir", "output/complete")
-        )
+        targets = self.export_targets or [{
+            "name": "default",
+            "output_dir": self.read_output_dir or cfg.get("output_dir", "output/complete"),
+            "include_importance": self.with_importance,
+            "min_importance": self.importance_floor,
+        }]
 
         # 批量模式只转换窗口覆盖的日期：之前写死 only_latest=True，会把
         # 周五、周六的文件全部漏掉，输出目录永远只剩"今天"那一份。
@@ -735,24 +740,30 @@ class SignalCollector:
 
         logger.info(f"[JSONL转换] 开始转换 {input_dir} 中窗口内的 JSONL 文件...")
 
-        # 执行转换：重要性列由 with_importance 控制；significant 只输出 >=门槛 的记录
-        result = convert_jsonl_files(
-            input_dir, output_dir,
-            only_latest=bool(cfg.get("only_latest", False)),
-            include_importance=self.with_importance,
-            min_importance=self.importance_floor,
-            dates=dates,
-            start_ts=start_time,
-            end_ts=end_time,
-        )
+        # 执行转换：同一次抓取可产出 complete / incomplete / significant 多个分类
+        for target in targets:
+            output_dir = resolve_path(target["output_dir"])
+            result = convert_jsonl_files(
+                input_dir, output_dir,
+                only_latest=bool(cfg.get("only_latest", False)),
+                include_importance=bool(target["include_importance"]),
+                min_importance=int(target["min_importance"]),
+                dates=dates,
+                start_ts=start_time,
+                end_ts=end_time,
+            )
 
-        if result["total_files"] > 0:
-            logger.info(f"[JSONL转换] 完成：{result['total_files']} 个文件，{result['total_records']} 条记录")
-            for detail in result.get("details", []):
-                logger.info(f"[JSONL转换]   {detail['file']} -> {detail['records']} 条")
-            logger.info(f"[JSONL转换] 输出目录: {output_dir}")
-        else:
-            logger.warning("[JSONL转换] 窗口内未找到任何 JSONL 文件")
+            name = target.get("name", "default")
+            if result["total_files"] > 0:
+                logger.info(
+                    f"[JSONL转换] 分类={name} 完成："
+                    f"{result['total_files']} 个文件，{result['total_records']} 条记录"
+                )
+                for detail in result.get("details", []):
+                    logger.info(f"[JSONL转换]   {detail['file']} -> {detail['records']} 条")
+                logger.info(f"[JSONL转换] 输出目录: {output_dir}")
+            else:
+                logger.warning(f"[JSONL转换] 分类={name} 窗口内未找到任何 JSONL 文件")
 
     async def stop(self):
         """停止所有爬虫"""

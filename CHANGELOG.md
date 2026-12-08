@@ -1,7 +1,7 @@
 # 版本记录（CHANGELOG）
 
 > 项目：股票交易信号捕捉系统 / 财经讯息收集模块
-> 当前版本：**v0.8.3**（2026-12-07）
+> 当前版本：**v0.8.4**（2026-12-08）
 
 ## 关于版本号
 
@@ -26,6 +26,7 @@
 
 | 版本 | 日期 | 类型 | 主题 | 关键结果 |
 |------|------|------|------|----------|
+| **v0.8.4** | 2026-12-08 | 通路 | 一次抓取多分类转化 | complete 三类；其余两类 |
 | **v0.8.3** | 2026-12-07 | 数据 | 清理历史 canonical 异常 | 11/22、12/05、12/06 JSONL/DB 对齐 |
 | **v0.8.2** | 2026-12-07 | 存储 | JSONL 去重与新增审计修复 | 跨日期索引、DB 先行门禁、去重预热 |
 | **v0.8.1** | 2026-12-07 | 输出 | 入口目录统一为 complete/incomplete/significant | 移除 read/llm 目录 |
@@ -112,6 +113,28 @@
 ---
 
 ## 三、详细版本记录
+
+### v0.8.4（2026-12-08）— 一次抓取多分类转化
+
+**调整**
+
+- 任一入口抓取都写全量 JSONL；
+- `run_significant.py` 不再在入库前丢弃 <3 星，只在 significant 分类转化时过滤；
+- `SignalCollector` 支持 `export_targets`，一次转换可输出多个分类：
+  - `run_complete.py` → complete + incomplete + significant；
+  - `run_incomplete.py` → incomplete + significant；
+  - `run_significant.py` → incomplete + significant。
+- 每个分类有独立目录、独立重要性列和独立星级门槛。
+
+**验证**
+
+- 三个入口均实际跑通，退出码 0；
+- 12-07/12-08 转换结果：
+  - complete：2212 条；
+  - incomplete：2212 条；
+  - significant：973 条。
+
+---
 
 ### v0.8.3（2026-12-07）— 清理历史 canonical 异常
 

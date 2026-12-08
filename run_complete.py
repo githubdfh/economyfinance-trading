@@ -16,8 +16,10 @@
 
 输出:
   - output/news/*.jsonl  - 原始 JSONL 数据
-  - output/complete/*.xlsx - 转换后的按天 Excel 文件
-  - 数据/财经资讯_*.xlsx - LLM 利好分析报表
+  - output/complete/*.xlsx - 完整分类（无重要性列）
+  - output/incomplete/*.xlsx - 全量分类（含重要性列）
+  - output/significant/*.xlsx - 重要性 >=3 分类（含重要性列）
+  - output/complete/raw|processed/*.xlsx - LLM 利好分析报表
 """
 import asyncio
 import argparse
@@ -74,6 +76,14 @@ def main():
     collector.with_importance = False
     collector.allow_rules_fallback = False
     collector.read_output_dir = "./output/complete"
+    collector.export_targets = [
+        {"name": "complete", "output_dir": "./output/complete",
+         "include_importance": False, "min_importance": 1},
+        {"name": "incomplete", "output_dir": "./output/incomplete",
+         "include_importance": True, "min_importance": 1},
+        {"name": "significant", "output_dir": "./output/significant",
+         "include_importance": True, "min_importance": 3},
+    ]
     collector.config.setdefault("benefit_analysis", {})["mode"] = "llm"
 
     if args.reanalyze_hours > 0:
