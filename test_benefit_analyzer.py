@@ -88,6 +88,16 @@ class BenefitAnalyzerTest(unittest.TestCase):
         self.assertEqual({r["id"] for r in results}, {"1", "2"})
         self.assertTrue(list(Path(out).glob("llm_results_*.jsonl")))
 
+    def test_salvage_truncated_json(self):
+        text = (
+            "```json\n"
+            '[{"id": "1", "benefit_companies": []},'
+            ' {"id": "2", "benefit_companies": []},'
+            ' {"id": "3", "benefit_companies": ['
+        )
+        parsed = LLMClient._extract_json(text)
+        self.assertEqual([x["id"] for x in parsed], ["1", "2"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

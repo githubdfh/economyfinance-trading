@@ -7,6 +7,7 @@ LLM 客户端 - 封装 AI 模型调用
 """
 import json
 import os
+import re
 from typing import Any, Dict, List, Optional
 
 from loguru import logger
@@ -163,13 +164,15 @@ class LLMClient:
 
         # 先尝试直接解析
         stripped = text.strip()
+        # 去掉未闭合的 ```json 开头和可能的结尾 ```
+        stripped = re.sub(r"^\s*```(?:json)?\s*", "", stripped, flags=re.I)
+        stripped = re.sub(r"\s*```\s*$", "", stripped).strip()
         try:
             return json.loads(stripped)
         except (json.JSONDecodeError, ValueError):
             pass
 
         # 尝试提取 ```json ... ``` 代码块
-        import re
         m = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", stripped)
         if m:
             try:
@@ -188,5 +191,40 @@ class LLMClient:
                 except (json.JSONDecodeError, ValueError):
                     continue
 
-        logger.warning(f"无法从 LLM 响应中解析 JSON: {text[:200]}")
+        # 输出被截断时：尽量抢救已经完整的对象，避免整批 20 条全丢
+        salvaged = LLMClient._salvage_json_objects(stripped)
+        if salvaged:
+            logger.warning(
+                f"LLM JSON 不完整，已抢救 {len(salvaged)} 个完整对象"
+            )
+            return salvaged
+
+        logger.warning(
+            f"无法从 LLM 响应中解析 JSON（长度 {len(text)}）: {text[:200]}"
+        )
         return None
+
+    @staticmethod
+    def _salvage_json_objects(text: str) -> list:
+        """从被截断的 JSON 数组/对象文本中提取完整对象。"""
+        decoder = json.JSONDecoder()
+        start = text.find("[")
+        if start < 0:
+            start = text.find("{")
+        if start < 0:
+            return []
+
+        objects = []
+        i = start + 1 if text[start] == "[" else start
+        while i < len(text):
+            while i < len(text) and text[i] in " \t\r\n,":
+                i += 1
+            if i >= len(text) or text[i] == "]":
+                break
+            try:
+                obj, end = decoder.raw_decode(text, i)
+            except (json.JSONDecodeError, ValueError):
+                break
+            objects.append(obj)
+            i = end
+        return objects

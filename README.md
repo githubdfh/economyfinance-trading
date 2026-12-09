@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.8.7**（2026-12-08）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.8.8**（2026-12-09）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -187,7 +187,7 @@ Qwen4-35B-A3B **默认开启 thinking**，批量 JSON 抽取会明显变慢。�
 llm:
   batch_size: 20
   concurrency: 3
-  max_tokens: 4000
+  max_tokens: 12000
   max_analyze: 0          # 0=不设上限
   results_dir: "./output/complete"
   content_chars:
@@ -207,6 +207,8 @@ llm:
 - 实际并发不要超过 Qwen 账号的 RPM/TPM 限额。
 
 LLM 漏回某些 `id` 时，会对缺失部分补分析一次；整批无结果时再拆半重试。仍缺失的条目会记录日志，并以空利好结果继续导出。
+
+`max_tokens: 12000` 是为每批 20 条、每条最多 5 家公司的 JSON 预留的输出空间。若持续出现 JSON 截断，可把 `batch_size` 降到 15。
 
 ### 4. 查询数据
 ```bash
