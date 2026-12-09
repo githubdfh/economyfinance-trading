@@ -8,7 +8,7 @@ import json
 from openpyxl import load_workbook
 
 from models import NewsItem
-from utils.excel_exporter import export_to_excel
+from utils.excel_exporter import _filter_benefit_stocks, export_to_excel
 from utils.jsonl_to_excel import convert_jsonl_files
 
 
@@ -64,6 +64,12 @@ class ExcelExportTest(unittest.TestCase):
         self.assertNotIn("频道", headers)
         self.assertEqual(headers, ["发布时间", "来源", "标题", "内容", "重要性", "URL"])
         wb.close()
+
+    def test_price_change_filter_is_removed(self):
+        kept, _, _ = _filter_benefit_stocks(
+            [{"code": "600547", "name": "山东黄金", "score": 5}], min_star=4
+        )
+        self.assertEqual([b["code"] for b in kept], ["600547"])
 
 
 if __name__ == "__main__":

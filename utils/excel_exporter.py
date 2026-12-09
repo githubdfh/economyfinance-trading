@@ -46,49 +46,6 @@ def _importance_label(level: int) -> str:
     return _importance_text(level)
 
 
-def get_recent_change(stock_code: str, days: int = 5) -> float:
-    """
-    获取股票近N日涨跌幅（百分比）
-    
-    当前为临时实现版本，返回模拟数据。
-    生产环境建议接入真实数据源：
-    - akshare库: ak.stock_zh_a_hist()
-    - 东方财富API
-    - Tushare Pro
-    """
-    import random
-    # 临时模拟：返回-30%到30%之间的随机涨跌幅
-    # 实际使用时替换为真实API调用
-    random.seed(stock_code)  # 保证同一股票返回相同值（用于测试）
-    return round(random.uniform(-30, 30), 2)
-
-
-def _filter_by_price_change(benefit_stocks: List[dict]) -> List[dict]:
-    """
-    过滤近5日涨跌幅异常的股票
-    - 涨幅超过15%的过滤掉
-    - 跌幅超过20%的过滤掉
-    """
-    filtered = []
-    for stock in benefit_stocks:
-        code = stock.get("code", "")
-        name = stock.get("name", "")
-        
-        try:
-            change = get_recent_change(code, days=5)
-            
-            # 保留涨跌幅在 -20% 到 15% 之间的
-            if -20 <= change <= 15:
-                filtered.append(stock)
-            else:
-                logger.info(f"  [涨跌幅过滤] {name}({code}): 近5日涨跌幅 {change}% 超出阈值，排除")
-        except Exception as e:
-            logger.warning(f"  [涨跌幅过滤] 无法获取 {name}({code}) 涨跌幅: {str(e)}，保留")
-            filtered.append(stock)  # 获取失败时默认保留
-            
-    return filtered
-
-
 def _get_stock_info(code: str):
     """查询公司股票信息表（数据源：data/stock_names.py），查到返回 dict，查不到返回 None"""
     clean = code.strip()
@@ -105,7 +62,6 @@ def _filter_benefit_stocks(benefit_stocks: List[dict], min_star: int) -> Tuple[L
     净化单条资讯的利好公司列表：
       1) 剔除未上市的（不在 STOCK_INFO 里）
       2) 剔除非主板的（创业板/科创板/北交所/港股）
-      3) 剔除近5日涨幅>15%或跌幅>20%的异常波动股票
     返回 (保留后的列表, 剔除数, 最终最高星级)
     """
     kept = []
@@ -135,11 +91,6 @@ def _filter_benefit_stocks(benefit_stocks: List[dict], min_star: int) -> Tuple[L
             continue
 
         kept.append(b)
-
-    # --- 规则 C：涨跌幅过滤（近5日涨幅>15%或跌幅>20%）---
-    before_count = len(kept)
-    kept = _filter_by_price_change(kept)
-    removed_count += before_count - len(kept)
 
     max_star = max((b.get("score", 0) for b in kept), default=0)
     return kept, removed_count, max_star
