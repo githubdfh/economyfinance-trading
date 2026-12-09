@@ -8,7 +8,7 @@ import os
 import re
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from typing import List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from loguru import logger
 
@@ -215,6 +215,7 @@ def export_to_excel(
     min_star: int = 4,
     raw_filename: str = "",
     raw_output_path: str = "",
+    stats_out: Optional[Dict] = None,
 ) -> str:
     """
     导出资讯列表为 Excel 文件。
@@ -236,7 +237,11 @@ def export_to_excel(
 
     if not items:
         logger.warning("[Excel导出] 没有数据，跳过生成")
+        if stats_out is not None:
+            stats_out.update({"input": 0, "final": 0})
         return ""
+    stats = stats_out if stats_out is not None else {}
+    stats.update({"input": len(items), "raw": len(items)})
 
     # 先输出未处理版本（保留 LLM 原始结果，不做任何过滤/清洗）
     if raw_filename:
@@ -258,6 +263,7 @@ def export_to_excel(
 
     if removed_stock > 0:
         logger.info(f"[Excel导出] 股票板块过滤掉 {removed_stock} 条")
+    stats["removed_stock"] = removed_stock
 
     # 第二层过滤：没有利好公司的排除
     after_no_benefit = []
@@ -270,6 +276,7 @@ def export_to_excel(
 
     if removed_no_benefit > 0:
         logger.info(f"[Excel导出] 无利好公司过滤掉 {removed_no_benefit} 条")
+    stats["removed_no_benefit"] = removed_no_benefit
 
     # ---- 新增第2.5层：每家公司上市状态 + 主板范围过滤 ----
     # 把不在 STOCK_INFO 里的"未上市公司"和非沪深主板的股票剔除出 benefit_stocks；
@@ -293,13 +300,16 @@ def export_to_excel(
         logger.info(
             f"[Excel导出] 未上市股票从利好列表中剔除了 {removed_unlisted_total} 个"
         )
+    stats["removed_unlisted"] = removed_unlisted_total
     if removed_non_main_total > 0:
         logger.info(
             f"[Excel导出] 非主板股票从利好列表中剔除了 {removed_non_main_total} 个"
         )
+    stats["removed_non_main"] = removed_non_main_total
 
     if not after_stock_type_filter:
         logger.warning("[Excel导出] 主板+上市过滤后无数据，跳过生成")
+        stats["final"] = 0
         return ""
 
     # ---- 下一轮：原第3层 "全金融类" 改为在此之上继续 ----
@@ -321,6 +331,7 @@ def export_to_excel(
 
     if removed_all_finance > 0:
         logger.info(f"[Excel导出] 全金融类利好过滤掉 {removed_all_finance} 条")
+    stats["removed_finance"] = removed_all_finance
 
     # 第四层过滤：利好公司中剔掉大市值（>1000亿）的公司
     after_large_cap_filter = []
@@ -340,6 +351,7 @@ def export_to_excel(
 
     if removed_large_cap_only > 0:
         logger.info(f"[Excel导出] 全大市值利好过滤掉 {removed_large_cap_only} 条（>{large_cap_threshold}亿）")
+    stats["removed_large_cap"] = removed_large_cap_only
 
     # 第五层过滤：只保留达到最低星级的利好公司的资讯
     final_items = []
@@ -357,6 +369,7 @@ def export_to_excel(
     star_label = f"{min_star}星"
     if removed_low_star > 0:
         logger.info(f"[Excel导出] 不足{star_label}利好过滤掉 {removed_low_star} 条")
+    stats["removed_low_star"] = removed_low_star
 
     # 第六层过滤：利好公司组合去重（公司代码完全相同的，只保留第一条）
     dedup_items = []
@@ -377,11 +390,13 @@ def export_to_excel(
 
     if removed_dup_benefit > 0:
         logger.info(f"[Excel导出] 利好公司重复过滤掉 {removed_dup_benefit} 条")
+    stats["removed_duplicate_benefit"] = removed_dup_benefit
 
     filtered_items = dedup_items
 
     if not filtered_items:
         logger.warning("[Excel导出] 过滤后无数据，跳过生成")
+        stats["final"] = 0
         return ""
 
     # 输出路径
@@ -526,7 +541,21 @@ def export_to_excel(
 
     # 保存
     wb.save(str(filepath))
+    stats["final"] = len(sorted_items)
+    stats["output"] = str(filepath)
     logger.info(f"[Excel导出] 报表已生成: {filepath}")
     logger.info(f"[Excel导出] 共 {len(sorted_items)} 条资讯")
+    logger.info(
+        f"[漏斗][Excel] 输入 {stats.get('input', 0)} → "
+        f"板块 -{stats.get('removed_stock', 0)} → "
+        f"无利好 -{stats.get('removed_no_benefit', 0)} → "
+        f"未上市 -{stats.get('removed_unlisted', 0)} → "
+        f"非主板 -{stats.get('removed_non_main', 0)} → "
+        f"金融 -{stats.get('removed_finance', 0)} → "
+        f"大市值 -{stats.get('removed_large_cap', 0)} → "
+        f"星级 -{stats.get('removed_low_star', 0)} → "
+        f"重复 -{stats.get('removed_duplicate_benefit', 0)} → "
+        f"输出 {len(sorted_items)}"
+    )
 
     return str(filepath)

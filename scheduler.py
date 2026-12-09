@@ -81,6 +81,8 @@ class SignalCollector:
             "total_filtered_lang": 0,  # 语言过滤掉的数量
             "total_filtered_importance": 0,  # 低于重要性门槛丢弃的数量
             "total_duplicates": 0,  # 重复报道（已折叠）
+            "total_repeat": 0,      # 轮询/重试再次取到已处理过的同一条
+            "total_existing": 0,    # 通过去重但数据库已存在
             "total_new": 0,        # 通过本次去重检查的条数（跨运行重复也算）
             "total_stored": 0,     # 实际新写入存储的条数（跨运行也会判重）
             "total_multi_source": 0,  # 达到多平台验证的报道数
@@ -109,6 +111,9 @@ class SignalCollector:
         self.read_output_dir: Optional[str] = None
         # 一次抓取可同时产出多个分类；None 时退化为单目录
         self.export_targets = None
+        self.last_analysis_stats: dict = {}
+        self.last_export_stats: dict = {}
+        self.last_conversion_stats: dict = {}
 
     def _setup_logging(self):
         log_cfg = self.config.get("logging", {})
@@ -231,6 +236,7 @@ class SignalCollector:
         if canonical is not None:
             if self.dedup.last_repeat:
                 # 轮询/重试时再次取到已处理过的同一份稿
+                self.stats["total_repeat"] += 1
                 logger.debug(f"[去重] 已处理过的重复稿，跳过: {item.source_name} - {item.title[:30]}")
                 return
             self.stats["total_duplicates"] += 1
@@ -248,6 +254,7 @@ class SignalCollector:
         if self.db_storage:
             if not await self.db_storage.save(item):
                 # 数据库已有同一 source+id：不要再去 JSONL 追加一条
+                self.stats["total_existing"] += 1
                 logger.debug(
                     f"[存储] 数据库已存在，跳过 JSONL: "
                     f"{item.source} / {item.id}"
@@ -465,6 +472,9 @@ class SignalCollector:
 
         self._running = True
         self.stats["start_time"] = time.time()
+        self.last_analysis_stats = {}
+        self.last_export_stats = {}
+        self.last_conversion_stats = {}
 
         # 计算时间窗口
         start_time, end_time = self._get_batch_window()
@@ -571,23 +581,50 @@ class SignalCollector:
         elapsed = time.time() - self.stats["start_time"]
         logger.info("=" * 60)
         logger.info(f"批量抓取完成，耗时 {elapsed:.1f} 秒")
-        logger.info(f"总接收: {self.stats['total_received']} 条")
+        logger.info(f"[漏斗][抓取] 总接收 {self.stats['total_received']} 条")
         if self.lang_filter_enabled:
-            logger.info(f"语言过滤: {self.stats['total_filtered_lang']} 条")
+            logger.info(f"  ├─ 语言过滤 -{self.stats['total_filtered_lang']} 条")
         if self.unreadable_filter_enabled:
-            logger.info(f"VIP/不可读过滤: {self.stats['total_filtered_unreadable']} 条")
-        logger.info(f"去重通过（含跨运行已存在）: {self.stats['total_new']} 条")
-        logger.info(f"实际新入库: {self.stats['total_stored']} 条")
-        logger.info(
-            f"重复折叠: {self.stats['total_duplicates']} 条"
-            f"（其中多平台验证 {self.stats['total_multi_source']} 条）"
-        )
+            logger.info(f"  ├─ VIP/不可读过滤 -{self.stats['total_filtered_unreadable']} 条")
         if self.importance_floor > 1:
             logger.info(
-                f"重要性过滤: {self.stats['total_filtered_importance']} 条"
-                f"（保留 ≥{self.importance_floor} 星）"
+                f"  ├─ 重要性过滤 -{self.stats['total_filtered_importance']} 条"
+                f"（门槛 ≥{self.importance_floor} 星）"
             )
-        logger.info(f"各源实际入库: {self.stats['by_source']}")
+        logger.info(
+            f"  ├─ 重复折叠 -{self.stats['total_duplicates']} 条"
+            f"（多平台验证 {self.stats['total_multi_source']} 条）"
+        )
+        logger.info(f"  ├─ 轮询重复跳过 -{self.stats['total_repeat']} 条")
+        logger.info(f"  ├─ 去重通过（新 canonical） {self.stats['total_new']} 条")
+        logger.info(f"  ├─ 其中数据库已存在 -{self.stats['total_existing']} 条")
+        logger.info(f"  └─ 实际新入库 {self.stats['total_stored']} 条")
+        logger.info(f"[漏斗][抓取] 各源实际入库: {self.stats['by_source']}")
+        if self.last_analysis_stats:
+            s = self.last_analysis_stats
+            logger.info(
+                f"[漏斗][LLM] 候选 {s.get('candidates', 0)} → "
+                f"重要性过滤 -{s.get('skipped_importance', 0)} → "
+                f"缓存 {s.get('cache_hits', 0)} → 发送 {s.get('sent', 0)} → "
+                f"匹配 {s.get('matched', 0)}（有公司 {s.get('with_benefit', 0)} / "
+                f"空 {s.get('empty_benefit', 0)}）→ 未匹配 {s.get('missing', 0)}"
+            )
+        if self.last_export_stats:
+            s = self.last_export_stats
+            logger.info(
+                f"[漏斗][Excel] 输入 {s.get('input', 0)} → "
+                f"板块 -{s.get('removed_stock', 0)} → "
+                f"无利好 -{s.get('removed_no_benefit', 0)} → "
+                f"金融 -{s.get('removed_finance', 0)} → "
+                f"大市值 -{s.get('removed_large_cap', 0)} → "
+                f"星级 -{s.get('removed_low_star', 0)} → "
+                f"重复 -{s.get('removed_duplicate_benefit', 0)} → "
+                f"输出 {s.get('final', 0)}"
+            )
+        for name, s in self.last_conversion_stats.items():
+            logger.info(
+                f"[漏斗][产物] {name}: {s.get('records', 0)} 条 → {s.get('output_dir', '')}"
+            )
         logger.info("=" * 60)
 
         self._running = False
@@ -686,6 +723,7 @@ class SignalCollector:
         analyzer = BenefitAnalyzer(llm, config=llm_cfg)
         try:
             analyzed = await analyzer.analyze_items(items)
+            self.last_analysis_stats = dict(analyzer.last_stats)
         except Exception as e:
             logger.error(f"[利好分析] LLM 分析异常: {e}")
             return False
@@ -713,6 +751,7 @@ class SignalCollector:
         processed_dir.mkdir(parents=True, exist_ok=True)
         raw_dir.mkdir(parents=True, exist_ok=True)
 
+        export_stats = {}
         filepath = export_to_excel(
             self.collected_items,
             output_path=str(processed_dir),
@@ -720,7 +759,9 @@ class SignalCollector:
             min_star=excel_cfg.get("min_star", 4),
             raw_filename=raw_filename,
             raw_output_path=str(raw_dir),
+            stats_out=export_stats,
         )
+        self.last_export_stats = export_stats
 
         if filepath:
             logger.info(f"[Excel导出] 报表已保存到: {filepath}")
@@ -751,6 +792,7 @@ class SignalCollector:
         logger.info(f"[JSONL转换] 开始转换 {input_dir} 中窗口内的 JSONL 文件...")
 
         # 执行转换：同一次抓取可产出 complete / incomplete / significant 多个分类
+        self.last_conversion_stats = {}
         for target in targets:
             output_dir = resolve_path(target["output_dir"])
             result = convert_jsonl_files(
@@ -764,6 +806,11 @@ class SignalCollector:
             )
 
             name = target.get("name", "default")
+            self.last_conversion_stats[name] = {
+                "files": result["total_files"],
+                "records": result["total_records"],
+                "output_dir": output_dir,
+            }
             if result["total_files"] > 0:
                 logger.info(
                     f"[JSONL转换] 分类={name} 完成："

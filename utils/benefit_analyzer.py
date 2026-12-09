@@ -88,6 +88,8 @@ class BenefitAnalyzer:
         self.content_low = int(content_chars.get("low", 200))
         self.results_dir = config.get("results_dir", "")
         self._write_lock = threading.Lock()
+        self.last_stats: Dict[str, int] = {}
+        self._retry_count = 0
         self._cache: Dict[str, List[dict]] = {}  # hash -> benefit_stocks
         self.system_prompt = self._load_system_prompt(config)
 
@@ -182,6 +184,7 @@ class BenefitAnalyzer:
         """
         if not items:
             return 0
+        self._retry_count = 0
 
         # 筛选需要分析的资讯
         to_analyze = []
@@ -208,6 +211,7 @@ class BenefitAnalyzer:
         if not to_analyze:
             return 0
 
+        eligible_count = len(to_analyze)
         # 控制最大分析数
         if self.max_analyze > 0 and len(to_analyze) > self.max_analyze:
             # 按重要性倒序取前 N 条
@@ -220,6 +224,7 @@ class BenefitAnalyzer:
 
         logger.info(f"[利好分析] 待分析 {len(to_analyze)} 条，每批 {self.batch_size} 条")
         self._persist_payload([item for item, _ in to_analyze])
+        sent_count = len(to_analyze)
 
         # 分批分析：concurrency > 1 时并行请求，降低总墙钟时间
         batches = [
@@ -286,6 +291,25 @@ class BenefitAnalyzer:
             f"[利好分析] 全部完成：发送 {len(to_analyze)} 条，"
             f"匹配 {total_analyzed} 条，未匹配 {total_missing} 条"
         )
+        with_benefit = sum(1 for item, _ in to_analyze if item.benefit_stocks)
+        self.last_stats = {
+            "candidates": len(items),
+            "skipped_importance": skipped_by_importance,
+            "cache_hits": cache_hits,
+            "eligible": eligible_count,
+            "sent": sent_count,
+            "matched": total_analyzed,
+            "missing": total_missing,
+            "with_benefit": with_benefit,
+            "empty_benefit": total_analyzed - with_benefit,
+            "retries": self._retry_count,
+        }
+        logger.info(
+            f"[漏斗][LLM] 候选 {len(items)} → 重要性过滤 -{skipped_by_importance} "
+            f"→ 缓存命中 {cache_hits} → 发送 {sent_count} "
+            f"→ 匹配 {total_analyzed}（有公司 {with_benefit} / 空 {total_analyzed - with_benefit}）"
+            f" → 未匹配 {total_missing}；补分析 {self._retry_count} 次"
+        )
         return total_analyzed
 
     async def _analyze_with_retry(self, items: List[NewsItem],
@@ -296,6 +320,7 @@ class BenefitAnalyzer:
         missing = [item for item in items if str(item.id) not in returned]
 
         if missing and len(missing) < len(items):
+            self._retry_count += 1
             logger.warning(
                 f"[利好分析] 批次漏回 {len(missing)}/{len(items)} 条，启动补分析"
             )
@@ -309,6 +334,7 @@ class BenefitAnalyzer:
 
         # 整批解析失败/全漏回：拆成两半再试一次
         if missing and len(missing) == len(items) and len(items) > 1 and depth < 1:
+            self._retry_count += 1
             mid = len(items) // 2
             left = await self._analyze_with_retry(items[:mid], depth + 1)
             right = await self._analyze_with_retry(items[mid:], depth + 1)
