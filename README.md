@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.9.1**（2026-12-09）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.9.2**（2026-12-09）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -321,8 +321,12 @@ python -m utils.exchange_calendar --no-cache
 - 列结构：`发布时间 | 来源 | 标题 | 内容 | 重要性 | URL`，不再输出“频道”。
 - 每个文件的转换条数会打印在 `[JSONL转换]` 日志里，例如 `news_20261204.jsonl -> 1934 条`。
 - 各源日志里的"抓取完成"现在分成两个数：**抓取到 N 条**（含重复、跨自然日）与**过滤/去重后新增 M 条**（真正入库）。之前显示 200+ 但 Excel 只有几十条，就是因为旧逻辑把"抓取到"当成了"新增"，且只转换了最新那一个文件。
-- **同一天多次运行**：`news_YYYYMMDD.xlsx` 文件名固定，后一次运行覆盖前一次，所以当天只保留最新快照；JSONL/数据库仍是累计追加，12 点的文件会包含 9 点已抓到的内容（同一窗口的超集），不会因为覆盖 Excel 而丢掉 9 点的数据。
-- **窗口内历史日**：周五、周六各保留一个 `news_YYYYMMDD.xlsx`，不会因为"当天只留最新"而把历史日一起截掉。
+- **文件名带分类后缀**：
+  - `news_YYYYMMDD_complete.xlsx`
+  - `news_YYYYMMDD_incomplete.xlsx`
+  - `news_YYYYMMDD_significant.xlsx`
+- **同一天多次运行**：同一分类文件名固定，后一次运行覆盖前一次，所以当天只保留最新快照；JSONL/数据库仍是累计追加，12 点的文件会包含 9 点已抓到的内容（同一窗口的超集），不会因为覆盖 Excel 而丢掉 9 点的数据。
+- **窗口内历史日**：周五、周六各保留一套带后缀的文件，不会因为"当天只留最新"而把历史日一起截掉。
 
 ### 运行漏斗日志
 

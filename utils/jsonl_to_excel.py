@@ -211,7 +211,8 @@ def convert_jsonl_files(input_dir: str, output_dir: str, only_latest: bool = Tru
                         min_importance: int = 1,
                         dates: Optional[Iterable[str]] = None,
                         start_ts: Optional[float] = None,
-                        end_ts: Optional[float] = None) -> Dict:
+                        end_ts: Optional[float] = None,
+                        filename_suffix: str = "") -> Dict:
     """
     转换 JSONL 文件为 Excel
     
@@ -268,7 +269,7 @@ def convert_jsonl_files(input_dir: str, output_dir: str, only_latest: bool = Tru
     for jsonl_file in jsonl_files:
         filename = os.path.basename(jsonl_file)
         base_name = os.path.splitext(filename)[0]
-        excel_filename = f"{base_name}.xlsx"
+        excel_filename = f"{base_name}{filename_suffix}.xlsx"
         output_path = os.path.join(output_dir, excel_filename)
 
         # 解析 JSONL
@@ -322,6 +323,8 @@ def main():
                         help="不输出\"重要性\"列（仅抓取版）")
     parser.add_argument("--min-importance", type=int, default=1,
                         help="只输出 >= 该星级的记录（默认 1=不过滤）")
+    parser.add_argument("--suffix", default="",
+                        help="输出文件名后缀，例如 _complete")
     args = parser.parse_args()
 
     print(f"正在转换 {args.input} 中的 JSONL 文件...")
@@ -331,6 +334,7 @@ def main():
         only_latest=not args.all,
         include_importance=not args.no_importance,
         min_importance=args.min_importance,
+        filename_suffix=args.suffix,
     )
 
     if result["total_files"] > 0:

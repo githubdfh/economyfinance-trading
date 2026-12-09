@@ -68,9 +68,11 @@ def main():
     collector.read_output_dir = "./output/significant"
     collector.export_targets = [
         {"name": "incomplete", "output_dir": "./output/incomplete",
-         "include_importance": True, "min_importance": 1},
+         "include_importance": True, "min_importance": 1,
+         "suffix": "_incomplete"},
         {"name": "significant", "output_dir": "./output/significant",
-         "include_importance": True, "min_importance": args.min_importance},
+         "include_importance": True, "min_importance": args.min_importance,
+         "suffix": "_significant"},
     ]
 
     # JSONL 始终保存全量；门槛只作用于 significant 的 Excel 分类

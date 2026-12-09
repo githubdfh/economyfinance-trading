@@ -1,7 +1,7 @@
 # 版本记录（CHANGELOG）
 
 > 项目：股票交易信号捕捉系统 / 财经讯息收集模块
-> 当前版本：**v0.9.1**（2026-12-09）
+> 当前版本：**v0.9.2**（2026-12-09）
 
 ## 关于版本号
 
@@ -26,6 +26,7 @@
 
 | 版本 | 日期 | 类型 | 主题 | 关键结果 |
 |------|------|------|------|----------|
+| **v0.9.2** | 2026-12-09 | 输出 | 分类文件名加后缀 | complete/incomplete/significant 不再同名 |
 | **v0.9.1** | 2026-12-09 | 文档 | 漏斗源码分析写入 README | 调用链、字段、公式、口径 |
 | **v0.9.0** | 2026-12-09 | 可观测性 | 全链路漏斗日志 | 抓取/LLM/Excel/产物逐层计数 |
 | **v0.8.9** | 2026-12-09 | 规则 | 完全移除涨跌幅过滤 | 不再用模拟涨跌幅排除股票 |
@@ -120,6 +121,34 @@
 ---
 
 ## 三、详细版本记录
+
+### v0.9.2（2026-12-09）— 分类文件名加后缀
+
+**调整**
+
+- `convert_jsonl_files()` 新增 `filename_suffix`；
+- `SignalCollector.export_targets` 每个分类指定独立后缀：
+  - `complete` → `_complete`
+  - `incomplete` → `_incomplete`
+  - `significant` → `_significant`
+- 新文件名：
+  - `news_YYYYMMDD_complete.xlsx`
+  - `news_YYYYMMDD_incomplete.xlsx`
+  - `news_YYYYMMDD_significant.xlsx`
+
+**历史文件**
+
+- 已重命名：
+  - complete：6 个
+  - incomplete：26 个
+  - significant：7 个
+- 三个目录不再存在无后缀的 `news_YYYYMMDD.xlsx`。
+
+**测试**
+
+- `test_excel_export.py` 改为验证 `news_20261207_incomplete.xlsx`。
+
+---
 
 ### v0.9.1（2026-12-09）— 漏斗源码分析写入 README
 
