@@ -16,14 +16,13 @@
 
 输出:
   - output/news/*.jsonl  - 原始 JSONL 数据
-  - output/complete/*.xlsx - 完整分类（无重要性列）
   - output/incomplete/*.xlsx - 全量分类（含重要性列）
   - output/significant/*.xlsx - 重要性 >=3 分类（含重要性列）
-  - output/complete/raw|processed/*.xlsx - LLM 利好分析报表
+  - output/complete/raw/news_YYYYMMDD_raw.xlsx - LLM 未处理结果
+  - output/complete/processed/news_YYYYMMDD_processed.xlsx - LLM 过滤后结果
 """
 import asyncio
 import argparse
-from datetime import datetime
 from pathlib import Path
 import sys
 
@@ -34,7 +33,6 @@ sys.path.insert(0, str(Path(__file__).parent))
 from models import NewsItem
 from scheduler import SignalCollector
 from utils.logger import setup_logger
-from utils.trading_calendar import CST
 
 
 def main():
@@ -75,11 +73,8 @@ def main():
     collector.with_analysis = True
     collector.with_importance = False
     collector.allow_rules_fallback = False
-    collector.read_output_dir = "./output/complete"
+    collector.read_output_dir = "./output/incomplete"
     collector.export_targets = [
-        {"name": "complete", "output_dir": "./output/complete",
-         "include_importance": False, "min_importance": 1,
-         "suffix": "_complete"},
         {"name": "incomplete", "output_dir": "./output/incomplete",
          "include_importance": True, "min_importance": 1,
          "suffix": "_incomplete"},
@@ -148,8 +143,6 @@ async def _reanalyze(collector: SignalCollector, hours: float, limit: int):
 
     excel_cfg = dict(collector.config.get("output", {}).get("excel", {}) or {})
     if excel_cfg.get("enabled", True):
-        stamp = datetime.now(CST).strftime("%Y%m%d_%H%M")
-        excel_cfg["filename"] = f"财经资讯_回填_{stamp}.xlsx"
         collector._export_excel(excel_cfg)
 
 

@@ -1,7 +1,7 @@
 # 版本记录（CHANGELOG）
 
 > 项目：股票交易信号捕捉系统 / 财经讯息收集模块
-> 当前版本：**v0.9.2**（2026-12-09）
+> 当前版本：**v0.9.3**（2026-12-09）
 
 ## 关于版本号
 
@@ -26,6 +26,7 @@
 
 | 版本 | 日期 | 类型 | 主题 | 关键结果 |
 |------|------|------|------|----------|
+| **v0.9.3** | 2026-12-09 | 输出 | 移除 complete 分类，统一 LLM 文件名 | `news_YYYYMMDD_raw/processed` |
 | **v0.9.2** | 2026-12-09 | 输出 | 分类文件名加后缀 | complete/incomplete/significant 不再同名 |
 | **v0.9.1** | 2026-12-09 | 文档 | 漏斗源码分析写入 README | 调用链、字段、公式、口径 |
 | **v0.9.0** | 2026-12-09 | 可观测性 | 全链路漏斗日志 | 抓取/LLM/Excel/产物逐层计数 |
@@ -121,6 +122,30 @@
 ---
 
 ## 三、详细版本记录
+
+### v0.9.3（2026-12-09）— 移除 complete 分类，统一 LLM 文件名
+
+**调整**
+
+- `run_complete.py` 不再生成 `news_*_complete.xlsx`；
+- complete 入口只生成：
+  - `incomplete` 分类；
+  - `significant` 分类；
+  - `output/complete/raw/`、`output/complete/processed/` 下的 LLM 报表；
+- `_export_excel()` 不再使用 `excel_cfg.filename`，改按数据日期生成：
+  - `news_YYYYMMDD_raw.xlsx`
+  - `news_YYYYMMDD_processed.xlsx`
+- `jsonl_to_excel` 默认输出目录改为 `output/incomplete`，默认后缀 `_incomplete`。
+
+**历史文件**
+
+- 6 个 `news_*_complete.xlsx` 已移到 `output/backup/removed_complete/`；
+- 历史 raw/processed 已按日期重命名：
+  - `news_20261207_raw.xlsx` / `news_20261208_raw.xlsx` / `news_20261209_raw.xlsx`
+  - `news_20261207_processed.xlsx` / `news_20261208_processed.xlsx` / `news_20261209_processed.xlsx`
+- 同日期的旧版本移到 `output/backup/legacy_llm/`。
+
+---
 
 ### v0.9.2（2026-12-09）— 分类文件名加后缀
 

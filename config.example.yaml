@@ -213,7 +213,7 @@ output:
     # JSONL 输入目录
     input_dir: "./output/news"
     # Excel 输出目录
-    output_dir: "./output/complete"
+    output_dir: "./output/incomplete"
     # 是否只转换最新的 JSONL 文件。
     # 批量模式建议 false：调度器会再按"窗口覆盖日期"过滤，
     # 只转换窗口内的 2~3 个文件，不会重转整个归档目录。

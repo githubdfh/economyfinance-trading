@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.9.2**（2026-12-09）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.9.3**（2026-12-09）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -113,7 +113,7 @@ python run_complete.py --debug
 
 | 入口 | 抓取 | 利好分析 | LLM 报表 | 按天 Excel 分类 | JSONL |
 |------|------|---------|------------------|-------------------|--------|
-| `run_complete.py` | ✓ | ✓（仅 LLM） | ✓ | complete + incomplete + significant | 全量 |
+| `run_complete.py` | ✓ | ✓（仅 LLM） | ✓ | incomplete + significant | 全量 |
 | `run_incomplete.py` | ✓ | ✗ | ✗ | incomplete + significant | 全量 |
 | `run_significant.py` | ✓ | ✗ | ✗ | incomplete + significant | 全量 |
 
@@ -131,7 +131,7 @@ python run_complete.py --reanalyze-hours 96 --limit 0
 
 - 读取最近 96 小时数据库资讯；
 - 重新跑 Qwen 分析；
-- 输出 `output/complete/processed/财经资讯_回填_YYYYMMDD_HHMM.xlsx`；
+- 输出 `output/complete/processed/news_YYYYMMDD_processed.xlsx`；
 - 不重新抓取、不改变原 JSONL/DB 数据。
 
 > `run_complete.py` 正常模式只分析**本次新入库**资讯。如果日志显示“实际新入库 0”，会跳过 LLM 并提示；要分析窗口内已有资讯，请使用上面的 `--reanalyze-hours`。
@@ -141,13 +141,13 @@ python run_complete.py --reanalyze-hours 96 --limit 0
 每次生成 LLM 报表时，会分别输出到两个子目录：
 
 ```text
-output/complete/processed/财经资讯_20261207.xlsx          # 规则过滤后的报表
-output/complete/raw/财经资讯_20261207_未处理.xlsx         # LLM 原始分析结果
+output/complete/processed/news_20261207_processed.xlsx  # 规则过滤后的报表
+output/complete/raw/news_20261207_raw.xlsx              # LLM 原始分析结果
 ```
 
 - 未处理版：所有 LLM 分析条目，保留原始利好公司，不做板块/市值/星级/重复过滤；
 - 处理后版：继续执行原有过滤规则，只保留最终可交易标的；
-- 回填报表同样分别生成 `processed/财经资讯_回填_*.xlsx` 和 `raw/财经资讯_回填_*_未处理.xlsx`。
+- 回填报表同样分别生成 `processed/news_YYYYMMDD_processed.xlsx` 和 `raw/news_YYYYMMDD_raw.xlsx`。
 
 两份报表的列格式与按天 Excel 一致，去掉“频道”，并在“重要性”右侧新增“利好”列：
 
@@ -313,7 +313,7 @@ python -m utils.exchange_calendar --no-cache
 批量模式现在只把**窗口覆盖日期**的 JSONL 转成 Excel，而不是只转"最新一天"：
 
 - 同一次抓取可以同时生成多个分类：
-  - `run_complete.py` → `complete` + `incomplete` + `significant`
+  - `run_complete.py` → `incomplete` + `significant`
   - `run_incomplete.py` → `incomplete` + `significant`
   - `run_significant.py` → `incomplete` + `significant`
 - JSONL 始终保存全量，分类只发生在 JSONL→Excel 阶段。
@@ -322,7 +322,6 @@ python -m utils.exchange_calendar --no-cache
 - 每个文件的转换条数会打印在 `[JSONL转换]` 日志里，例如 `news_20261204.jsonl -> 1934 条`。
 - 各源日志里的"抓取完成"现在分成两个数：**抓取到 N 条**（含重复、跨自然日）与**过滤/去重后新增 M 条**（真正入库）。之前显示 200+ 但 Excel 只有几十条，就是因为旧逻辑把"抓取到"当成了"新增"，且只转换了最新那一个文件。
 - **文件名带分类后缀**：
-  - `news_YYYYMMDD_complete.xlsx`
   - `news_YYYYMMDD_incomplete.xlsx`
   - `news_YYYYMMDD_significant.xlsx`
 - **同一天多次运行**：同一分类文件名固定，后一次运行覆盖前一次，所以当天只保留最新快照；JSONL/数据库仍是累计追加，12 点的文件会包含 9 点已抓到的内容（同一窗口的超集），不会因为覆盖 Excel 而丢掉 9 点的数据。
@@ -346,7 +345,7 @@ python -m utils.exchange_calendar --no-cache
 [漏斗][Excel] 输入 20 → 板块 -2 → 无利好 -15 → 未上市 -6
               → 非主板 -4 → 金融 -0 → 大市值 -0 → 星级 -1
               → 重复 -0 → 输出 2
-[漏斗][产物] complete: 2212 条 → output/complete
+[漏斗][产物] incomplete: 2212 条 → output/incomplete
 ```
 
 这样每一步“过滤了什么、留下了什么、分析了什么”都能直接对应。
