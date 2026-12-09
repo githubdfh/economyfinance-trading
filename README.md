@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.9.0**（2026-12-09）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.9.1**（2026-12-09）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -346,6 +346,139 @@ python -m utils.exchange_calendar --no-cache
 ```
 
 这样每一步“过滤了什么、留下了什么、分析了什么”都能直接对应。
+
+#### 源码位置
+
+| 统计块 | 源码 |
+|---|---|
+| 抓取计数器初始化 | [scheduler.py:79](<D:/workshop/ECONOMYFINANCE/交易/scheduler.py#L79>) |
+| 单条消息过滤/去重/入库 | [scheduler.py:184](<D:/workshop/ECONOMYFINANCE/交易/scheduler.py#L184>) |
+| 抓取漏斗汇总 | [scheduler.py:584](<D:/workshop/ECONOMYFINANCE/交易/scheduler.py#L584>) |
+| LLM 分析统计 | [benefit_analyzer.py:187](<D:/workshop/ECONOMYFINANCE/交易/utils/benefit_analyzer.py#L187>) |
+| LLM 漏斗输出 | [benefit_analyzer.py:295](<D:/workshop/ECONOMYFINANCE/交易/utils/benefit_analyzer.py#L295>) |
+| Excel 过滤统计入口 | [excel_exporter.py:211](<D:/workshop/ECONOMYFINANCE/交易/utils/excel_exporter.py#L211>) |
+| Excel 漏斗输出 | [excel_exporter.py:544](<D:/workshop/ECONOMYFINANCE/交易/utils/excel_exporter.py#L544>) |
+| 多分类转换统计 | [scheduler.py:771](<D:/workshop/ECONOMYFINANCE/交易/scheduler.py#L771>) |
+
+#### 调用链
+
+```text
+start_batch()
+  → spider.fetch_range()
+  → handle_message(item)
+       ├─ 中文/VIP 过滤
+       ├─ Rubric 重要性
+       ├─ dedup.check()
+       ├─ SQLite save()
+       └─ JSONL save()
+  → _analyze_benefits()
+       → _analyze_benefits_llm()
+       → BenefitAnalyzer.analyze_items()
+  → _export_excel()
+       → export_to_excel(stats_out=...)
+  → _convert_jsonl_to_excel()
+       → convert_jsonl_files() × export_targets
+  → 输出 [漏斗] 汇总
+```
+
+#### 抓取阶段字段
+
+| 字段 | 含义 |
+|---|---|
+| `total_received` | 每个 spider 返回的条目都先加 1，包含重复和跨运行旧稿 |
+| `total_filtered_unreadable` | VIP/付费/登录墙/空内容 |
+| `total_filtered_lang` | 非中文 |
+| `total_filtered_importance` | 低于当前入口重要性门槛 |
+| `total_duplicates` | 被 `dedup.check()` 判重并尝试折叠的条数 |
+| `total_multi_source` | 折叠后达到多平台验证的 canonical 数 |
+| `total_repeat` | 同一 `source+id` 已处理过，直接跳过 |
+| `total_new` | 通过去重检查的新 canonical；**包含跨运行已存在** |
+| `total_existing` | 通过去重但 DB 已有同一 `source+id` |
+| `total_stored` | 真正写入 DB/JSONL 的条数 |
+
+关系：
+
+```text
+total_new = total_stored + total_existing
+total_received
+  ≈ 语言/VIP/重要性过滤
+  + total_duplicates
+  + total_repeat
+  + total_new
+```
+
+`total_new` 不是“实际新入库”，两者不能混用。
+
+#### LLM 阶段字段
+
+| 字段 | 含义 |
+|---|---|
+| `candidates` | 传入 `analyze_items()` 的候选数 |
+| `skipped_importance` | 低于 `llm.min_importance`，未送 LLM |
+| `cache_hits` | 内容 hash 命中内存缓存 |
+| `eligible` | 过滤/缓存后、截断前的可分析数 |
+| `sent` | 实际组成 batch 发送的条数 |
+| `matched` | LLM 返回中能按 id 匹配上的条数 |
+| `with_benefit` | 返回了非空 `benefit_companies` 的条数 |
+| `empty_benefit` | 分析了但返回空数组的条数 |
+| `missing` | 补分析后仍没有返回结果的条数 |
+| `retries` | 缺失 id 补分析/拆半重试次数 |
+
+关系：
+
+```text
+eligible = candidates - skipped_importance - cache_hits
+sent = eligible                       # max_analyze=0
+sent = min(eligible, max_analyze)     # max_analyze>0
+matched + missing = sent
+with_benefit + empty_benefit = matched
+```
+
+注意：`raw` 报表包含 `input` 的全部条目，不是只包含 `sent`；未分析、缓存命中、LLM 返回空数组的条目都会保留，只是利好列为空。`with_benefit` 只统计本次实际发送并返回非空公司的条数，缓存命中单独计在 `cache_hits`。
+
+#### Excel 阶段字段
+
+| 字段 | 含义 | 计数单位 |
+|---|---|---|
+| `input` | 传入导出的资讯数 | 资讯 |
+| `raw` | 未处理报表条数 | 资讯 |
+| `removed_stock` | 板块过滤删除的资讯 | 资讯 |
+| `removed_no_benefit` | 没有任何利好公司的资讯 | 资讯 |
+| `removed_unlisted` | 未上市股票 | **股票** |
+| `removed_non_main` | 非主板股票 | **股票** |
+| `removed_finance` | 全是金融类利好的资讯 | 资讯 |
+| `removed_large_cap` | 全是大市值利好的资讯 | 资讯 |
+| `removed_low_star` | 不足最低星级的资讯 | 资讯 |
+| `removed_duplicate_benefit` | 利好公司组合重复的资讯 | 资讯 |
+| `final` | 最终写入 processed 的资讯 | 资讯 |
+
+关键口径：
+
+- `removed_unlisted` / `removed_non_main` 是**股票数量**，不是资讯数量，所以不能直接拿来做资讯条数减法；
+- `removed_no_benefit` 包含“没送 LLM 的低重要性条目”和“LLM 返回空数组的条目”；
+- 各 `removed_*` 是顺序过滤的阶段计数，可能有重叠，不能简单相加等于 `input`；
+- `raw` 在过滤前写入，保留全部 `input`；
+- `final` 只在 processed 真正生成时才有值，过滤为空时记 0。
+
+#### 产物字段
+
+`_convert_jsonl_to_excel()` 对每个 `export_targets` 记录：
+
+```text
+files      命中的 JSONL 文件数
+records    写进该分类的行数
+output_dir 该分类目录
+```
+
+所以 complete / incomplete / significant 的条数来自同一份全量 JSONL，只是分类门槛不同。
+
+#### 回填模式的差异
+
+`run_complete.py --reanalyze-hours` 走 `_reanalyze()`，**不调用 `start_batch()`**，因此：
+
+- 不打印 `[漏斗][抓取]`；
+- 仍会打印 `[漏斗][LLM]` 和 `[漏斗][Excel]`；
+- 不产生 `[漏斗][产物]`，因为回填只做 LLM 报表，不做三分类转换。
 
 ### 实时模式（`run_mode: realtime`）
 
