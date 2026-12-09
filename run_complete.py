@@ -78,11 +78,14 @@ def main():
     collector.read_output_dir = "./output/complete"
     collector.export_targets = [
         {"name": "complete", "output_dir": "./output/complete",
-         "include_importance": False, "min_importance": 1},
+         "include_importance": False, "min_importance": 1,
+         "suffix": "_complete"},
         {"name": "incomplete", "output_dir": "./output/incomplete",
-         "include_importance": True, "min_importance": 1},
+         "include_importance": True, "min_importance": 1,
+         "suffix": "_incomplete"},
         {"name": "significant", "output_dir": "./output/significant",
-         "include_importance": True, "min_importance": 3},
+         "include_importance": True, "min_importance": 3,
+         "suffix": "_significant"},
     ]
     collector.config.setdefault("benefit_analysis", {})["mode"] = "llm"
 

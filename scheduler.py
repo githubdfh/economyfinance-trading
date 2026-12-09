@@ -803,6 +803,7 @@ class SignalCollector:
                 dates=dates,
                 start_ts=start_time,
                 end_ts=end_time,
+                filename_suffix=target.get("suffix", ""),
             )
 
             name = target.get("name", "default")

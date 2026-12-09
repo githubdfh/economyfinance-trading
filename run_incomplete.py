@@ -57,9 +57,11 @@ def main():
     collector.read_output_dir = "./output/incomplete"
     collector.export_targets = [
         {"name": "incomplete", "output_dir": "./output/incomplete",
-         "include_importance": True, "min_importance": 1},
+         "include_importance": True, "min_importance": 1,
+         "suffix": "_incomplete"},
         {"name": "significant", "output_dir": "./output/significant",
-         "include_importance": True, "min_importance": 3},
+         "include_importance": True, "min_importance": 3,
+         "suffix": "_significant"},
     ]
 
     asyncio.run(_run(collector))
