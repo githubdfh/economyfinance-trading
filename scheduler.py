@@ -741,11 +741,15 @@ class SignalCollector:
 
         logger.info("[Excel导出] 正在生成报表...")
 
-        filename = excel_cfg.get("filename", "")
-        if filename:
-            raw_filename = filename.replace(".xlsx", "_未处理.xlsx")
+        publish_times = [
+            item.publish_time for item in self.collected_items if item.publish_time
+        ]
+        if publish_times:
+            data_date = datetime.fromtimestamp(max(publish_times)).strftime("%Y%m%d")
         else:
-            raw_filename = f"财经资讯_{datetime.now().strftime('%Y%m%d')}_未处理.xlsx"
+            data_date = datetime.now().strftime("%Y%m%d")
+        filename = f"news_{data_date}_processed.xlsx"
+        raw_filename = f"news_{data_date}_raw.xlsx"
         processed_dir = Path(resolve_path(excel_cfg.get("output_dir", "./output/complete/processed")))
         raw_dir = Path(resolve_path(excel_cfg.get("raw_output_dir", "./output/complete/raw")))
         processed_dir.mkdir(parents=True, exist_ok=True)
@@ -778,7 +782,7 @@ class SignalCollector:
         input_dir = resolve_path(cfg.get("input_dir", "output/news"))
         targets = self.export_targets or [{
             "name": "default",
-            "output_dir": self.read_output_dir or cfg.get("output_dir", "output/complete"),
+            "output_dir": self.read_output_dir or cfg.get("output_dir", "output/incomplete"),
             "include_importance": self.with_importance,
             "min_importance": self.importance_floor,
         }]

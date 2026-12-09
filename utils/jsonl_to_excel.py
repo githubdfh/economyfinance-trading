@@ -316,15 +316,15 @@ def main():
 
     parser = argparse.ArgumentParser(description="JSONL 转 Excel 工具")
     parser.add_argument("--input", default="output/news", help="JSONL 输入目录")
-    parser.add_argument("--output", default="output/complete", help="Excel 输出目录")
+    parser.add_argument("--output", default="output/incomplete", help="Excel 输出目录")
     parser.add_argument("--all", action="store_true", 
                         help="转换所有 JSONL 文件（默认只转换最新的）")
     parser.add_argument("--no-importance", action="store_true",
                         help="不输出\"重要性\"列（仅抓取版）")
     parser.add_argument("--min-importance", type=int, default=1,
                         help="只输出 >= 该星级的记录（默认 1=不过滤）")
-    parser.add_argument("--suffix", default="",
-                        help="输出文件名后缀，例如 _complete")
+    parser.add_argument("--suffix", default="_incomplete",
+                        help="输出文件名后缀，例如 _incomplete")
     args = parser.parse_args()
 
     print(f"正在转换 {args.input} 中的 JSONL 文件...")
