@@ -73,6 +73,12 @@ filter:
   chinese_threshold: 0.3
   # 丢弃 VIP/付费/登录后可见/空内容（在去重和入库前）
   unreadable: true
+  # 导出期过滤：是否剔除金融类利好公司
+  exclude_finance: true
+  # 大市值阈值（亿元）；0=关闭大市值过滤
+  large_cap_threshold: 1000
+  # 是否打印被过滤公司明细
+  log_filtered_companies: true
 
 # 利好公司分析配置
 benefit_analysis:

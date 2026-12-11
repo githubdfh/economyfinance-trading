@@ -72,6 +72,27 @@ class ExcelExportTest(unittest.TestCase):
         )
         self.assertEqual([b["code"] for b in kept], ["600547"])
 
+    def test_finance_and_large_cap_can_be_disabled(self):
+        items = [
+            NewsItem(
+                id="1", source="x", source_name="x", title="券商资讯",
+                publish_time=datetime.now().timestamp(),
+                related_stocks=["600030"],
+                benefit_stocks=[{"code": "600030", "name": "中信证券", "reason": "测试", "score": 5}],
+            ),
+        ]
+        out = Path(tempfile.mkdtemp())
+        stats = {}
+        path = export_to_excel(
+            items, output_path=str(out / "processed"), filename="x.xlsx",
+            raw_filename="raw.xlsx", raw_output_path=str(out / "raw"), stats_out=stats,
+            filter_cfg={"exclude_finance": False, "large_cap_threshold": 0,
+                        "log_filtered_companies": False},
+        )
+        self.assertTrue(path)
+        self.assertEqual(stats["removed_finance"], 0)
+        self.assertEqual(stats["removed_large_cap"], 0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

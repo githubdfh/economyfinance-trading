@@ -1,7 +1,7 @@
 # 版本记录（CHANGELOG）
 
 > 项目：股票交易信号捕捉系统 / 财经讯息收集模块
-> 当前版本：**v0.9.3**（2026-12-09）
+> 当前版本：**v0.9.4**（2026-12-11）
 
 ## 关于版本号
 
@@ -26,6 +26,7 @@
 
 | 版本 | 日期 | 类型 | 主题 | 关键结果 |
 |------|------|------|------|----------|
+| **v0.9.4** | 2026-12-11 | 过滤 | 金融/大市值可配置并输出明细 | 公司级过滤日志 |
 | **v0.9.3** | 2026-12-09 | 输出 | 移除 complete 分类，统一 LLM 文件名 | `news_YYYYMMDD_raw/processed` |
 | **v0.9.2** | 2026-12-09 | 输出 | 分类文件名加后缀 | complete/incomplete/significant 不再同名 |
 | **v0.9.1** | 2026-12-09 | 文档 | 漏斗源码分析写入 README | 调用链、字段、公式、口径 |
@@ -122,6 +123,40 @@
 ---
 
 ## 三、详细版本记录
+
+### v0.9.4（2026-12-11）— 金融/大市值过滤可配置并输出明细
+
+**新增配置**
+
+```yaml
+filter:
+  exclude_finance: true
+  large_cap_threshold: 1000
+  log_filtered_companies: true
+```
+
+- `exclude_finance: false`：保留金融类公司；
+- `large_cap_threshold: 0`：关闭大市值过滤；
+- `large_cap_threshold: 3000`：只排除 3000 亿以上；
+- `log_filtered_companies: true`：打印公司级明细。
+
+**修复**
+
+- 金融过滤改为基于已经过上市/主板过滤的 `after_stock_type_filter`；
+- `stats_out` 增加：
+  - `finance_removed_companies`
+  - `large_removed_companies`
+  - `finance_removed_titles`
+  - `large_removed_titles`
+
+**日志示例**
+
+```text
+[过滤明细] 金融剔除 10 家: 中信证券(600030)×15、兴业银行(601166)×11...
+[过滤明细] 大市值剔除 25 家(>1000亿): 比亚迪(002594)×8...
+```
+
+---
 
 ### v0.9.3（2026-12-09）— 移除 complete 分类，统一 LLM 文件名
 
