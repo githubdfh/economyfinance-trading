@@ -140,6 +140,12 @@ class ImportanceRuleTest(unittest.TestCase):
         )
         self.assertGreaterEqual(result.level, 2)
 
+    def test_summary_with_company_event_is_not_one(self):
+        result = rubric_classify(
+            "美股盘前要闻一览：英伟达压线提交10-Q季报，Nscale叫停数据中心建设"
+        )
+        self.assertGreaterEqual(result.level, 2)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
