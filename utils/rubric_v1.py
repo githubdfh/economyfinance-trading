@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-RUBRIC_VERSION = "type5-v1.3-final"
+RUBRIC_VERSION = "type5-v1.4"
 
 NATIONAL_ACTORS = [
     "国务院", "中共中央", "中央", "央行", "中国人民银行", "证监会", "财政部",
@@ -57,6 +57,15 @@ FOREIGN_WORDS = [
 ]
 WAR_WORDS = ["战争", "打击", "袭击", "遭袭", "枪击", "导弹", "制裁", "冲突", "爆炸", "军事", "空袭"]
 PURE_MARKET = ["收盘", "开盘", "低开", "高开", "涨", "跌", "指数", "夜盘", "行情", "报"]
+PRICE_MOVE_RE = re.compile(
+    r"(?:涨|跌)(?:超|逾|近|约|幅)?\s*\d+(?:\.\d+)?%|涨停|跌停"
+)
+PRICE_EVENT_WORDS = [
+    "公告", "业绩", "合同", "中标", "订单", "回购", "增持", "减持", "收购",
+    "并购", "重组", "投产", "扩产", "签署", "项目", "立案", "问询", "分红",
+    "派息", "股权", "增资", "新设", "设立", "合作", "获批", "发布", "政策",
+    "印发", "出台",
+]
 INDUSTRY_IMPACT = ["全行业", "行业格局", "行业供需", "行业价格", "产能出清", "重塑", "全面影响"]
 MAJOR_FOREIGN = ["美国", "欧洲", "欧盟", "日本", "英国", "法国", "德国", "美联储", "欧洲央行", "日本央行"]
 CHINA_STRONG_ACTORS = [
@@ -93,6 +102,16 @@ def _is_company(text: str) -> str | None:
 
 def _is_industry(text: str) -> str | None:
     return _hit(text, INDUSTRY_WORDS)
+
+
+def _is_intraday_price_move(text: str) -> bool:
+    """判断是否只是交易时段的个股/板块涨跌幅快讯。"""
+    if not PRICE_MOVE_RE.search(text or ""):
+        return False
+    # 有真实公司事件/政策时，不能按纯行情降级
+    if _hit(text, PRICE_EVENT_WORDS):
+        return False
+    return True
 
 
 def _company_prefix(title: str) -> str | None:
@@ -193,6 +212,14 @@ def classify(title: str, content: str = "") -> RubricResult:
         if _hit(full, ["首次", "公告称", "公告"]) and _is_company(full):
             return RubricResult(3, "汇总含公司公告", f"汇总命中 {summary}，但含公司公告", "low")
         return RubricResult(1, "汇总/回顾", f"命中汇总词 {summary}，无新增事实", "high")
+
+    # 4.5 纯交易时段涨跌幅：只报价格变化，没有公司事件/政策
+    if _is_intraday_price_move(full):
+        return RubricResult(
+            1, "个股涨跌幅快讯",
+            "仅报交易期间个股/板块涨跌幅，无新增公告或政策",
+            "high",
+        )
 
     # 5. 单个公司公告（含项目/扩产、公司名前缀）
     if prefix:

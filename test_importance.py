@@ -16,6 +16,7 @@ from utils.importance import (
     score_ths,
     to_int,
 )
+from utils.rubric_v1 import classify as rubric_classify
 
 
 class ImportanceRuleTest(unittest.TestCase):
@@ -68,6 +69,21 @@ class ImportanceRuleTest(unittest.TestCase):
         self.assertIn("金十数据", decision.reason)
         self.assertIn("4星", decision.reason)
         self.assertIn("重大", decision.reason)
+
+    def test_intraday_stock_move_is_not_important(self):
+        text = (
+            "A股存储芯片概念盘初走低，创益通跌超6%，微导纳米、诚邦股份、"
+            "盛合晶微跌超5%，中科飞测、上海贝岭跟跌。"
+        )
+        result = rubric_classify(text)
+        self.assertEqual(result.level, 1)
+        self.assertEqual(result.rule, "个股涨跌幅快讯")
+
+    def test_price_move_with_company_event_keeps_company_level(self):
+        result = rubric_classify(
+            "某公司：发布公告，拟回购股份，股价跌超6%"
+        )
+        self.assertGreaterEqual(result.level, 3)
 
 
 if __name__ == "__main__":
