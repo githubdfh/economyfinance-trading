@@ -112,6 +112,12 @@ class ImportanceRuleTest(unittest.TestCase):
         )
         self.assertGreaterEqual(result.level, 2)
 
+    def test_price_move_with_regulatory_letter_is_not_pure_market(self):
+        result = rubric_classify(
+            "11天6涨停、年内翻倍！东方海洋及相关责任人因未及时披露关联交易收监管函"
+        )
+        self.assertGreaterEqual(result.level, 2)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
