@@ -56,7 +56,7 @@ FOREIGN_WORDS = [
     "纽约", "伦敦", "芝加哥",
 ]
 WAR_WORDS = ["战争", "打击", "袭击", "遭袭", "枪击", "导弹", "制裁", "冲突", "爆炸", "军事", "空袭"]
-PURE_MARKET = ["收盘", "开盘", "低开", "高开", "涨", "跌", "指数", "夜盘", "行情", "报"]
+PURE_MARKET = ["收盘", "开盘", "低开", "高开", "涨", "跌", "指数", "夜盘", "行情"]
 PRICE_MOVE_RE = re.compile(
     r"(?:涨|跌)(?:超|逾|近|约|幅)?\s*\d+(?:\.\d+)?%|涨停|跌停"
 )
@@ -68,6 +68,9 @@ PRICE_EVENT_WORDS = [
     "提示", "风险", "财报", "超预期", "起诉", "法庭", "推出", "局势",
     "升级", "协议", "突破", "供应", "需求", "数据", "统计", "报告",
     "亿美元", "亿元", "投资", "季报", "年报", "中报", "快报",
+    "FDA", "检查", "缺陷", "研究", "生产", "交付", "季度", "财季",
+    "评级", "下调", "上调", "目标价", "事故", "叶片", "每股收益",
+    "预期", "油价", "原油", "随着",
 ]
 PRICE_MARKET_CONTEXT = [
     "A股", "港股", "美股", "中概股", "股市", "个股", "股价",
@@ -265,6 +268,13 @@ def classify(title: str, content: str = "") -> RubricResult:
     # 7. 纯行情
     market = _hit(t, PURE_MARKET)
     if market and not _is_company(full) and not _is_industry(full):
+        event = _hit(full, PRICE_EVENT_WORDS) or _hit(full, PRICE_NON_EVENT_WORDS)
+        if event:
+            return RubricResult(
+                2, "行情+事件",
+                f"命中行情词 {market}，但同时含事件/说明 {event}",
+                "medium",
+            )
         return RubricResult(1, "纯行情", f"命中行情词 {market}，无实质事件", "high")
 
     # 8. 默认：有新增事实

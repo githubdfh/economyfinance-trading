@@ -105,6 +105,13 @@ class ImportanceRuleTest(unittest.TestCase):
         self.assertEqual(us.level, 1)
         self.assertEqual(apple.level, 1)
 
+    def test_price_move_with_fda_event_is_not_pure_market(self):
+        result = rubric_classify(
+            "生物科技公司Capricor盘后股价下跌75%",
+            "FDA对Capricor的检查发现Deramiocel研究存在严重缺陷。",
+        )
+        self.assertGreaterEqual(result.level, 2)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
