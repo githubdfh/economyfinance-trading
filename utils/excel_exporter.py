@@ -14,6 +14,7 @@ from typing import Dict, List, Optional, Tuple
 from loguru import logger
 
 from models import NewsItem
+from utils.importance import color as _importance_color
 from utils.importance import label as _importance_text
 from utils.stock_board import filter_news_by_stocks, get_stock_board
 from data.stock_names import is_large_cap, STOCK_INFO
@@ -166,7 +167,7 @@ def _format_benefit(benefit_stocks: List[dict]) -> str:
 def _write_raw_excel(items: List[NewsItem], filepath: Path) -> None:
     """写未处理报表：所有 LLM 分析结果原样输出，不做板块/市值/星级过滤。"""
     from openpyxl import Workbook
-    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
 
     filepath.parent.mkdir(parents=True, exist_ok=True)
@@ -176,12 +177,23 @@ def _write_raw_excel(items: List[NewsItem], filepath: Path) -> None:
 
     headers = ["发布时间", "来源", "标题", "内容", "重要性", "利好", "URL"]
     widths = [18, 14, 50, 80, 8, 65, 50]
+    header_font = Font(bold=True, color="FFFFFF", name="微软雅黑")
+    header_fill = PatternFill(start_color="4472C4", end_color="4472C4", fill_type="solid")
+    header_align = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    thin_border = Border(
+        left=Side(style="thin"),
+        right=Side(style="thin"),
+        top=Side(style="thin"),
+        bottom=Side(style="thin"),
+    )
     for idx, (h, w) in enumerate(zip(headers, widths), 1):
         cell = ws.cell(1, idx, h)
-        cell.font = Font(bold=True, color="FFFFFF")
-        cell.fill = PatternFill("solid", start_color="7F7F7F", end_color="7F7F7F")
-        cell.alignment = Alignment(horizontal="center", vertical="center")
+        cell.font = header_font
+        cell.fill = header_fill
+        cell.alignment = header_align
+        cell.border = thin_border
         ws.column_dimensions[get_column_letter(idx)].width = w
+    ws.row_dimensions[1].height = 25
 
     rows = sorted(items, key=lambda x: (-x.importance, -x.publish_time))
     for r, item in enumerate(rows, 2):
@@ -202,7 +214,15 @@ def _write_raw_excel(items: List[NewsItem], filepath: Path) -> None:
             cell.hyperlink = item.url
             cell.font = Font(color="0563C1", underline="single")
         for c in range(1, 8):
-            ws.cell(r, c).alignment = Alignment(vertical="top", wrap_text=True)
+            cell = ws.cell(r, c)
+            cell.alignment = Alignment(vertical="top", wrap_text=True)
+            cell.border = thin_border
+        importance_cell = ws.cell(r, 5)
+        fill_color = _importance_color(item.importance)
+        importance_cell.fill = PatternFill(
+            start_color=fill_color, end_color=fill_color, fill_type="solid"
+        )
+        importance_cell.alignment = Alignment(horizontal="center", vertical="center")
 
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = f"A1:G{len(rows) + 1}"
@@ -505,24 +525,25 @@ def export_to_excel(
         "URL",
     ]
 
+    # 边框样式（与 incomplete 报表一致）
+    thin_border = Border(
+        left=Side(style="thin"),
+        right=Side(style="thin"),
+        top=Side(style="thin"),
+        bottom=Side(style="thin"),
+    )
+
     # 表头样式
-    header_font = Font(bold=True, color="FFFFFF", size=11)
+    header_font = Font(bold=True, color="FFFFFF", size=11, name="微软雅黑")
     header_fill = PatternFill(start_color="4472C4", end_color="4472C4", fill_type="solid")
-    header_align = Alignment(horizontal="center", vertical="center")
+    header_align = Alignment(horizontal="center", vertical="center", wrap_text=True)
 
     for col_idx, header in enumerate(headers, 1):
         cell = ws.cell(row=1, column=col_idx, value=header)
         cell.font = header_font
         cell.fill = header_fill
         cell.alignment = header_align
-
-    # 边框样式
-    thin_border = Border(
-        left=Side(style="thin", color="D9D9D9"),
-        right=Side(style="thin", color="D9D9D9"),
-        top=Side(style="thin", color="D9D9D9"),
-        bottom=Side(style="thin", color="D9D9D9"),
-    )
+        cell.border = thin_border
 
     # 行高、列宽
     ws.row_dimensions[1].height = 25
@@ -594,15 +615,11 @@ def export_to_excel(
             link_cell.hyperlink = url
             link_cell.font = Font(color="0563C1", underline="single")
 
-        # 重要消息行底色
-        if item.importance >= 4:
-            fill = PatternFill(start_color="FFF2CC", end_color="FFF2CC", fill_type="solid")
-            for col in range(1, len(headers) + 1):
-                ws.cell(row=row_idx, column=col).fill = fill
-        elif item.importance >= 3:
-            fill = PatternFill(start_color="FFF9E6", end_color="FFF9E6", fill_type="solid")
-            for col in range(1, len(headers) + 1):
-                ws.cell(row=row_idx, column=col).fill = fill
+        # 重要性分级底色（与 incomplete 报表一致，只填充重要性单元格）
+        fill_color = _importance_color(item.importance)
+        ws.cell(row=row_idx, column=5).fill = PatternFill(
+            start_color=fill_color, end_color=fill_color, fill_type="solid"
+        )
 
     # 冻结首行
     ws.freeze_panes = "A2"
