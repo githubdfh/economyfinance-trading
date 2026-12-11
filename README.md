@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.9.4**（2026-12-11）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.9.5**（2026-12-11）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -185,9 +185,9 @@ Qwen4-35B-A3B **默认开启 thinking**，批量 JSON 抽取会明显变慢。�
 
 ```yaml
 llm:
-  batch_size: 20
-  concurrency: 3
-  max_tokens: 12000
+  batch_size: 30
+  concurrency: 8
+  max_tokens: 16000
   max_analyze: 0          # 0=不设上限
   results_dir: "./output/complete"
   content_chars:
@@ -198,8 +198,8 @@ llm:
     enable_thinking: false
 ```
 
-- `batch_size`：每批资讯条数，20 条比 15 条减少请求次数；
-- `concurrency`：同时请求的批次数，3 表示最多 3 批并行；
+- `batch_size`：每批资讯条数，30 条减少请求次数；
+- `concurrency`：同时请求的批次数，8 表示最多 8 批并行；
 - `max_analyze: 0`：分析所有达到 `min_importance` 的资讯；token 成本和耗时随条数近似线性增长；
 - `content_chars`：按重要性自适应保留正文，高重要性保留更多，长文保留头+尾，避免只传 200 字导致依据不足；
 - `results_dir`：保存 `llm_payload_YYYYMMDD.jsonl`（实际发送内容）和 `llm_results_YYYYMMDD.jsonl`（LLM 返回），支持审计和断点排查；
@@ -208,7 +208,9 @@ llm:
 
 LLM 漏回某些 `id` 时，会对缺失部分补分析一次；整批无结果时再拆半重试。仍缺失的条目会记录日志，并以空利好结果继续导出。
 
-`max_tokens: 12000` 是为每批 20 条、每条最多 5 家公司的 JSON 预留的输出空间。若持续出现 JSON 截断，可把 `batch_size` 降到 15。
+`max_tokens: 16000` 是为每批 30 条、每条最多 5 家公司的 JSON 预留的输出空间。若持续出现 JSON 截断，可把 `batch_size` 降到 20 或 15。
+
+启动时会加载 `results_dir/llm_results_*.jsonl`，按资讯 `id` 命中历史结果；重复回填同一窗口时基本不再调用 LLM。并发 8 需要账号有相应 RPM/TPM 配额，遇到 429 时把 `concurrency` 降到 4。
 
 ### 4. 查询数据
 ```bash
@@ -442,7 +444,7 @@ total_received
 |---|---|
 | `candidates` | 传入 `analyze_items()` 的候选数 |
 | `skipped_importance` | 低于 `llm.min_importance`，未送 LLM |
-| `cache_hits` | 内容 hash 命中内存缓存 |
+| `cache_hits` | 历史结果按 id 命中，或内容 hash 命中内存缓存 |
 | `eligible` | 过滤/缓存后、截断前的可分析数 |
 | `sent` | 实际组成 batch 发送的条数 |
 | `matched` | LLM 返回中能按 id 匹配上的条数 |
