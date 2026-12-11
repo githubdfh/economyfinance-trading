@@ -93,6 +93,30 @@ class ExcelExportTest(unittest.TestCase):
         self.assertEqual(stats["removed_finance"], 0)
         self.assertEqual(stats["removed_large_cap"], 0)
 
+    def test_llm_style_matches_incomplete(self):
+        items = [
+            NewsItem(
+                id="1", source="x", source_name="x", title="测试",
+                publish_time=datetime.now().timestamp(), importance=5,
+                related_stocks=["600000"],
+                benefit_stocks=[{"code": "600000", "name": "浦发银行", "reason": "测试", "score": 5}],
+            ),
+        ]
+        out = Path(tempfile.mkdtemp())
+        export_to_excel(
+            items, output_path=str(out / "processed"), filename="p.xlsx",
+            raw_filename="r.xlsx", raw_output_path=str(out / "raw"),
+            filter_cfg={"exclude_finance": False, "large_cap_threshold": 0,
+                        "log_filtered_companies": False},
+        )
+        for path in (out / "raw" / "r.xlsx", out / "processed" / "p.xlsx"):
+            wb = load_workbook(path, read_only=False)
+            ws = wb.active
+            self.assertEqual(ws.cell(1, 1).fill.start_color.rgb, "004472C4")
+            self.assertEqual(ws.cell(1, 1).font.name, "微软雅黑")
+            self.assertEqual(ws.cell(2, 5).fill.start_color.rgb, "00FFC7CE")
+            wb.close()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

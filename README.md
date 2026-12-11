@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.9.5**（2026-12-11）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.9.6**（2026-12-12）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -154,6 +154,14 @@ output/complete/raw/news_20261207_raw.xlsx              # LLM 原始分析结果
 ```text
 发布时间 | 来源 | 标题 | 内容 | 重要性 | 利好 | URL
 ```
+
+样式也与 incomplete 报表一致：
+
+- 表头：`4472C4` 蓝底、白色粗体、微软雅黑、居中；
+- 全表细边框、自动换行；
+- 重要性单元格使用 `utils.importance.color` 分级底色；
+- URL 保持超链接样式；
+- 不再整行黄底，只填充重要性单元格。
 
 ### Qwen4-35B-A3B + 财经分析 prompt
 
