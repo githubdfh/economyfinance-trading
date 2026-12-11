@@ -6,6 +6,8 @@ Excel 报表导出器 - 将财经资讯导出为 Excel 表格
 """
 import os
 import re
+import time
+import uuid
 from collections import Counter
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -21,6 +23,28 @@ from data.stock_names import is_large_cap, STOCK_INFO
 
 
 CST = timezone(timedelta(hours=8))
+
+
+def _safe_save_workbook(wb, filepath) -> str:
+    """原子保存；目标被 Excel 占用时自动改存 *_locked_HHMMSS.xlsx。"""
+    path = Path(filepath)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
+    wb.save(tmp)
+    for attempt in range(6):
+        try:
+            os.replace(tmp, path)
+            return str(path)
+        except PermissionError:
+            if attempt == 5:
+                alt = path.with_name(
+                    f"{path.stem}_locked_{datetime.now().strftime('%H%M%S')}.xlsx"
+                )
+                os.replace(tmp, alt)
+                logger.warning(f"[Excel导出] 目标文件被占用，已改存: {alt}")
+                return str(alt)
+            time.sleep(0.3 * (attempt + 1))
+    return str(path)
 
 
 def _get_desktop_path() -> Path:
@@ -164,7 +188,7 @@ def _format_benefit(benefit_stocks: List[dict]) -> str:
     return "\n".join(parts)
 
 
-def _write_raw_excel(items: List[NewsItem], filepath: Path) -> None:
+def _write_raw_excel(items: List[NewsItem], filepath: Path) -> str:
     """写未处理报表：所有 LLM 分析结果原样输出，不做板块/市值/星级过滤。"""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -226,7 +250,9 @@ def _write_raw_excel(items: List[NewsItem], filepath: Path) -> None:
 
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = f"A1:G{len(rows) + 1}"
-    wb.save(filepath)
+    saved = _safe_save_workbook(wb, filepath)
+    wb.close()
+    return saved
 
 
 def export_to_excel(
@@ -275,8 +301,8 @@ def export_to_excel(
             Path(output_path) if output_path else _get_desktop_path()
         )
         raw_path = raw_dir / raw_filename
-        _write_raw_excel(items, raw_path)
-        logger.info(f"[Excel导出] 未处理报表已保存: {raw_path}")
+        saved_raw = _write_raw_excel(items, raw_path)
+        logger.info(f"[Excel导出] 未处理报表已保存: {saved_raw}")
 
     # 第一层过滤：股票板块过滤（全是港股/创业板/科创板/北交所的排除）
     filtered_items = []
@@ -627,11 +653,12 @@ def export_to_excel(
     # 自动筛选
     ws.auto_filter.ref = ws.dimensions
 
-    # 保存
-    wb.save(str(filepath))
+    # 保存（目标被 Excel 占用时自动改存）
+    saved_path = _safe_save_workbook(wb, filepath)
+    wb.close()
     stats["final"] = len(sorted_items)
-    stats["output"] = str(filepath)
-    logger.info(f"[Excel导出] 报表已生成: {filepath}")
+    stats["output"] = saved_path
+    logger.info(f"[Excel导出] 报表已生成: {saved_path}")
     logger.info(f"[Excel导出] 共 {len(sorted_items)} 条资讯")
     logger.info(
         f"[漏斗][Excel] 输入 {stats.get('input', 0)} → "
@@ -646,4 +673,4 @@ def export_to_excel(
         f"输出 {len(sorted_items)}"
     )
 
-    return str(filepath)
+    return saved_path

@@ -1,4 +1,5 @@
 """Excel 导出测试：未处理与处理后双输出。"""
+import os
 import tempfile
 import unittest
 from datetime import datetime
@@ -8,7 +9,7 @@ import json
 from openpyxl import load_workbook
 
 from models import NewsItem
-from utils.excel_exporter import _filter_benefit_stocks, export_to_excel
+from utils.excel_exporter import _filter_benefit_stocks, _safe_save_workbook, export_to_excel
 from utils.jsonl_to_excel import convert_jsonl_files
 
 
@@ -116,6 +117,26 @@ class ExcelExportTest(unittest.TestCase):
             self.assertEqual(ws.cell(1, 1).font.name, "微软雅黑")
             self.assertEqual(ws.cell(2, 5).fill.start_color.rgb, "00FFC7CE")
             wb.close()
+
+    def test_locked_report_falls_back_to_locked_name(self):
+        from openpyxl import Workbook
+        from unittest.mock import patch
+
+        out = Path(tempfile.mkdtemp())
+        target = out / "news_test.xlsx"
+        wb = Workbook()
+        real_replace = os.replace
+        calls = {"n": 0}
+
+        def flaky_replace(src, dst):
+            calls["n"] += 1
+            if calls["n"] <= 6:
+                raise PermissionError("locked")
+            return real_replace(src, dst)
+
+        with patch("utils.excel_exporter.os.replace", side_effect=flaky_replace):
+            saved = _safe_save_workbook(wb, target)
+        self.assertIn("_locked_", saved)
 
 
 if __name__ == "__main__":
