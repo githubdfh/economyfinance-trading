@@ -97,6 +97,14 @@ class ImportanceRuleTest(unittest.TestCase):
         )
         self.assertNotEqual(result.level, 1)
 
+    def test_hk_us_stock_moves_are_also_pure_market(self):
+        hk = rubric_classify("港股开盘：恒生指数跌0.59%，恒生科技指数跌0.62%")
+        us = rubric_classify("美股三大指数均涨超1%")
+        apple = rubric_classify("苹果、谷歌股价均涨超2%")
+        self.assertEqual(hk.level, 1)
+        self.assertEqual(us.level, 1)
+        self.assertEqual(apple.level, 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
