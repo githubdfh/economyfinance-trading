@@ -89,6 +89,12 @@ PRICE_SEVERE_EVENT_WORDS = [
     "爆炸", "导弹", "袭击", "战争", "制裁",
 ]
 PRICE_YIDONG_ALLOW_WORDS = ["业绩", "指引", "营收", "每股收益", "EPS", "盈利"]
+SUMMARY_EVENT_WORDS = [
+    "业绩", "财报", "评级", "目标价", "收购", "并购", "合作", "订单",
+    "合同", "事故", "立案", "监管", "缺陷", "IPO", "上市", "回购",
+    "减持", "增持", "公告", "政策", "协议", "签署", "推出",
+    "季报", "年报", "中报",
+]
 INDUSTRY_IMPACT = ["全行业", "行业格局", "行业供需", "行业价格", "产能出清", "重塑", "全面影响"]
 MAJOR_FOREIGN = ["美国", "欧洲", "欧盟", "日本", "英国", "法国", "德国", "美联储", "欧洲央行", "日本央行"]
 CHINA_STRONG_ACTORS = [
@@ -178,6 +184,14 @@ def _is_broker(prefix: str | None) -> bool:
 
 def _foreign_decision(title: str, full: str, foreign: str) -> RubricResult:
     """外国消息：普通=1；重大央行/新战争=4；外国公司公告=3。"""
+    if _is_yidong_price_flash(full, title):
+        return RubricResult(1, "个股异动快讯", "异动快讯仅含业绩/指引", "high")
+    if PRICE_MOVE_RE.search(full) and _hit(full, PRICE_EVENT_WORDS):
+        return RubricResult(
+            2, "外国行情+事件",
+            f"{foreign} 行情同时含事件 {_hit(full, PRICE_EVENT_WORDS)}",
+            "medium",
+        )
     assumption = _hit(title, ASSUMPTION_WORDS)
     if assumption and not _hit(full, ["宣布", "决定", "发布", "决议"]):
         return RubricResult(1, "假设/预测", f"命中假设词 {assumption}", "high")
@@ -258,10 +272,11 @@ def classify(title: str, content: str = "") -> RubricResult:
     # 4. 汇总：含更高类型则升，否则 1
     summary = _is_summary(full)
     if summary:
-        if _hit(full, PRICE_SEVERE_EVENT_WORDS):
+        summary_event = _hit(full, SUMMARY_EVENT_WORDS)
+        if summary_event:
             return RubricResult(
                 2, "汇总含事件",
-                f"汇总词 {summary} + 严重事件 {_hit(full, PRICE_SEVERE_EVENT_WORDS)}",
+                f"汇总词 {summary} + 事件 {summary_event}",
                 "medium",
             )
         if _hit(full, ["首次", "印发", "出台", "发布"]) and (_hit(full, NATIONAL_ACTORS) or _hit(full, INDUSTRY_WORDS)):
