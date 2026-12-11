@@ -91,7 +91,35 @@ class BenefitAnalyzer:
         self.last_stats: Dict[str, int] = {}
         self._retry_count = 0
         self._cache: Dict[str, List[dict]] = {}  # hash -> benefit_stocks
+        self._id_cache: Dict[str, List[dict]] = {}  # id -> benefit_stocks
+        self._load_cached_results()
         self.system_prompt = self._load_system_prompt(config)
+
+    def _load_cached_results(self) -> None:
+        """加载历史 llm_results_*.jsonl，按 id 跳过已分析条目。"""
+        if not self.results_dir:
+            return
+        for path in sorted(Path(self.results_dir).glob("llm_results_*.jsonl")):
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    for line in f:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        try:
+                            rec = json.loads(line)
+                        except ValueError:
+                            continue
+                        rid = str(rec.get("id") or "")
+                        if not rid:
+                            continue
+                        self._id_cache[rid] = self._normalize_benefits(
+                            rec.get("benefit_companies")
+                        )
+            except OSError as e:
+                logger.warning(f"[利好分析] 读取历史结果失败 {path}: {e}")
+        if self._id_cache:
+            logger.info(f"[利好分析] 已加载历史结果 {len(self._id_cache)} 条")
 
     @staticmethod
     def _load_system_prompt(config: dict) -> str:
@@ -194,6 +222,11 @@ class BenefitAnalyzer:
             # 重要性过滤
             if item.importance < self.min_importance:
                 skipped_by_importance += 1
+                continue
+            # 历史结果按 id 命中，跨运行不重复调用 LLM
+            if item.id and str(item.id) in self._id_cache:
+                item.benefit_stocks = self._id_cache[str(item.id)]
+                cache_hits += 1
                 continue
             # 缓存命中
             h = self._content_hash(item)

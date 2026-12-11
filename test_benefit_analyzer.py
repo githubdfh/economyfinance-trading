@@ -98,6 +98,24 @@ class BenefitAnalyzerTest(unittest.TestCase):
         parsed = LLMClient._extract_json(text)
         self.assertEqual([x["id"] for x in parsed], ["1", "2"])
 
+    def test_loads_id_cache_to_skip_llm(self):
+        out = tempfile.mkdtemp()
+        Path(out, "llm_results_20261209.jsonl").write_text(
+            '{"id": "1", "benefit_companies": [{"code": "600000", "name": "浦发银行", "reason": "测试", "score": 4}]}\n',
+            encoding="utf-8",
+        )
+
+        class FailLLM:
+            def chat_json(self, *args, **kwargs):
+                raise AssertionError("cache hit should not call LLM")
+
+        analyzer = BenefitAnalyzer(FailLLM(), {
+            "max_analyze": 0, "min_importance": 1, "results_dir": out,
+        })
+        items = [NewsItem(id="1", source="x", source_name="x", title="a", content="a")]
+        self.assertEqual(asyncio.run(analyzer.analyze_items(items)), 0)
+        self.assertEqual(len(items[0].benefit_stocks), 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
