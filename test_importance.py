@@ -118,6 +118,28 @@ class ImportanceRuleTest(unittest.TestCase):
         )
         self.assertGreaterEqual(result.level, 2)
 
+    def test_yidong_earnings_guidance_is_pure_market(self):
+        result = rubric_classify(
+            "美股异动｜Navan盘前大涨13% 上调全年业绩指引"
+        )
+        self.assertEqual(result.level, 1)
+
+    def test_yidong_with_defect_or_target_price_is_not_pure(self):
+        defect = rubric_classify(
+            "美股异动丨英伟达盘前跌4%，内控现重大缺陷推迟提交10-Q季报"
+        )
+        target = rubric_classify(
+            "美股异动丨英伟达盘前涨2.5%，遭花旗下调目标价"
+        )
+        self.assertGreaterEqual(defect.level, 2)
+        self.assertGreaterEqual(target.level, 2)
+
+    def test_yidong_with_rating_is_not_pure(self):
+        result = rubric_classify(
+            "A股异动丨英维克收跌3.25% 遭小摩下调盈测并予\"减持\"评级"
+        )
+        self.assertGreaterEqual(result.level, 2)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

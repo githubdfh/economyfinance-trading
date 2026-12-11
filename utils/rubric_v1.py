@@ -83,6 +83,12 @@ PRICE_NON_EVENT_WORDS = [
     "透露", "要求", "暂停", "报道", "知情人士", "消息人士", "记者", "采访",
     "调研", "榜单", "牛股", "涨幅榜", "复盘",
 ]
+PRICE_SEVERE_EVENT_WORDS = [
+    "事故", "立案", "监管", "缺陷", "目标价", "评级", "调查", "处罚",
+    "违法", "退市", "ST", "问询", "诉讼", "起诉", "停产", "召回",
+    "爆炸", "导弹", "袭击", "战争", "制裁",
+]
+PRICE_YIDONG_ALLOW_WORDS = ["业绩", "指引", "营收", "每股收益", "EPS", "盈利"]
 INDUSTRY_IMPACT = ["全行业", "行业格局", "行业供需", "行业价格", "产能出清", "重塑", "全面影响"]
 MAJOR_FOREIGN = ["美国", "欧洲", "欧盟", "日本", "英国", "法国", "德国", "美联储", "欧洲央行", "日本央行"]
 CHINA_STRONG_ACTORS = [
@@ -121,11 +127,15 @@ def _is_industry(text: str) -> str | None:
     return _hit(text, INDUSTRY_WORDS)
 
 
-def _is_intraday_price_move(text: str) -> bool:
+def _is_intraday_price_move(text: str, title: str = "") -> bool:
     """判断是否只是交易时段的个股/板块涨跌幅快讯。"""
     if not PRICE_MOVE_RE.search(text or ""):
         return False
-    # 必须是 A 股个股/板块语境，避免把“英伟达涨28%”等产业价格误判
+    # 方案 C：标题明确是“异动”快讯时，业绩/指引/回购等非监管事件仍按纯行情；
+    # 但事故/立案/监管/缺陷/目标价/评级等实质事件不放过。
+    if _is_yidong_price_flash(text, title):
+        return True
+    # 必须有股票/股价等市场语境，避免把“英伟达涨28%”等产业价格误判
     if not _hit(text, PRICE_MARKET_CONTEXT):
         return False
     # 有真实公司事件/政策时，不能按纯行情降级
@@ -135,6 +145,17 @@ def _is_intraday_price_move(text: str) -> bool:
     if _hit(text, PRICE_NON_EVENT_WORDS):
         return False
     return True
+
+
+def _is_yidong_price_flash(text: str, title: str) -> bool:
+    """方案 C：异动快讯 + 业绩/指引，且无监管/事故类严重事件。"""
+    return bool(
+        "异动" in (title or "")
+        and PRICE_MOVE_RE.search(title or "")
+        and _hit(text, PRICE_MARKET_CONTEXT)
+        and _hit(title or "", PRICE_YIDONG_ALLOW_WORDS)
+        and not _hit(text, PRICE_SEVERE_EVENT_WORDS)
+    )
 
 
 def _company_prefix(title: str) -> str | None:
@@ -221,6 +242,14 @@ def classify(title: str, content: str = "") -> RubricResult:
             return RubricResult(4, "地方行业政策", f"地方主体+{_hit(full, INDUSTRY_WORDS)}，按行业相关", "medium")
         return RubricResult(5, "国家政策", f"命中国家级主体 {actor} + 政策词 {policy}", "high")
 
+    # 方案 C：异动 + 业绩/指引，优先于汇总/公司规则
+    if _is_yidong_price_flash(full, t):
+        return RubricResult(
+            1, "个股异动快讯",
+            "异动快讯仅含业绩/指引，无监管/事故类事件",
+            "high",
+        )
+
     # 3. 假设/预测
     assumption = _hit(t, ASSUMPTION_WORDS)
     if assumption and not (prefix and not _is_broker(prefix)):
@@ -229,6 +258,12 @@ def classify(title: str, content: str = "") -> RubricResult:
     # 4. 汇总：含更高类型则升，否则 1
     summary = _is_summary(full)
     if summary:
+        if _hit(full, PRICE_SEVERE_EVENT_WORDS):
+            return RubricResult(
+                2, "汇总含事件",
+                f"汇总词 {summary} + 严重事件 {_hit(full, PRICE_SEVERE_EVENT_WORDS)}",
+                "medium",
+            )
         if _hit(full, ["首次", "印发", "出台", "发布"]) and (_hit(full, NATIONAL_ACTORS) or _hit(full, INDUSTRY_WORDS)):
             return RubricResult(5 if _hit(full, NATIONAL_ACTORS) else 4,
                                 "汇总含政策", f"汇总命中 {summary}，但含首次政策披露", "low")
@@ -237,7 +272,7 @@ def classify(title: str, content: str = "") -> RubricResult:
         return RubricResult(1, "汇总/回顾", f"命中汇总词 {summary}，无新增事实", "high")
 
     # 4.5 纯交易时段涨跌幅：只报价格变化，没有公司事件/政策
-    if _is_intraday_price_move(full):
+    if _is_intraday_price_move(full, t):
         return RubricResult(
             1, "个股涨跌幅快讯",
             "仅报交易期间个股/板块涨跌幅，无新增公告或政策",
