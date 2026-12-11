@@ -85,6 +85,18 @@ class ImportanceRuleTest(unittest.TestCase):
         )
         self.assertGreaterEqual(result.level, 3)
 
+    def test_foreign_product_price_is_not_intraday_stock_move(self):
+        result = rubric_classify(
+            "11月英伟达B200现货报价涨28%，行业价格出现变化"
+        )
+        self.assertNotEqual(result.level, 1)
+
+    def test_industry_price_index_is_not_intraday_stock_move(self):
+        result = rubric_classify(
+            "11月中国工业品价格指数同比上涨15.5%"
+        )
+        self.assertNotEqual(result.level, 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

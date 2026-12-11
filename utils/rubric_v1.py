@@ -66,6 +66,8 @@ PRICE_EVENT_WORDS = [
     "派息", "股权", "增资", "新设", "设立", "合作", "获批", "发布", "政策",
     "印发", "出台",
 ]
+PRICE_MARKET_CONTEXT = ["A股", "个股", "沪深", "创业板", "科创板"]
+PRICE_NON_EVENT_WORDS = ["专访", "对话", "表示", "称", "认为", "观点", "解读", "展望", "预计"]
 INDUSTRY_IMPACT = ["全行业", "行业格局", "行业供需", "行业价格", "产能出清", "重塑", "全面影响"]
 MAJOR_FOREIGN = ["美国", "欧洲", "欧盟", "日本", "英国", "法国", "德国", "美联储", "欧洲央行", "日本央行"]
 CHINA_STRONG_ACTORS = [
@@ -108,8 +110,14 @@ def _is_intraday_price_move(text: str) -> bool:
     """判断是否只是交易时段的个股/板块涨跌幅快讯。"""
     if not PRICE_MOVE_RE.search(text or ""):
         return False
+    # 必须是 A 股个股/板块语境，避免把“英伟达涨28%”等产业价格误判
+    if not _hit(text, PRICE_MARKET_CONTEXT):
+        return False
     # 有真实公司事件/政策时，不能按纯行情降级
     if _hit(text, PRICE_EVENT_WORDS):
+        return False
+    # 访谈/观点/解读不是行情快讯
+    if _hit(text, PRICE_NON_EVENT_WORDS):
         return False
     return True
 
