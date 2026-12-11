@@ -764,6 +764,7 @@ class SignalCollector:
             raw_filename=raw_filename,
             raw_output_path=str(raw_dir),
             stats_out=export_stats,
+            filter_cfg=self.config.get("filter", {}),
         )
         self.last_export_stats = export_stats
 

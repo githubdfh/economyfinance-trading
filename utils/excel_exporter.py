@@ -6,6 +6,7 @@ Excel 报表导出器 - 将财经资讯导出为 Excel 表格
 """
 import os
 import re
+from collections import Counter
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -216,6 +217,7 @@ def export_to_excel(
     raw_filename: str = "",
     raw_output_path: str = "",
     stats_out: Optional[Dict] = None,
+    filter_cfg: Optional[Dict] = None,
 ) -> str:
     """
     导出资讯列表为 Excel 文件。
@@ -242,6 +244,10 @@ def export_to_excel(
         return ""
     stats = stats_out if stats_out is not None else {}
     stats.update({"input": len(items), "raw": len(items)})
+    filter_cfg = filter_cfg or {}
+    exclude_finance = bool(filter_cfg.get("exclude_finance", True))
+    large_cap_threshold = float(filter_cfg.get("large_cap_threshold", 1000) or 0)
+    log_filtered_companies = bool(filter_cfg.get("log_filtered_companies", True))
 
     # 先输出未处理版本（保留 LLM 原始结果，不做任何过滤/清洗）
     if raw_filename:
@@ -314,44 +320,109 @@ def export_to_excel(
 
     # ---- 下一轮：原第3层 "全金融类" 改为在此之上继续 ----
 
-    # 第三层过滤：利好公司全是金融类（银行/保险/券商）的排除
-    # 同时：将每条的利好公司只保留非金融类的（全金融的整条去掉，部分金融的去掉金融的只保留实体行业）
-    after_finance_filter = []
+    # 第三层过滤：金融类（可开关）
+    finance_counts = Counter()
+    finance_titles = []
     removed_all_finance = 0
-    for item in after_no_benefit:
-        non_finance = [
-            b for b in item.benefit_stocks
-            if not _is_finance_stock(b.get("name", ""), b.get("code", ""))
-        ]
-        if not non_finance:
-            removed_all_finance += 1
-            continue
-        item.benefit_stocks = non_finance
-        after_finance_filter.append(item)
+    if exclude_finance:
+        after_finance_filter = []
+        for item in after_stock_type_filter:
+            finance = [
+                b for b in item.benefit_stocks
+                if _is_finance_stock(b.get("name", ""), b.get("code", ""))
+            ]
+            for b in finance:
+                finance_counts[(b.get("code", ""), b.get("name", ""))] += 1
+            non_finance = [
+                b for b in item.benefit_stocks
+                if not _is_finance_stock(b.get("name", ""), b.get("code", ""))
+            ]
+            if not non_finance:
+                removed_all_finance += 1
+                finance_titles.append(item.title or "")
+                continue
+            item.benefit_stocks = non_finance
+            after_finance_filter.append(item)
+        if removed_all_finance > 0:
+            logger.info(f"[Excel导出] 全金融类利好过滤掉 {removed_all_finance} 条")
+    else:
+        after_finance_filter = list(after_stock_type_filter)
 
-    if removed_all_finance > 0:
-        logger.info(f"[Excel导出] 全金融类利好过滤掉 {removed_all_finance} 条")
     stats["removed_finance"] = removed_all_finance
+    stats["finance_removed_companies"] = [
+        {"code": code, "name": name, "count": count}
+        for (code, name), count in finance_counts.most_common()
+    ]
+    stats["finance_removed_titles"] = finance_titles
 
-    # 第四层过滤：利好公司中剔掉大市值（>1000亿）的公司
+    # 第四层过滤：大市值（可开关 / 阈值可调）
     after_large_cap_filter = []
     removed_large_cap_only = 0
-    large_cap_threshold = 1000  # 亿元
-    for item in after_finance_filter:
-        # 剔掉大市值公司
-        small_mid_cap = [
-            b for b in item.benefit_stocks
-            if not is_large_cap(b.get("code", ""), large_cap_threshold)
-        ]
-        if not small_mid_cap:
-            removed_large_cap_only += 1
-            continue
-        item.benefit_stocks = small_mid_cap
-        after_large_cap_filter.append(item)
+    large_cap_counts = Counter()
+    large_cap_titles = []
+    if large_cap_threshold > 0:
+        for item in after_finance_filter:
+            large = [
+                b for b in item.benefit_stocks
+                if is_large_cap(b.get("code", ""), large_cap_threshold)
+            ]
+            for b in large:
+                large_cap_counts[(b.get("code", ""), b.get("name", ""))] += 1
+            small_mid_cap = [
+                b for b in item.benefit_stocks
+                if not is_large_cap(b.get("code", ""), large_cap_threshold)
+            ]
+            if not small_mid_cap:
+                removed_large_cap_only += 1
+                large_cap_titles.append(item.title or "")
+                continue
+            item.benefit_stocks = small_mid_cap
+            after_large_cap_filter.append(item)
+        if removed_large_cap_only > 0:
+            logger.info(
+                f"[Excel导出] 全大市值利好过滤掉 {removed_large_cap_only} 条"
+                f"（>{large_cap_threshold:g}亿）"
+            )
+    else:
+        after_large_cap_filter = list(after_finance_filter)
 
-    if removed_large_cap_only > 0:
-        logger.info(f"[Excel导出] 全大市值利好过滤掉 {removed_large_cap_only} 条（>{large_cap_threshold}亿）")
     stats["removed_large_cap"] = removed_large_cap_only
+    stats["large_cap_threshold"] = large_cap_threshold
+    stats["large_removed_companies"] = [
+        {"code": code, "name": name, "count": count}
+        for (code, name), count in large_cap_counts.most_common()
+    ]
+    stats["large_removed_titles"] = large_cap_titles
+
+    def _company_brief(counter, limit=12):
+        parts = [
+            f"{name}({code})×{count}"
+            for (code, name), count in counter.most_common(limit)
+        ]
+        if len(counter) > limit:
+            parts.append(f"等{len(counter)}家")
+        return "、".join(parts)
+
+    if log_filtered_companies and finance_counts:
+        logger.info(
+            f"[过滤明细] 金融剔除 {len(finance_counts)} 家: "
+            f"{_company_brief(finance_counts)}"
+        )
+        if finance_titles:
+            logger.info(
+                f"[过滤明细] 全金融整条删除 {len(finance_titles)} 条，例如: "
+                f"{' / '.join(t[:40] for t in finance_titles[:3])}"
+            )
+    if log_filtered_companies and large_cap_counts:
+        logger.info(
+            f"[过滤明细] 大市值剔除 {len(large_cap_counts)} 家"
+            f"(>{large_cap_threshold:g}亿): {_company_brief(large_cap_counts)}"
+        )
+        if large_cap_titles:
+            logger.info(
+                f"[过滤明细] 全大市值整条删除 {len(large_cap_titles)} 条，例如: "
+                f"{' / '.join(t[:40] for t in large_cap_titles[:3])}"
+            )
 
     # 第五层过滤：只保留达到最低星级的利好公司的资讯
     final_items = []

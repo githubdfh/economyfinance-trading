@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.9.3**（2026-12-09）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.9.4**（2026-12-11）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -326,6 +326,30 @@ python -m utils.exchange_calendar --no-cache
   - `news_YYYYMMDD_significant.xlsx`
 - **同一天多次运行**：同一分类文件名固定，后一次运行覆盖前一次，所以当天只保留最新快照；JSONL/数据库仍是累计追加，12 点的文件会包含 9 点已抓到的内容（同一窗口的超集），不会因为覆盖 Excel 而丢掉 9 点的数据。
 - **窗口内历史日**：周五、周六各保留一套带后缀的文件，不会因为"当天只留最新"而把历史日一起截掉。
+
+### 导出过滤开关
+
+金融/大市值过滤可通过 `filter` 配置切换：
+
+```yaml
+filter:
+  exclude_finance: false      # false=保留金融类；true=剔除
+  large_cap_threshold: 3000   # 亿元；0=关闭大市值过滤
+  log_filtered_companies: true
+```
+
+- 当前默认值仍是：`exclude_finance: true`、`large_cap_threshold: 1000`；上面的示例是建议的宽松配置；
+- `exclude_finance: false`：银行、券商、保险不再被剔除；
+- `large_cap_threshold: 0`：完全关闭大市值过滤；
+- `large_cap_threshold: 3000`：只剔除 3000 亿以上超大盘；
+- `log_filtered_companies: true`：日志打印被剔除的公司及次数：
+  ```text
+  [过滤明细] 金融剔除 10 家: 中信证券(600030)×15、兴业银行(601166)×11...
+  [过滤明细] 大市值剔除 25 家(>3000亿): 比亚迪(002594)×8...
+  ```
+
+`removed_finance` / `removed_large_cap` 只统计“整条被删”的资讯；  
+`finance_removed_companies` / `large_removed_companies` 记录从混合列表中被剔除的公司。
 
 ### 运行漏斗日志
 
