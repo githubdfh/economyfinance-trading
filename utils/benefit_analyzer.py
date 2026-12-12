@@ -87,6 +87,14 @@ class BenefitAnalyzer:
         self.content_normal = int(content_chars.get("normal", 400))
         self.content_low = int(content_chars.get("low", 200))
         self.results_dir = config.get("results_dir", "")
+        dedup_cfg = config.get("benefit_dedup", {}) or {}
+        self.dedup_enabled = bool(dedup_cfg.get("enabled", False))
+        self.dedup_dry_run = bool(dedup_cfg.get("dry_run", False))
+        self.dedup_min_repeat = max(2, int(dedup_cfg.get("min_repeat", 2) or 2))
+        self.dedup_max_keep = max(1, int(dedup_cfg.get("max_keep", 1) or 1))
+        self.dedup_single = bool(dedup_cfg.get("dedup_single", False))
+        self.dedup_protect_importance = int(dedup_cfg.get("protect_importance", 5) or 5)
+        self.dedup_removed = 0
         self._write_lock = threading.Lock()
         self.last_stats: Dict[str, int] = {}
         self._retry_count = 0
@@ -213,6 +221,7 @@ class BenefitAnalyzer:
         if not items:
             return 0
         self._retry_count = 0
+        self.dedup_removed = 0
 
         # 筛选需要分析的资讯
         to_analyze = []
@@ -271,9 +280,13 @@ class BenefitAnalyzer:
                 for r in results
                 if isinstance(r, dict) and r.get("id")
             }
+            candidates = [
+                (item, h, result_map.get(str(item.id), []))
+                for item, h in batch
+            ]
+            candidates = self._dedup_batch(candidates)
             matched = 0
-            for item, h in batch:
-                normalized = result_map.get(str(item.id), [])
+            for item, h, normalized in candidates:
                 item.benefit_stocks = normalized
                 self._cache[h] = normalized
                 if str(item.id) in result_map:
@@ -336,6 +349,7 @@ class BenefitAnalyzer:
             "with_benefit": with_benefit,
             "empty_benefit": total_analyzed - with_benefit,
             "retries": self._retry_count,
+            "dedup_removed": self.dedup_removed,
         }
         logger.info(
             f"[漏斗][LLM] 候选 {len(items)} → 重要性过滤 -{skipped_by_importance} "
@@ -414,6 +428,64 @@ class BenefitAnalyzer:
         cleaned = [r for r in result if isinstance(r, dict) and r.get("id")]
         self._persist_results(cleaned)
         return cleaned
+
+    def _dedup_batch(self, candidates):
+        """同一批内，相同代码集合只保留优先级最高的一条。
+
+        candidates: [(NewsItem, hash, normalized_benefits), ...]
+        """
+        if not self.dedup_enabled or len(candidates) < 2:
+            return candidates
+
+        groups = {}
+        for item, h, benefits in candidates:
+            codes = tuple(sorted({
+                str(b.get("code")) for b in benefits
+                if isinstance(b, dict) and b.get("code")
+            }))
+            if not codes:
+                continue
+            if len(codes) == 1 and not self.dedup_single:
+                continue
+            groups.setdefault(codes, []).append((item, h, benefits))
+
+        for codes, group in groups.items():
+            if len(group) < self.dedup_min_repeat:
+                continue
+
+            def rank(row):
+                item, _, benefits = row
+                max_score = max(
+                    (int(b.get("score", 1)) for b in benefits), default=0
+                )
+                # 高重要性优先，其次高评分，再次早发布
+                return (
+                    -int(getattr(item, "importance", 0) or 0),
+                    -max_score,
+                    float(getattr(item, "publish_time", 0) or 0),
+                    str(getattr(item, "id", "")),
+                )
+
+            group.sort(key=rank)
+            keep = group[: self.dedup_max_keep]
+            remove = group[self.dedup_max_keep :]
+            if not remove:
+                continue
+            self.dedup_removed += len(remove)
+            logger.warning(
+                f"[利好去重] 批次内 {codes} 重复 {len(group)} 条，"
+                f"保留 {[str(x[0].id) for x in keep]}，"
+                f"{'预演清空' if self.dedup_dry_run else '清空'} "
+                f"{[str(x[0].id) for x in remove]}"
+            )
+            if not self.dedup_dry_run:
+                for _, h, _ in remove:
+                    self._cache[h] = []
+                # 用新列表替换，避免修改 result_map 的引用
+                for idx, row in enumerate(candidates):
+                    if any(row[0] is x[0] for x in remove):
+                        candidates[idx] = (row[0], row[1], [])
+        return candidates
 
     @staticmethod
     def _normalize_benefits(raw) -> List[dict]:
