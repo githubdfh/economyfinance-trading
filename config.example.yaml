@@ -111,6 +111,10 @@ llm:
   model: "qwen4-35b-a3b"
   # 单次请求最大输出 token
   max_tokens: 16000
+  # 成本估算单价（每百万 token，按服务商账单填写）
+  pricing:
+    input_price_per_m: 0
+    output_price_per_m: 0
   # 每批分析的资讯条数
   batch_size: 30
   # 并行请求数（受 Qwen RPM/TPM 限制，建议 4-8）
@@ -213,6 +217,12 @@ output:
   # 是否写入JSON文件（按天归档）
   json_file: true
   json_dir: ./output/news
+  # 每次运行结束后清理旧的降级/临时文件
+  cleanup:
+    enabled: true
+    dir: ./output
+    days: 7
+    apply: true
   # Excel 报表（批量模式下生成）
   excel:
     enabled: true

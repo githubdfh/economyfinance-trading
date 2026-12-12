@@ -147,6 +147,7 @@ async def _reanalyze(collector: SignalCollector, hours: float, limit: int):
     excel_cfg = dict(collector.config.get("output", {}).get("excel", {}) or {})
     if excel_cfg.get("enabled", True):
         collector._export_excel(excel_cfg)
+    collector._cleanup_artifacts()
 
 
 if __name__ == "__main__":

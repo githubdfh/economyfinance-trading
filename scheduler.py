@@ -627,6 +627,8 @@ class SignalCollector:
             except Exception as e:
                 logger.error(f"[JSONL转换] 转换失败: {e}")
 
+        self._cleanup_artifacts()
+
         # 输出汇总
         elapsed = time.time() - self.stats["start_time"]
         logger.info("=" * 60)
@@ -775,6 +777,7 @@ class SignalCollector:
             provider=provider,
             max_tokens=int(llm_cfg.get("max_tokens", 8000)),
             extra_body=llm_cfg.get("extra_body") or None,
+            pricing=llm_cfg.get("pricing") or None,
         )
 
         analyzer = BenefitAnalyzer(llm, config=llm_cfg)
@@ -787,6 +790,13 @@ class SignalCollector:
 
         logger.info(f"[利好分析] 完成，共分析 {analyzed} 条资讯")
         stats = self.last_analysis_stats or {}
+        if stats.get("llm_calls"):
+            logger.info(
+                f"[利好分析] LLM 用量：调用 {stats.get('llm_calls')} 次，"
+                f"输入 {stats.get('prompt_tokens', 0)} tokens，"
+                f"输出 {stats.get('completion_tokens', 0)} tokens，"
+                f"估算成本 {stats.get('estimated_cost', 0)}"
+            )
         if analyzed == 0 and stats.get("cache_hits", 0) == 0 and stats.get("sent", 0) > 0:
             logger.warning("[利好分析] LLM 未返回任何结果")
             return False
@@ -888,6 +898,22 @@ class SignalCollector:
                 logger.info(f"[JSONL转换] 输出目录: {output_dir}")
             else:
                 logger.warning(f"[JSONL转换] 分类={name} 窗口内未找到任何 JSONL 文件")
+
+    def _cleanup_artifacts(self):
+        """按配置清理 _locked/_partial/.stale/.tmp 等运行产物。"""
+        cfg = self.config.get("output", {}).get("cleanup", {}) or {}
+        if not cfg.get("enabled", False):
+            return
+        from utils.cleanup_artifacts import cleanup
+
+        result = cleanup(
+            Path(resolve_path(cfg.get("dir", "./output"))),
+            days=float(cfg.get("days", 7) or 7),
+            apply=bool(cfg.get("apply", True)),
+        )
+        logger.info(
+            f"[清理] 找到 {result['found']} 个，删除 {result['removed']} 个"
+        )
 
     async def stop(self):
         """停止所有爬虫"""

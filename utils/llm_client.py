@@ -53,6 +53,7 @@ class LLMClient:
         max_tokens: int = 4000,
         temperature: float = 0.3,
         extra_body: Optional[dict] = None,
+        pricing: Optional[dict] = None,
     ):
         self.provider = provider.lower()
         self.api_key = api_key or resolve_api_key({
@@ -68,7 +69,33 @@ class LLMClient:
         self.max_tokens = max_tokens
         self.temperature = temperature
         self.extra_body = extra_body or {}
+        self.pricing = pricing or {}
+        self.usage = {
+            "calls": 0,
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+        }
         self._client = None
+
+    def _record_usage(self, prompt_tokens: int = 0, completion_tokens: int = 0) -> None:
+        prompt_tokens = int(prompt_tokens or 0)
+        completion_tokens = int(completion_tokens or 0)
+        self.usage["calls"] += 1
+        self.usage["prompt_tokens"] += prompt_tokens
+        self.usage["completion_tokens"] += completion_tokens
+        self.usage["total_tokens"] += prompt_tokens + completion_tokens
+
+    def usage_summary(self) -> dict:
+        data = dict(self.usage)
+        input_price = float(self.pricing.get("input_price_per_m", 0) or 0)
+        output_price = float(self.pricing.get("output_price_per_m", 0) or 0)
+        data["estimated_cost"] = round(
+            data["prompt_tokens"] / 1_000_000 * input_price
+            + data["completion_tokens"] / 1_000_000 * output_price,
+            6,
+        )
+        return data
 
     def _get_client(self):
         """获取底层 SDK 客户端（懒加载）"""
@@ -145,6 +172,12 @@ class LLMClient:
             if self._create_supports_param(client, "temperature"):
                 kwargs["temperature"] = self.temperature
             resp = client.messages.create(**kwargs)
+            usage = getattr(resp, "usage", None)
+            if usage is not None:
+                self._record_usage(
+                    getattr(usage, "input_tokens", 0),
+                    getattr(usage, "output_tokens", 0),
+                )
             # 合并所有 text block
             text_parts = []
             for block in resp.content:
@@ -164,6 +197,12 @@ class LLMClient:
                 messages=messages,
                 **({"extra_body": self.extra_body} if self.extra_body else {}),
             )
+            usage = getattr(resp, "usage", None)
+            if usage is not None:
+                self._record_usage(
+                    getattr(usage, "prompt_tokens", 0),
+                    getattr(usage, "completion_tokens", 0),
+                )
             return resp.choices[0].message.content or ""
 
         return ""

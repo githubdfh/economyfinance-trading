@@ -392,6 +392,15 @@ class BenefitAnalyzer:
             "retries": self._retry_count,
             "dedup_removed": self.dedup_removed,
         }
+        if hasattr(self.llm, "usage_summary"):
+            usage = self.llm.usage_summary()
+            self.last_stats.update({
+                "llm_calls": usage.get("calls", 0),
+                "prompt_tokens": usage.get("prompt_tokens", 0),
+                "completion_tokens": usage.get("completion_tokens", 0),
+                "total_tokens": usage.get("total_tokens", 0),
+                "estimated_cost": usage.get("estimated_cost", 0),
+            })
         logger.info(
             f"[漏斗][LLM] 候选 {len(items)} → 重要性过滤 -{skipped_by_importance} "
             f"→ 缓存命中 {cache_hits} → 发送 {sent_count} "

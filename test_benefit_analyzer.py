@@ -45,6 +45,16 @@ class BenefitAnalyzerTest(unittest.TestCase):
         )
         self.assertFalse(client.extra_body["enable_thinking"])
 
+    def test_llm_usage_and_cost(self):
+        client = LLMClient(
+            api_key="x", provider="openai", model="m",
+            pricing={"input_price_per_m": 2, "output_price_per_m": 4},
+        )
+        client._record_usage(1_000_000, 500_000)
+        usage = client.usage_summary()
+        self.assertEqual(usage["total_tokens"], 1_500_000)
+        self.assertEqual(usage["estimated_cost"], 4.0)
+
     def test_unlimited_and_adaptive_content(self):
         class FakeLLM:
             def chat_json(self, *args, **kwargs):
