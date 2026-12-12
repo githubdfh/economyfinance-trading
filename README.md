@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.11.9**（2026-12-12）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.1 补充），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.12.0**（2026-12-12）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.1 补充），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -618,6 +618,20 @@ python -m utils.dedupe_jsonl --apply    # 执行（按 source+id 只保留一条
 3. **信号评分系统**：多维度打分（重要性×情绪×热度×时效性）
 4. **实时推送模块**：WebHook / 钉钉 / 企业微信 / 邮件告警
 5. **回测框架**：历史新闻数据 + 行情数据回测信号有效性
+
+## 定时清理
+
+安装每天 03:30 的清理任务：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install_cleanup_task.ps1
+```
+
+手动清理：
+
+```powershell
+python -m utils.cleanup_artifacts --days 7 --apply
+```
 
 ## 注意事项
 
