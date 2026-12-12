@@ -83,7 +83,6 @@ class BenefitAnalyzerTest(unittest.TestCase):
         analyzer.dedup_min_repeat = 2
         analyzer.dedup_max_keep = 1
         analyzer.dedup_single = False
-        analyzer.dedup_protect_importance = 5
         analyzer.dedup_removed = 0
         analyzer._cache = {}
         analyzer.cache_key = "test"
@@ -103,6 +102,31 @@ class BenefitAnalyzerTest(unittest.TestCase):
         ])
         self.assertTrue(any(x[0] is high and x[2] for x in out))
         self.assertTrue(any(x[0] is low and not x[2] for x in out))
+        self.assertEqual(analyzer.dedup_removed, 1)
+
+    def test_high_importance_does_not_exempt_whole_group(self):
+        analyzer = BenefitAnalyzer.__new__(BenefitAnalyzer)
+        analyzer.dedup_enabled = True
+        analyzer.dedup_dry_run = False
+        analyzer.dedup_min_repeat = 2
+        analyzer.dedup_max_keep = 1
+        analyzer.dedup_single = False
+        analyzer.dedup_removed = 0
+        analyzer._cache = {}
+        analyzer.cache_key = "test"
+        analyzer.results_dir = ""
+        analyzer.llm = _FakeLLM()
+        benefits = [
+            {"code": "688008", "name": "a", "reason": "x", "score": 5},
+            {"code": "688041", "name": "b", "reason": "x", "score": 5},
+        ]
+        first = NewsItem(id="1", source="x", source_name="x", title="a", importance=5)
+        second = NewsItem(id="2", source="x", source_name="x", title="b", importance=5)
+        out = analyzer._dedup_batch([
+            (first, "h1", [dict(b) for b in benefits]),
+            (second, "h2", [dict(b) for b in benefits]),
+        ])
+        self.assertEqual(sum(1 for x in out if x[2]), 1)
         self.assertEqual(analyzer.dedup_removed, 1)
 
     def test_retry_missing_ids_and_persist(self):

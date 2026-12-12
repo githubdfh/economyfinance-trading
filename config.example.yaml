@@ -131,7 +131,6 @@ llm:
     max_keep: 1
     dry_run: false
     dedup_single: false
-    protect_importance: 5
   # 旧版 llm_results 没有模型/prompt 指纹；默认不复用，避免换模型后命中旧结论
   allow_legacy_cache: false
   # LLM 输入/输出审计文件目录

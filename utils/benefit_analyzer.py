@@ -93,7 +93,6 @@ class BenefitAnalyzer:
         self.dedup_min_repeat = max(2, int(dedup_cfg.get("min_repeat", 2) or 2))
         self.dedup_max_keep = max(1, int(dedup_cfg.get("max_keep", 1) or 1))
         self.dedup_single = bool(dedup_cfg.get("dedup_single", False))
-        self.dedup_protect_importance = int(dedup_cfg.get("protect_importance", 5) or 5)
         self.dedup_scope = str(dedup_cfg.get("scope", "run") or "run").lower()
         self.dedup_removed = 0
         self._write_lock = threading.Lock()
@@ -282,6 +281,7 @@ class BenefitAnalyzer:
             f"缓存命中 {cache_hits} 条，待分析 {len(to_analyze)} 条"
         )
         if not to_analyze:
+            self._dedup_run_items(items)
             return 0
 
         eligible_count = len(to_analyze)
@@ -366,13 +366,7 @@ class BenefitAnalyzer:
                     total_missing += len(batch)
 
         # 跨批次的最终去重：前面每批各做一次，仍无法比较不同批次。
-        if self.dedup_enabled and self.dedup_scope == "run":
-            run_candidates = [
-                (item, self._content_hash(item), item.benefit_stocks)
-                for item in items
-                if item.benefit_stocks
-            ]
-            self._dedup_batch(run_candidates, scope_label="本次运行")
+        self._dedup_run_items(items)
 
         logger.info(
             f"[利好分析] 全部完成：发送 {len(to_analyze)} 条，"
@@ -528,14 +522,11 @@ class BenefitAnalyzer:
                 )
 
             group.sort(key=rank)
-            protected = [
-                row for row in group
-                if int(getattr(row[0], "importance", 0) or 0)
-                >= self.dedup_protect_importance
-            ]
-            normal = [row for row in group if row not in protected]
-            keep = protected + normal[: self.dedup_max_keep]
-            remove = normal[self.dedup_max_keep :]
+            # 高重要性只保证排序优先，不表示整组豁免；否则多条 5 星
+            # 同组合仍会全部保留，违背去重目的。
+            ordered = sorted(group, key=rank)
+            keep = ordered[: self.dedup_max_keep]
+            remove = ordered[self.dedup_max_keep :]
             if not remove:
                 continue
             self.dedup_removed += len(remove)
@@ -563,6 +554,17 @@ class BenefitAnalyzer:
                     if any(row[0] is x[0] for x in remove):
                         candidates[idx] = (row[0], row[1], [])
         return candidates
+
+    def _dedup_run_items(self, items) -> None:
+        """对本次运行的全部 items 做跨批去重（含缓存命中项）。"""
+        if not self.dedup_enabled or self.dedup_scope != "run":
+            return
+        candidates = [
+            (item, self._content_hash(item), item.benefit_stocks)
+            for item in items
+            if item.benefit_stocks
+        ]
+        self._dedup_batch(candidates, scope_label="本次运行")
 
     @staticmethod
     def _normalize_benefits(raw) -> List[dict]:
