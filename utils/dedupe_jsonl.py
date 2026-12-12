@@ -20,6 +20,8 @@ from typing import List, Tuple
 
 from loguru import logger
 
+from utils.jsonl_io import file_lock, write_lines_atomic
+
 
 def dedupe_lines(lines: List[str]) -> Tuple[List[str], int, int]:
     """返回 (去重后的行, 原行数, 删除行数)，保留首次出现的位置"""
@@ -65,13 +67,18 @@ def dedupe_lines(lines: List[str]) -> Tuple[List[str], int, int]:
 
 
 def dedupe_file(path: Path, apply: bool = False) -> dict:
+    if apply:
+        with file_lock(path):
+            return _dedupe_file_locked(path, apply=True)
+    return _dedupe_file_locked(path, apply=False)
+
+
+def _dedupe_file_locked(path: Path, apply: bool) -> dict:
     # 只按 \n 切分，避免把 JSON 字符串内的 U+2028 当成换行拆坏记录
     lines = [l for l in path.read_text(encoding="utf-8").split("\n") if l.strip()]
     out, before, removed = dedupe_lines(lines)
     if apply and removed > 0:
-        tmp = path.with_name(path.name + ".tmp")
-        tmp.write_text("\n".join(out) + "\n", encoding="utf-8")
-        tmp.replace(path)
+        write_lines_atomic(path, out)
     return {"file": path.name, "before": before, "after": len(out), "removed": removed}
 
 

@@ -20,6 +20,8 @@ import sys
 from pathlib import Path
 from typing import Optional
 
+from utils.jsonl_io import file_lock, write_lines_atomic
+
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -43,7 +45,16 @@ def _reason_for(source: str, raw_data, title: str, stored: int) -> tuple[str, bo
 
 
 def process_jsonl(path: Path, apply: bool) -> dict:
+    if apply:
+        with file_lock(path):
+            return _process_jsonl_locked(path, apply=True)
     lines = path.read_text(encoding="utf-8").split("\n")
+    return _process_jsonl_locked(path, apply=False, lines=lines)
+
+
+def _process_jsonl_locked(path: Path, apply: bool, lines=None) -> dict:
+    if lines is None:
+        lines = path.read_text(encoding="utf-8").split("\n")
     out = []
     changed = 0
     mismatch = 0
@@ -70,9 +81,7 @@ def process_jsonl(path: Path, apply: bool) -> dict:
         out.append(_dumps_line(d))
 
     if apply and changed:
-        tmp = path.with_name(path.name + ".tmp")
-        tmp.write_text("\n".join(out) + "\n", encoding="utf-8")
-        tmp.replace(path)
+        write_lines_atomic(path, out)
 
     return {
         "file": path.name,
