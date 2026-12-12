@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import time
 from dataclasses import dataclass, field, asdict
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from enum import IntEnum
 from typing import List, Optional
 
@@ -22,6 +22,9 @@ class Importance(IntEnum):
     IMPORTANT = 3  # 重要
     MAJOR = 4    # 重大/重磅
     SUPER = 5    # 超级/历史级
+
+
+CST = timezone(timedelta(hours=8))
 
 
 @dataclass
@@ -86,7 +89,11 @@ class NewsItem:
 
     @property
     def publish_datetime(self) -> datetime:
-        return datetime.fromtimestamp(self.publish_time) if self.publish_time else datetime.fromtimestamp(0)
+        return (
+            datetime.fromtimestamp(self.publish_time, CST)
+            if self.publish_time
+            else datetime.fromtimestamp(0, CST)
+        )
 
     @property
     def importance_label(self) -> str:

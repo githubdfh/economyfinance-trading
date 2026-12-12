@@ -94,6 +94,7 @@ class BenefitAnalyzer:
         self.dedup_max_keep = max(1, int(dedup_cfg.get("max_keep", 1) or 1))
         self.dedup_single = bool(dedup_cfg.get("dedup_single", False))
         self.dedup_protect_importance = int(dedup_cfg.get("protect_importance", 5) or 5)
+        self.dedup_scope = str(dedup_cfg.get("scope", "run") or "run").lower()
         self.dedup_removed = 0
         self._write_lock = threading.Lock()
         self.last_stats: Dict[str, int] = {}
@@ -364,6 +365,15 @@ class BenefitAnalyzer:
                     logger.error(f"[利好分析] 批次分析失败: {e}")
                     total_missing += len(batch)
 
+        # 跨批次的最终去重：前面每批各做一次，仍无法比较不同批次。
+        if self.dedup_enabled and self.dedup_scope == "run":
+            run_candidates = [
+                (item, self._content_hash(item), item.benefit_stocks)
+                for item in items
+                if item.benefit_stocks
+            ]
+            self._dedup_batch(run_candidates, scope_label="本次运行")
+
         logger.info(
             f"[利好分析] 全部完成：发送 {len(to_analyze)} 条，"
             f"匹配 {total_analyzed} 条，未匹配 {total_missing} 条"
@@ -471,7 +481,7 @@ class BenefitAnalyzer:
         self._persist_results(cleaned)
         return cleaned
 
-    def _dedup_batch(self, candidates):
+    def _dedup_batch(self, candidates, scope_label: str = "本批"):
         """同一批内，相同代码集合只保留优先级最高的一条。
 
         candidates: [(NewsItem, hash, normalized_benefits), ...]
@@ -521,7 +531,7 @@ class BenefitAnalyzer:
                 continue
             self.dedup_removed += len(remove)
             logger.warning(
-                f"[利好去重] 批次内 {codes} 重复 {len(group)} 条，"
+                f"[利好去重] {scope_label}内 {codes} 重复 {len(group)} 条，"
                 f"保留 {[str(x[0].id) for x in keep]}，"
                 f"{'预演清空' if self.dedup_dry_run else '清空'} "
                 f"{[str(x[0].id) for x in remove]}"
@@ -529,6 +539,8 @@ class BenefitAnalyzer:
             if not self.dedup_dry_run:
                 for _, h, _ in remove:
                     self._cache[h] = []
+                for item, _, _ in remove:
+                    item.benefit_stocks = []
                 self._persist_results([
                     {
                         "id": str(item.id),

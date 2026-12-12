@@ -192,6 +192,37 @@ class BenefitAnalyzerTest(unittest.TestCase):
         item = NewsItem(id="1", source="x", source_name="x", title="a")
         self.assertEqual(asyncio.run(analyzer.analyze_items([item])), 1)
 
+    def test_cross_batch_dedup(self):
+        class SameBenefitLLM:
+            def chat_json(self, prompt, **kwargs):
+                ids = []
+                for line in prompt.splitlines():
+                    if "ID:" in line:
+                        ids.append(line.split("ID:", 1)[1].strip())
+                return [
+                    {
+                        "id": x,
+                        "benefit_companies": [
+                            {"code": "300496", "name": "中科创达", "reason": "x", "score": 4},
+                            {"code": "688111", "name": "金山办公", "reason": "x", "score": 4},
+                        ],
+                    }
+                    for x in ids
+                ]
+
+        analyzer = BenefitAnalyzer(SameBenefitLLM(), {
+            "batch_size": 1,
+            "results_dir": tempfile.mkdtemp(),
+            "benefit_dedup": {"enabled": True, "min_repeat": 2, "max_keep": 1},
+        })
+        items = [
+            NewsItem(id="1", source="x", source_name="x", title="a", importance=3),
+            NewsItem(id="2", source="x", source_name="x", title="b", importance=3),
+        ]
+        asyncio.run(analyzer.analyze_items(items))
+        self.assertEqual(sum(1 for x in items if x.benefit_stocks), 1)
+        self.assertEqual(analyzer.dedup_removed, 1)
+
     def test_salvage_skips_bad_object(self):
         text = (
             '[{"id": "bad", "reason": "未转义"引号"},'
