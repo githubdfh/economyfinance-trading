@@ -14,15 +14,28 @@ from loguru import logger
 
 
 def resolve_api_key(config: Optional[dict] = None) -> str:
-    """按通用 → 云厂商顺序解析 API Key，避免把 Qwen Key 叫成 ANTHROPIC_API_KEY。"""
+    """按 provider 解析 API Key，避免把一家厂商的 Key 发到另一家。"""
     config = config or {}
-    for value in (
+    provider = str(config.get("provider") or "").lower()
+    base_url = str(config.get("base_url") or "").lower()
+    candidates = [
         config.get("api_key"),
         os.environ.get("LLM_API_KEY"),
-        os.environ.get("DASHSCOPE_API_KEY"),
-        os.environ.get("OPENAI_API_KEY"),
-        os.environ.get("ANTHROPIC_API_KEY"),
-    ):
+    ]
+    if provider in ("anthropic", "claude", "volcengine", "ark"):
+        candidates.append(os.environ.get("ANTHROPIC_API_KEY"))
+    elif provider in ("openai", "gpt"):
+        if "dashscope" in base_url or "aliyun" in base_url:
+            candidates.append(os.environ.get("DASHSCOPE_API_KEY"))
+        else:
+            candidates.append(os.environ.get("OPENAI_API_KEY"))
+    else:
+        candidates.extend([
+            os.environ.get("DASHSCOPE_API_KEY"),
+            os.environ.get("OPENAI_API_KEY"),
+            os.environ.get("ANTHROPIC_API_KEY"),
+        ])
+    for value in candidates:
         if value:
             return str(value)
     return ""
@@ -41,10 +54,17 @@ class LLMClient:
         temperature: float = 0.3,
         extra_body: Optional[dict] = None,
     ):
-        self.api_key = api_key or resolve_api_key({"api_key": ""})
-        self.base_url = base_url or os.environ.get("ANTHROPIC_BASE_URL", "")
-        self.model = model
         self.provider = provider.lower()
+        self.api_key = api_key or resolve_api_key({
+            "api_key": "", "provider": self.provider, "base_url": base_url,
+        })
+        if base_url:
+            self.base_url = base_url
+        elif self.provider in ("anthropic", "claude", "volcengine", "ark"):
+            self.base_url = os.environ.get("ANTHROPIC_BASE_URL", "")
+        else:
+            self.base_url = os.environ.get("OPENAI_BASE_URL", "")
+        self.model = model
         self.max_tokens = max_tokens
         self.temperature = temperature
         self.extra_body = extra_body or {}
@@ -224,7 +244,13 @@ class LLMClient:
             try:
                 obj, end = decoder.raw_decode(text, i)
             except (json.JSONDecodeError, ValueError):
-                break
+                # 跳过坏对象，继续找下一个 {"... 对象，避免一个未转义引号
+                # 导致整批已返回的结果全部丢弃。
+                nxt = text.find('{"', i + 1)
+                if nxt < 0:
+                    break
+                i = nxt
+                continue
             objects.append(obj)
             i = end
         return objects

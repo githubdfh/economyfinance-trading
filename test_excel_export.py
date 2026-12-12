@@ -68,10 +68,26 @@ class ExcelExportTest(unittest.TestCase):
         wb.close()
 
     def test_price_change_filter_is_removed(self):
-        kept, _, _ = _filter_benefit_stocks(
+        kept, _, _, _ = _filter_benefit_stocks(
             [{"code": "600547", "name": "山东黄金", "score": 5}], min_star=4
         )
         self.assertEqual([b["code"] for b in kept], ["600547"])
+
+    def test_filter_counts_unlisted_and_non_main_separately(self):
+        from unittest.mock import patch
+
+        with patch("utils.excel_exporter._get_stock_info",
+                   side_effect=lambda c: None if c == "999999" else {"name": c}), \
+             patch("utils.excel_exporter.get_stock_board",
+                   side_effect=lambda c: "main" if c == "600519" else "gem"):
+            kept, unlisted, non_main, _ = _filter_benefit_stocks([
+                {"code": "600519", "name": "贵州茅台", "score": 5},
+                {"code": "300750", "name": "宁德时代", "score": 4},
+                {"code": "999999", "name": "不存在", "score": 3},
+            ], min_star=4)
+        self.assertEqual([b["code"] for b in kept], ["600519"])
+        self.assertEqual(unlisted, 1)
+        self.assertEqual(non_main, 1)
 
     def test_finance_and_large_cap_can_be_disabled(self):
         items = [

@@ -13,6 +13,10 @@ from loguru import logger
 from models import NewsItem
 
 
+class StorageWriteError(RuntimeError):
+    """数据库写入失败（与“记录已存在”区分）。"""
+
+
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS news (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -114,7 +118,7 @@ class SQLiteStorage:
                 return cur.rowcount > 0
         except Exception as e:
             logger.error(f"保存新闻失败 [{item.source}]: {e}")
-            return False
+            raise StorageWriteError(str(e)) from e
 
     async def save_batch(self, items: List[NewsItem]) -> int:
         """批量保存，返回新增条数"""
@@ -181,8 +185,14 @@ class SQLiteStorage:
                 result = []
                 for row in rows:
                     d = dict(row)
-                    d["related_stocks"] = json.loads(d["related_stocks"])
-                    d["tags"] = json.loads(d["tags"])
+                    try:
+                        d["related_stocks"] = json.loads(d.get("related_stocks") or "[]")
+                    except (TypeError, ValueError):
+                        d["related_stocks"] = []
+                    try:
+                        d["tags"] = json.loads(d.get("tags") or "[]")
+                    except (TypeError, ValueError):
+                        d["tags"] = []
                     try:
                         d["folded_sources"] = json.loads(d.get("folded_sources") or "[]")
                     except (TypeError, ValueError):

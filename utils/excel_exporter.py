@@ -83,15 +83,18 @@ def _get_stock_info(code: str):
     return None
 
 
-def _filter_benefit_stocks(benefit_stocks: List[dict], min_star: int) -> Tuple[List[dict], int, int]:
+def _filter_benefit_stocks(
+    benefit_stocks: List[dict], min_star: int
+) -> Tuple[List[dict], int, int, int]:
     """
     净化单条资讯的利好公司列表：
       1) 剔除未上市的（不在 STOCK_INFO 里）
       2) 剔除非主板的（创业板/科创板/北交所/港股）
-    返回 (保留后的列表, 剔除数, 最终最高星级)
+    返回 (保留后的列表, 未上市剔除数, 非主板剔除数, 最终最高星级)
     """
     kept = []
-    removed_count = 0
+    removed_unlisted = 0
+    removed_non_main = 0
 
     for b in benefit_stocks:
         code = str(b.get("code", "")).strip()
@@ -100,7 +103,7 @@ def _filter_benefit_stocks(benefit_stocks: List[dict], min_star: int) -> Tuple[L
         # --- 规则 A：只留已上市的 ---
         if _get_stock_info(code) is None:
             logger.debug(f"  [未上市过滤] {name}({code}) 不在 STOCK_INFO 中，排除")
-            removed_count += 1
+            removed_unlisted += 1
             continue
 
         # --- 规则 B：只显示沪深主板 ---
@@ -110,16 +113,16 @@ def _filter_benefit_stocks(benefit_stocks: List[dict], min_star: int) -> Tuple[L
             # 额外检查：即使 board 判断有误，也强制排除 300/688 开头
             if code.startswith("300") or code.startswith("688"):
                 logger.debug(f"  [创业板/科创板过滤] {name}({code}) 属 300/688 开头，排除")
-                removed_count += 1
+                removed_non_main += 1
                 continue
             logger.debug(f"  [非主板过滤] {name}({code}) 属 {board}，排除")
-            removed_count += 1
+            removed_non_main += 1
             continue
 
         kept.append(b)
 
     max_star = max((b.get("score", 0) for b in kept), default=0)
-    return kept, removed_count, max_star
+    return kept, removed_unlisted, removed_non_main, max_star
 
 
 def _is_finance_stock(name: str = "", code: str = "") -> bool:
@@ -338,7 +341,7 @@ def export_to_excel(
     removed_non_main_total = 0
 
     for item in after_no_benefit:
-        kept, unlisted_cnt, non_main_cnt = _filter_benefit_stocks(
+        kept, unlisted_cnt, non_main_cnt, _max_star = _filter_benefit_stocks(
             item.benefit_stocks, min_star
         )
         removed_unlisted_total += unlisted_cnt
