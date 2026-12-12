@@ -64,6 +64,34 @@ class BenefitAnalyzerTest(unittest.TestCase):
         self.assertIn("重要性: 5", text)
         self.assertEqual(analyzer.max_analyze, 0)
 
+    def test_batch_dedup_keeps_highest_priority(self):
+        from utils.benefit_analyzer import BenefitAnalyzer
+
+        analyzer = BenefitAnalyzer.__new__(BenefitAnalyzer)
+        analyzer.dedup_enabled = True
+        analyzer.dedup_dry_run = False
+        analyzer.dedup_min_repeat = 2
+        analyzer.dedup_max_keep = 1
+        analyzer.dedup_single = False
+        analyzer.dedup_protect_importance = 5
+        analyzer.dedup_removed = 0
+        analyzer._cache = {}
+        benefits = [
+            {"code": "300496", "name": "中科创达", "reason": "x", "score": 4},
+            {"code": "688111", "name": "金山办公", "reason": "x", "score": 4},
+        ]
+        low = NewsItem(id="low", source="x", source_name="x", title="低",
+                       importance=2, publish_time=1)
+        high = NewsItem(id="high", source="x", source_name="x", title="高",
+                        importance=4, publish_time=2)
+        out = analyzer._dedup_batch([
+            (low, "h1", benefits),
+            (high, "h2", [dict(b) for b in benefits]),
+        ])
+        self.assertTrue(any(x[0] is high and x[2] for x in out))
+        self.assertTrue(any(x[0] is low and not x[2] for x in out))
+        self.assertEqual(analyzer.dedup_removed, 1)
+
     def test_retry_missing_ids_and_persist(self):
         class RetryLLM:
             def __init__(self):
