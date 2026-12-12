@@ -100,13 +100,25 @@ class BenefitAnalyzer:
         self._retry_count = 0
         self._cache: Dict[str, List[dict]] = {}  # hash -> benefit_stocks
         self._id_cache: Dict[str, List[dict]] = {}  # id -> benefit_stocks
-        self._load_cached_results()
         self.system_prompt = self._load_system_prompt(config)
+        self.allow_legacy_cache = bool(config.get("allow_legacy_cache", False))
+        self.cache_key = hashlib.sha1(
+            "|".join([
+                str(getattr(llm, "provider", "")),
+                str(getattr(llm, "model", "")),
+                self.system_prompt,
+                str(self.content_high),
+                str(self.content_normal),
+                str(self.content_low),
+            ]).encode("utf-8")
+        ).hexdigest()
+        self._load_cached_results()
 
     def _load_cached_results(self) -> None:
         """加载历史 llm_results_*.jsonl，按 id 跳过已分析条目。"""
         if not self.results_dir:
             return
+        skipped = 0
         for path in sorted(Path(self.results_dir).glob("llm_results_*.jsonl")):
             try:
                 with open(path, "r", encoding="utf-8") as f:
@@ -121,13 +133,27 @@ class BenefitAnalyzer:
                         rid = str(rec.get("id") or "")
                         if not rid:
                             continue
+                        rec_key = rec.get("cache_key")
+                        if rec_key != self.cache_key and not (
+                            rec_key is None and self.allow_legacy_cache
+                        ):
+                            skipped += 1
+                            continue
                         self._id_cache[rid] = self._normalize_benefits(
                             rec.get("benefit_companies")
                         )
             except OSError as e:
                 logger.warning(f"[利好分析] 读取历史结果失败 {path}: {e}")
         if self._id_cache:
-            logger.info(f"[利好分析] 已加载历史结果 {len(self._id_cache)} 条")
+            logger.info(
+                f"[利好分析] 已加载历史结果 {len(self._id_cache)} 条"
+                + (f"，跳过指纹不匹配 {skipped} 条" if skipped else "")
+            )
+        elif skipped:
+            logger.warning(
+                f"[利好分析] 历史结果 {skipped} 条与当前模型/prompt 不匹配，"
+                "本次将重新分析；如确认复用旧结果请设 llm.allow_legacy_cache: true"
+            )
 
     @staticmethod
     def _load_system_prompt(config: dict) -> str:
@@ -149,7 +175,7 @@ class BenefitAnalyzer:
 
     def _content_hash(self, item: NewsItem) -> str:
         """计算内容 hash 用于缓存"""
-        text = (item.title + item.content[:300]).strip()
+        text = f"{item.title}\x00{item.content}\x00{item.importance}"
         return hashlib.md5(text.encode("utf-8")).hexdigest()
 
     def _build_news_text(self, items: List[NewsItem]) -> str:
@@ -208,6 +234,10 @@ class BenefitAnalyzer:
 
     def _persist_results(self, results: List[dict]) -> None:
         date = datetime.now().strftime("%Y%m%d")
+        for rec in results:
+            if isinstance(rec, dict):
+                rec.setdefault("cache_key", self.cache_key)
+                rec.setdefault("model", str(getattr(self.llm, "model", "")))
         self._append_jsonl(f"llm_results_{date}.jsonl", results)
 
     async def analyze_items(self, items: List[NewsItem]) -> int:
@@ -332,6 +362,7 @@ class BenefitAnalyzer:
                     )
                 except Exception as e:
                     logger.error(f"[利好分析] 批次分析失败: {e}")
+                    total_missing += len(batch)
 
         logger.info(
             f"[利好分析] 全部完成：发送 {len(to_analyze)} 条，"
@@ -371,7 +402,11 @@ class BenefitAnalyzer:
             logger.warning(
                 f"[利好分析] 批次漏回 {len(missing)}/{len(items)} 条，启动补分析"
             )
-            retry = await self._analyze_batch(missing)
+            try:
+                retry = await self._analyze_batch(missing)
+            except Exception as e:
+                logger.error(f"[利好分析] 补分析失败，保留已得结果: {e}")
+                retry = []
             results.extend(retry)
             returned = {
                 str(r.get("id")) for r in results
@@ -421,6 +456,13 @@ class BenefitAnalyzer:
             lambda: self.llm.chat_json(user_prompt, system=self.system_prompt),
         )
 
+        if isinstance(result, dict):
+            for key in ("results", "data", "items"):
+                if isinstance(result.get(key), list):
+                    result = result[key]
+                    break
+            else:
+                result = [result] if result.get("id") else []
         if not result or not isinstance(result, list):
             logger.warning("[利好分析] LLM 返回格式异常")
             return []
@@ -467,8 +509,14 @@ class BenefitAnalyzer:
                 )
 
             group.sort(key=rank)
-            keep = group[: self.dedup_max_keep]
-            remove = group[self.dedup_max_keep :]
+            protected = [
+                row for row in group
+                if int(getattr(row[0], "importance", 0) or 0)
+                >= self.dedup_protect_importance
+            ]
+            normal = [row for row in group if row not in protected]
+            keep = protected + normal[: self.dedup_max_keep]
+            remove = normal[self.dedup_max_keep :]
             if not remove:
                 continue
             self.dedup_removed += len(remove)
@@ -481,6 +529,14 @@ class BenefitAnalyzer:
             if not self.dedup_dry_run:
                 for _, h, _ in remove:
                     self._cache[h] = []
+                self._persist_results([
+                    {
+                        "id": str(item.id),
+                        "benefit_companies": [],
+                        "dedup_of": str(keep[0][0].id) if keep else "",
+                    }
+                    for item, _, _ in remove
+                ])
                 # 用新列表替换，避免修改 result_map 的引用
                 for idx, row in enumerate(candidates):
                     if any(row[0] is x[0] for x in remove):

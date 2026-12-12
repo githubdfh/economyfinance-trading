@@ -49,7 +49,7 @@ def main():
 
     config_path = Path(__file__).parent / args.config
 
-    collector = SignalCollector(config_path=str(config_path))
+    collector = SignalCollector(config_path=str(config_path), debug=args.debug)
 
     # 仅抓取模式：不做利好分析，但保留重要性分级列
     collector.with_analysis = False

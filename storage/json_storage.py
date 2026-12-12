@@ -200,13 +200,23 @@ class JsonFileStorage:
                 logger.error(f"读取JSON文件失败: {e}")
                 return False
 
-            needle_id = f'"id": "{item.id}"'
-            needle_source = f'"source": "{item.source}"'
-            new_line = _dumps_line(item.to_dict())
-
             changed = False
             for i, line in enumerate(lines):
-                if needle_id in line and needle_source in line:
+                try:
+                    record = json.loads(line)
+                except (TypeError, ValueError):
+                    continue
+                if (
+                    str(record.get("id")) == str(item.id)
+                    and str(record.get("source")) == str(item.source)
+                ):
+                    record["folded_sources"] = item.folded_sources
+                    record["folded_count"] = item.folded_count
+                    record["is_multi_source"] = item.is_multi_source
+                    record["is_multi"] = item.is_multi_source
+                    if item.importance_reason:
+                        record["importance_reason"] = item.importance_reason
+                    new_line = _dumps_line(record)
                     if line != new_line:
                         lines[i] = new_line
                         changed = True

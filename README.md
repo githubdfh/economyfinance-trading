@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.10.8**（2026-12-12）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.1 补充），复验说明见 [annotation/README.md](annotation/README.md)。
+> 当前版本：**v0.11.0**（2026-12-12）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.1 补充），复验说明见 [annotation/README.md](annotation/README.md)。
 
 ## 功能特性
 
@@ -69,7 +69,11 @@ stock-signal-system/
 ├── logs/                   # 日志目录
 └── output/
     ├── news/               # JSONL 归档目录
-    └── read/               # 窗口内 JSONL 转出的 Excel
+    ├── incomplete/         # 全量/分类 Excel（含重要性列）
+    ├── significant/        # 重要性 >=3 的 Excel
+    └── complete/
+        ├── raw/            # LLM 未处理结果
+        └── processed/      # LLM 过滤后结果
 ```
 
 ## 快速开始
@@ -77,7 +81,9 @@ stock-signal-system/
 ### 1. 安装依赖
 
 ```bash
-cd /d/stock-signal-system
+cd D:\workshop\ECONOMYFINANCE\交易
+copy config.example.yaml config.yaml   # Windows
+# cp config.example.yaml config.yaml   # Linux/macOS
 pip install -r requirements.txt
 ```
 

@@ -34,6 +34,7 @@ from utils.exchange_calendar import (
 )
 from utils.lang_filter import is_news_chinese
 from utils.logger import setup_logger
+from utils.http_client import HttpClient
 from utils.rubric_v1 import classify as rubric_classify
 from utils.trading_calendar import calc_batch_window, format_ts, iter_window_days
 
@@ -41,8 +42,10 @@ from utils.trading_calendar import calc_batch_window, format_ts, iter_window_day
 class SignalCollector:
     """财经信号收集器 - 总调度"""
 
-    def __init__(self, config_path: Optional[str] = None):
+    def __init__(self, config_path: Optional[str] = None, debug: bool = False):
         self.config = load_config(config_path)
+        if debug:
+            self.config.setdefault("logging", {})["level"] = "DEBUG"
         self._setup_logging()
 
         self.spiders: Dict[str, BaseSpider] = {}
@@ -153,6 +156,12 @@ class SignalCollector:
                     publish_time=float(r["publish_time"] or 0),
                     fetch_time=float(r["fetch_time"] or 0),
                     importance=int(r["importance"] or 2),
+                    importance_reason=r.get("importance_reason") or "",
+                    related_stocks=r.get("related_stocks") or [],
+                    tags=r.get("tags") or [],
+                    folded_sources=r.get("folded_sources") or [],
+                    folded_count=int(r.get("folded_count") or 0),
+                    is_multi_source=bool(r.get("is_multi")),
                     content_hash=r.get("content_hash") or "",
                 )
                 self.dedup.check(item)
@@ -174,6 +183,14 @@ class SignalCollector:
             spider = spider_cls(
                 config=src_cfg,
                 on_message=self.handle_message,
+                http=HttpClient(
+                    timeout=float(fetch_cfg.get("timeout", 15) or 15),
+                    max_retries=int(fetch_cfg.get("max_retries", 3) or 3),
+                ),
+            )
+            spider.default_interval = float(
+                src_cfg.get("interval", fetch_cfg.get("interval", spider.default_interval))
+                or spider.default_interval
             )
             self.spiders[source_id] = spider
             logger.info(f"已注册数据源: {spider.source_name} ({source_id})")
@@ -251,8 +268,19 @@ class SignalCollector:
 
         # 存储
         stored = False
+        db_failed = False
+        db_saved = False
         if self.db_storage:
-            if not await self.db_storage.save(item):
+            try:
+                db_saved = await self.db_storage.save(item)
+            except Exception as e:
+                db_failed = True
+                logger.error(
+                    f"[存储] 数据库写入失败，降级写 JSONL: "
+                    f"{item.source} / {item.id}: {e}"
+                )
+                db_saved = False
+            if not db_saved and not db_failed:
                 # 数据库已有同一 source+id：不要再去 JSONL 追加一条
                 self.stats["total_existing"] += 1
                 logger.debug(
@@ -260,17 +288,29 @@ class SignalCollector:
                     f"{item.source} / {item.id}"
                 )
                 return
-            stored = True
+            if db_saved:
+                stored = True
 
         if self.json_storage:
-            if await self.json_storage.save(item):
+            json_saved = await self.json_storage.save(item)
+            if json_saved:
                 stored = True
+            elif db_saved:
+                logger.error(
+                    f"[存储] 数据库已写入但 JSONL 写入失败: "
+                    f"{item.source} / {item.id}"
+                )
 
         # 没配任何存储时，仍然按"新增"处理，保证控制台/分析有数据
         if not self.db_storage and not self.json_storage:
             stored = True
 
         if not stored:
+            if db_failed:
+                logger.error(
+                    f"[存储] 数据库与 JSONL 均写入失败，丢弃: "
+                    f"{item.source} / {item.id}"
+                )
             logger.debug(f"[存储] 已存在于数据库/JSONL，跳过: {item.source_name} - {item.title[:30]}")
             return
 
@@ -450,7 +490,13 @@ class SignalCollector:
                 interval = src_cfg.get("interval", spider.default_interval)
                 tasks.append(spider.start_polling(interval))
 
-        await asyncio.gather(*tasks, return_exceptions=True)
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+            # start_polling/start_realtime 只负责创建后台 task，gather 会立刻结束；
+            # 这里必须保持入口常驻，否则 asyncio.run 会取消所有抓取 task。
+            await asyncio.Event().wait()
+        else:
+            logger.warning("没有启用的数据源，持续模式退出")
 
     async def start_batch(self, with_analysis: bool = True):
         """
@@ -545,11 +591,13 @@ class SignalCollector:
                 logger.error(f"[{spider.source_name}] 批量抓取失败: {e}")
 
         # 利好公司分析（仅完整版执行）
+        analysis_ok = True
         if with_analysis and self.collected_items:
             try:
-                await self._analyze_benefits()
+                analysis_ok = await self._analyze_benefits()
             except Exception as e:
                 logger.error(f"[利好分析] 分析失败: {e}")
+                analysis_ok = False
         elif with_analysis:
             logger.info(
                 "[利好分析] 本次实际新入库 0 条，跳过 LLM；"
@@ -557,7 +605,9 @@ class SignalCollector:
             )
 
         # 生成 Excel 报表（利好分析版，仅完整版执行）
-        if with_analysis:
+        if with_analysis and not analysis_ok:
+            logger.error("[Excel导出] 利好分析失败，跳过报表导出，避免覆盖已有完整报表")
+        elif with_analysis:
             excel_cfg = self.config.get("output", {}).get("excel", {})
             if excel_cfg.get("enabled", True) and self.collected_items:
                 try:
@@ -644,10 +694,11 @@ class SignalCollector:
 
         if not items_to_analyze:
             logger.info("[利好分析] 没有需要分析的资讯")
-            return
+            return True
 
         if mode == "rules":
             self._analyze_benefits_rules(items_to_analyze, max_companies)
+            return True
         elif mode == "llm":
             llm_cfg = self.config.get("llm", {})
             llm_cfg = dict(llm_cfg)
@@ -662,10 +713,14 @@ class SignalCollector:
                 if self.allow_rules_fallback:
                     logger.info("[利好分析] LLM 模式不可用，自动回退到规则模式")
                     self._analyze_benefits_rules(items_to_analyze, max_companies)
+                    return True
                 else:
                     logger.error("[利好分析] LLM 分析失败，且当前入口已禁用规则回退")
+                    return False
+            return True
         else:
             logger.warning(f"[利好分析] 未知模式: {mode}，跳过分析")
+            return False
 
     def _analyze_benefits_rules(self, items: list, max_companies: int):
         """基于关键词规则的利好公司分析（快速、无需API）"""
@@ -677,6 +732,8 @@ class SignalCollector:
         count = 0
 
         for item in items:
+            if item.benefit_stocks:
+                continue
             benefits = analyzer.analyze(item.title, item.content, item.related_stocks)
             if benefits:
                 item.benefit_stocks = benefits
@@ -729,7 +786,8 @@ class SignalCollector:
             return False
 
         logger.info(f"[利好分析] 完成，共分析 {analyzed} 条资讯")
-        if analyzed == 0:
+        stats = self.last_analysis_stats or {}
+        if analyzed == 0 and stats.get("cache_hits", 0) == 0 and stats.get("sent", 0) > 0:
             logger.warning("[利好分析] LLM 未返回任何结果")
             return False
         return True
@@ -745,10 +803,10 @@ class SignalCollector:
             item.publish_time for item in self.collected_items if item.publish_time
         ]
         if publish_times:
-            data_date = datetime.fromtimestamp(max(publish_times)).strftime("%Y%m%d")
+            data_date = datetime.fromtimestamp(max(publish_times), CST).strftime("%Y%m%d")
         else:
-            data_date = datetime.now().strftime("%Y%m%d")
-        filename = f"news_{data_date}_processed.xlsx"
+            data_date = datetime.now(CST).strftime("%Y%m%d")
+        filename = excel_cfg.get("filename") or f"news_{data_date}_processed.xlsx"
         raw_filename = f"news_{data_date}_raw.xlsx"
         processed_dir = Path(resolve_path(excel_cfg.get("output_dir", "./output/complete/processed")))
         raw_dir = Path(resolve_path(excel_cfg.get("raw_output_dir", "./output/complete/raw")))

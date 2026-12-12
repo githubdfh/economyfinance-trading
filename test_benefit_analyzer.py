@@ -76,6 +76,9 @@ class BenefitAnalyzerTest(unittest.TestCase):
         analyzer.dedup_protect_importance = 5
         analyzer.dedup_removed = 0
         analyzer._cache = {}
+        analyzer.cache_key = "test"
+        analyzer.results_dir = ""
+        analyzer.llm = _FakeLLM()
         benefits = [
             {"code": "300496", "name": "中科创达", "reason": "x", "score": 4},
             {"code": "688111", "name": "金山办公", "reason": "x", "score": 4},
@@ -139,10 +142,63 @@ class BenefitAnalyzerTest(unittest.TestCase):
 
         analyzer = BenefitAnalyzer(FailLLM(), {
             "max_analyze": 0, "min_importance": 1, "results_dir": out,
+            "allow_legacy_cache": True,
         })
         items = [NewsItem(id="1", source="x", source_name="x", title="a", content="a")]
         self.assertEqual(asyncio.run(analyzer.analyze_items(items)), 0)
         self.assertEqual(len(items[0].benefit_stocks), 1)
+
+    def test_cache_key_mismatch_is_ignored(self):
+        out = tempfile.mkdtemp()
+        Path(out, "llm_results_20261209.jsonl").write_text(
+            '{"id": "1", "cache_key": "old", "model": "qwen4-35b-a3b",'
+            ' "benefit_companies": [{"code": "600000", "name": "浦发银行", "score": 4}]}\n',
+            encoding="utf-8",
+        )
+        analyzer = BenefitAnalyzer(_FakeLLM(), {
+            "results_dir": out, "allow_legacy_cache": False,
+        })
+        self.assertEqual(analyzer._id_cache, {})
+
+    def test_retry_exception_keeps_first_results(self):
+        class PartialThenError:
+            def __init__(self):
+                self.calls = 0
+
+            def chat_json(self, *args, **kwargs):
+                self.calls += 1
+                if self.calls == 1:
+                    return [{"id": "1", "benefit_companies": []}]
+                raise RuntimeError("quota exhausted")
+
+        analyzer = BenefitAnalyzer(PartialThenError(), {
+            "batch_size": 2, "results_dir": tempfile.mkdtemp(),
+        })
+        items = [
+            NewsItem(id="1", source="x", source_name="x", title="a"),
+            NewsItem(id="2", source="x", source_name="x", title="b"),
+        ]
+        results = asyncio.run(analyzer._analyze_with_retry(items))
+        self.assertEqual([r["id"] for r in results], ["1"])
+
+    def test_dict_wrapped_results_are_normalized(self):
+        class WrappedLLM:
+            def chat_json(self, *args, **kwargs):
+                return {"results": [{"id": "1", "benefit_companies": []}]}
+
+        analyzer = BenefitAnalyzer(WrappedLLM(), {
+            "results_dir": tempfile.mkdtemp(),
+        })
+        item = NewsItem(id="1", source="x", source_name="x", title="a")
+        self.assertEqual(asyncio.run(analyzer.analyze_items([item])), 1)
+
+    def test_salvage_skips_bad_object(self):
+        text = (
+            '[{"id": "bad", "reason": "未转义"引号"},'
+            '{"id": "good", "benefit_companies": []}]'
+        )
+        parsed = LLMClient._extract_json(text)
+        self.assertEqual([x["id"] for x in parsed], ["good"])
 
 
 if __name__ == "__main__":

@@ -67,7 +67,7 @@ def main():
 
     config_path = Path(__file__).parent / args.config
 
-    collector = SignalCollector(config_path=str(config_path))
+    collector = SignalCollector(config_path=str(config_path), debug=args.debug)
 
     # 完整版：执行 LLM 分析，不输出/不依赖重要性分级
     collector.with_analysis = True
@@ -139,7 +139,10 @@ async def _reanalyze(collector: SignalCollector, hours: float, limit: int):
     # 显式 --limit 才截断；默认沿用配置（0=不限制）
     if limit > 0:
         collector.config.setdefault("llm", {})["max_analyze"] = limit
-    await collector._analyze_benefits()
+    ok = await collector._analyze_benefits()
+    if not ok:
+        logger.error("[回填分析] 利好分析失败，跳过报表导出，避免覆盖已有完整报表")
+        return
 
     excel_cfg = dict(collector.config.get("output", {}).get("excel", {}) or {})
     if excel_cfg.get("enabled", True):
