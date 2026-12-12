@@ -1,14 +1,36 @@
 """存储层回归测试：JSONL 局部更新不能抹掉其他字段。"""
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
 from models import NewsItem
 from storage.json_storage import JsonFileStorage
+from storage.sqlite_storage import SQLiteStorage
 
 
 class StorageTest(unittest.IsolatedAsyncioTestCase):
+    async def test_sqlite_save_duplicate_and_fold(self):
+        out = Path(tempfile.mkdtemp()) / "news.db"
+        storage = SQLiteStorage(db_path=str(out))
+        await storage.init_db()
+        item = NewsItem(
+            id="s1", source="x", source_name="x", title="标题",
+            content="正文", publish_time=time.time(),
+        )
+        self.assertTrue(await storage.save(item))
+        self.assertFalse(await storage.save(item))
+
+        item.folded_sources = [{"source": "y", "source_name": "Y"}]
+        item.folded_count = 1
+        item.is_multi_source = True
+        self.assertTrue(await storage.update_fold(item))
+        rows = await storage.query_recent(hours=1, limit=10)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["folded_count"], 1)
+        self.assertTrue(rows[0]["is_multi"])
+
     async def test_update_item_preserves_other_fields(self):
         out = tempfile.mkdtemp()
         storage = JsonFileStorage(output_dir=out)
