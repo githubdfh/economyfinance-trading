@@ -829,7 +829,10 @@ class SignalCollector:
         if filepath:
             logger.info(f"[Excel导出] 报表已保存到: {filepath}")
         else:
-            logger.warning("[Excel导出] 报表生成失败")
+            logger.info(
+                "[Excel导出] 过滤后无满足条件的利好数据，"
+                f"跳过 processed；本次输入 {export_stats.get('input', 0)} 条"
+            )
 
     def _convert_jsonl_to_excel(self, cfg: dict,
                                 start_time: Optional[float] = None,
