@@ -143,6 +143,8 @@ class DedupEngine:
         self._title_map: Dict[str, _Record] = {}
         self._key_map: Dict[tuple, _Record] = {}
         self._seen_keys: Set[tuple] = set()
+        # 记录每个 canonical 注册过的别名，淘汰时一起回收
+        self._alias_keys: Dict[int, List[tuple[str, str]]] = {}
         # 本次 check 的结果是否只是"已处理过的同一份稿"（轮询重复）
         self.last_repeat = False
 
@@ -277,13 +279,25 @@ class DedupEngine:
                 self._hash_map.pop(old.item.content_hash, None)
             if old.norm_title and self._title_map.get(old.norm_title) is old:
                 self._title_map.pop(old.norm_title, None)
+            for kind, key in self._alias_keys.pop(id(old), []):
+                mapping = self._hash_map if kind == "hash" else self._title_map
+                if mapping.get(key) is old:
+                    mapping.pop(key, None)
 
     def _add_alias(self, item: NewsItem, norm_title: str, rec: _Record):
         """记录重复项的哈希/标题别名，后续同稿可直达 canonical"""
         if item.content_hash:
             self._hash_map.setdefault(item.content_hash, rec)
+            if self._hash_map.get(item.content_hash) is rec:
+                key = ("hash", item.content_hash)
+                if key not in self._alias_keys.setdefault(id(rec), []):
+                    self._alias_keys[id(rec)].append(key)
         if norm_title:
             self._title_map.setdefault(norm_title, rec)
+            if self._title_map.get(norm_title) is rec:
+                key = ("title", norm_title)
+                if key not in self._alias_keys.setdefault(id(rec), []):
+                    self._alias_keys[id(rec)].append(key)
 
     # ------------------------------------------------------------- utilities
     def clear(self):
@@ -292,6 +306,7 @@ class DedupEngine:
         self._title_map.clear()
         self._key_map.clear()
         self._seen_keys.clear()
+        self._alias_keys.clear()
         self.last_repeat = False
 
     def __len__(self) -> int:

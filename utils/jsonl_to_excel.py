@@ -290,6 +290,17 @@ def convert_jsonl_files(input_dir: str, output_dir: str, only_latest: bool = Tru
             ]
 
         if not news_list:
+            if os.path.exists(output_path):
+                stale = f"{output_path}.stale"
+                try:
+                    os.replace(output_path, stale)
+                    logger.warning(
+                        f"[JSONL转换] {filename} 过滤后为空，旧报表已标记为 {stale}"
+                    )
+                except OSError as e:
+                    logger.error(f"[JSONL转换] 旧报表标记失败 {output_path}: {e}")
+            else:
+                logger.info(f"[JSONL转换] {filename} 过滤后为空，跳过")
             continue
 
         # 创建 Excel（单个文件失败不阻塞其它日期）
