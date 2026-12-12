@@ -25,10 +25,30 @@ from data.stock_names import is_large_cap, STOCK_INFO
 CST = timezone(timedelta(hours=8))
 
 
-def _safe_save_workbook(wb, filepath) -> str:
+def _safe_save_workbook(
+    wb, filepath, protect_shrink: bool = False
+) -> str:
     """原子保存；目标被 Excel 占用时自动改存 *_locked_HHMMSS.xlsx。"""
     path = Path(filepath)
     path.parent.mkdir(parents=True, exist_ok=True)
+    if protect_shrink and path.exists():
+        try:
+            from openpyxl import load_workbook
+            old = load_workbook(path, read_only=True)
+            old_rows = old.active.max_row
+            old.close()
+            if old_rows > wb.active.max_row:
+                alt = path.with_name(
+                    f"{path.stem}_partial_{datetime.now().strftime('%H%M%S')}.xlsx"
+                )
+                logger.warning(
+                    f"[Excel导出] 新报表行数 {wb.active.max_row} 少于旧文件 {old_rows}，"
+                    f"改存: {alt}"
+                )
+                path = alt
+        except (OSError, PermissionError):
+            # 旧文件读不了（被占用）时不阻断保存，走 locked 降级
+            pass
     tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
     wb.save(tmp)
     for attempt in range(6):
@@ -191,7 +211,9 @@ def _format_benefit(benefit_stocks: List[dict]) -> str:
     return "\n".join(parts)
 
 
-def _write_raw_excel(items: List[NewsItem], filepath: Path) -> str:
+def _write_raw_excel(
+    items: List[NewsItem], filepath: Path, protect_shrink: bool = False
+) -> str:
     """写未处理报表：所有 LLM 分析结果原样输出，不做板块/市值/星级过滤。"""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -253,7 +275,7 @@ def _write_raw_excel(items: List[NewsItem], filepath: Path) -> str:
 
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = f"A1:G{len(rows) + 1}"
-    saved = _safe_save_workbook(wb, filepath)
+    saved = _safe_save_workbook(wb, filepath, protect_shrink=protect_shrink)
     wb.close()
     return saved
 
@@ -297,6 +319,7 @@ def export_to_excel(
     exclude_finance = bool(filter_cfg.get("exclude_finance", True))
     large_cap_threshold = float(filter_cfg.get("large_cap_threshold", 1000) or 0)
     log_filtered_companies = bool(filter_cfg.get("log_filtered_companies", True))
+    protect_shrink = bool(filter_cfg.get("protect_shrink", True))
 
     # 先输出未处理版本（保留 LLM 原始结果，不做任何过滤/清洗）
     if raw_filename:
@@ -304,7 +327,7 @@ def export_to_excel(
             Path(output_path) if output_path else _get_desktop_path()
         )
         raw_path = raw_dir / raw_filename
-        saved_raw = _write_raw_excel(items, raw_path)
+        saved_raw = _write_raw_excel(items, raw_path, protect_shrink=protect_shrink)
         logger.info(f"[Excel导出] 未处理报表已保存: {saved_raw}")
 
     # 第一层过滤：股票板块过滤（全是港股/创业板/科创板/北交所的排除）
@@ -657,7 +680,9 @@ def export_to_excel(
     ws.auto_filter.ref = ws.dimensions
 
     # 保存（目标被 Excel 占用时自动改存）
-    saved_path = _safe_save_workbook(wb, filepath)
+    saved_path = _safe_save_workbook(
+        wb, filepath, protect_shrink=protect_shrink
+    )
     wb.close()
     stats["final"] = len(sorted_items)
     stats["output"] = saved_path

@@ -154,6 +154,23 @@ class ExcelExportTest(unittest.TestCase):
             saved = _safe_save_workbook(wb, target)
         self.assertIn("_locked_", saved)
 
+    def test_smaller_report_does_not_overwrite_larger(self):
+        from openpyxl import Workbook
+
+        out = Path(tempfile.mkdtemp())
+        target = out / "news.xlsx"
+        big = Workbook()
+        for i in range(10):
+            big.active.append([i])
+        _safe_save_workbook(big, target)
+        small = Workbook()
+        small.active.append(["only"])
+        saved = _safe_save_workbook(small, target, protect_shrink=True)
+        self.assertIn("_partial_", saved)
+        old = load_workbook(target, read_only=True)
+        self.assertEqual(old.active.max_row, 10)
+        old.close()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
