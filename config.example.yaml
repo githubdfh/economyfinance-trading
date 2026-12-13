@@ -103,18 +103,19 @@ llm:
   # 安全提示：真实 Key 请优先用环境变量注入，避免明文提交进 git。
   #   PowerShell:  $env:DASHSCOPE_API_KEY = "sk-..."
   #   也支持 LLM_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY。
+  #   Token Plan 专用 Key 可用 QWEN_TOKEN_PLAN_API_KEY / TOKEN_PLAN_API_KEY。
   #   此处留空即可自动读取环境变量。
   api_key: ""
-  # API 地址（阿里云 DashScope OpenAI 兼容模式）
-  base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
-  # 模型 ID 以百炼控制台为准；切换模型时建议同时切换 results_dir
-  model: "qwen4-35b-a3b"
+  # 千问 Token Plan 中国区端点；新加坡/国际版见官方文档
+  base_url: "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
+  # 模型 ID 以控制台为准；切换模型时建议同时切换 results_dir
+  model: "qwen4-max"
   # 单次请求最大输出 token
   max_tokens: 16000
-  # 成本估算单价（每百万 token，按服务商账单填写）
+  # 成本估算单价（每百万 token）；Token Plan 按 credits 计费，这里仅作按量价估算
   pricing:
-    input_price_per_m: 0.2
-    output_price_per_m: 0.8
+    input_price_per_m: 10
+    output_price_per_m: 30
   # 每批分析的资讯条数
   batch_size: 30
   # 并行请求数（受 Qwen RPM/TPM 限制，建议 4-8）

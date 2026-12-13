@@ -1,7 +1,7 @@
 # 版本记录（CHANGELOG）
 
 > 项目：股票交易信号捕捉系统 / 财经讯息收集模块
-> 当前版本：**v0.12.1**（2026-12-12）
+> 当前版本：**v0.12.2**（2026-12-14）
 
 ## 关于版本号
 
@@ -26,6 +26,7 @@
 
 | 版本 | 日期 | 类型 | 主题 | 关键结果 |
 |------|------|------|------|----------|
+| **v0.12.2** | 2026-12-14 | 配置 | 切换到千问 Token Plan + qwen4-max | 端点/模型/价格/Key 解析 |
 | **v0.12.1** | 2026-12-12 | 验证 | 实时模式 10 分钟长跑 | 内存 60.8→61.0 MB |
 | **v0.12.0** | 2026-12-12 | 压测 | 1000 条压力测试与计划任务 | 528 条分析、成本 0.067 元 |
 | **v0.11.9** | 2026-12-12 | 修复 | 500 条压力测试与去重边界 | 高星不再整组豁免 |
@@ -149,6 +150,46 @@
 ---
 
 ## 三、详细版本记录
+
+### v0.12.2（2026-12-14）— 切换到千问 Token Plan + qwen4-max
+
+**配置变更**
+
+- `base_url` 改为 Token Plan 中国区端点：
+  ```yaml
+  base_url: "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
+  ```
+- `model` 改为：
+  ```yaml
+  model: "qwen4-max"
+  ```
+- `batch_size` 30 → 15；
+- `concurrency` 8 → 4；
+- 价格改为 qwen4-max 按量原价（元/百万 token）：
+  ```yaml
+  pricing:
+    input_price_per_m: 10
+    output_price_per_m: 30
+  ```
+- `results_dir` 改为 `./output/qwen4max`，避免命中旧模型的缓存指纹。
+
+**Key 解析**
+
+- `base_url` 含 `token-plan` / `qwencloud` 时，按顺序读取：
+  ```text
+  QWEN_TOKEN_PLAN_API_KEY
+  TOKEN_PLAN_API_KEY
+  DASHSCOPE_API_KEY
+  ```
+- 新增对应单元测试。
+
+**验证**
+
+- 配置 YAML 可正常加载；
+- 57 项单元测试通过；
+- 用现有 `DASHSCOPE_API_KEY` 请求 Token Plan 端点返回 401，说明该 Key 不是 Token Plan 凭证，需要换成 Token Plan 专用 Key。
+
+---
 
 ### v0.12.1（2026-12-12）— 实时模式 10 分钟长跑
 

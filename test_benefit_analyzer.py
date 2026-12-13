@@ -36,6 +36,14 @@ class BenefitAnalyzerTest(unittest.TestCase):
             self.assertEqual(resolve_api_key({}), "llm")
             self.assertEqual(resolve_api_key({"api_key": "cfg"}), "cfg")
 
+    def test_token_plan_key_resolution(self):
+        with patch.dict("os.environ", {"QWEN_TOKEN_PLAN_API_KEY": "tp"}, clear=True):
+            key = resolve_api_key({
+                "provider": "openai",
+                "base_url": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+            })
+            self.assertEqual(key, "tp")
+
     def test_qwen_extra_body(self):
         client = LLMClient(
             api_key="x",

@@ -25,7 +25,14 @@ def resolve_api_key(config: Optional[dict] = None) -> str:
     if provider in ("anthropic", "claude", "volcengine", "ark"):
         candidates.append(os.environ.get("ANTHROPIC_API_KEY"))
     elif provider in ("openai", "gpt"):
-        if "dashscope" in base_url or "aliyun" in base_url:
+        if (
+            "dashscope" in base_url
+            or "aliyun" in base_url
+            or "token-plan" in base_url
+            or "qwencloud" in base_url
+        ):
+            candidates.append(os.environ.get("QWEN_TOKEN_PLAN_API_KEY"))
+            candidates.append(os.environ.get("TOKEN_PLAN_API_KEY"))
             candidates.append(os.environ.get("DASHSCOPE_API_KEY"))
         else:
             candidates.append(os.environ.get("OPENAI_API_KEY"))
