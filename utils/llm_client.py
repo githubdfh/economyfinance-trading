@@ -13,17 +13,17 @@ from typing import Any, Dict, List, Optional
 from loguru import logger
 
 
-def resolve_api_key(config: Optional[dict] = None) -> str:
-    """按 provider 解析 API Key，避免把一家厂商的 Key 发到另一家。"""
+def resolve_api_key_with_source(config: Optional[dict] = None) -> tuple:
+    """返回 (key, 来源名)。来源名用于日志，避免把 Key 本身打出来。"""
     config = config or {}
     provider = str(config.get("provider") or "").lower()
     base_url = str(config.get("base_url") or "").lower()
     candidates = [
-        config.get("api_key"),
-        os.environ.get("LLM_API_KEY"),
+        ("config.llm.api_key", config.get("api_key")),
+        ("LLM_API_KEY", os.environ.get("LLM_API_KEY")),
     ]
     if provider in ("anthropic", "claude", "volcengine", "ark"):
-        candidates.append(os.environ.get("ANTHROPIC_API_KEY"))
+        candidates.append(("ANTHROPIC_API_KEY", os.environ.get("ANTHROPIC_API_KEY")))
     elif provider in ("openai", "gpt"):
         if (
             "dashscope" in base_url
@@ -31,21 +31,36 @@ def resolve_api_key(config: Optional[dict] = None) -> str:
             or "token-plan" in base_url
             or "qwencloud" in base_url
         ):
-            candidates.append(os.environ.get("QWEN_TOKEN_PLAN_API_KEY"))
-            candidates.append(os.environ.get("TOKEN_PLAN_API_KEY"))
-            candidates.append(os.environ.get("DASHSCOPE_API_KEY"))
+            if "token-plan" in base_url:
+                # Token Plan 与按量计费的 Key 不通用，专用 Key 优先
+                candidates.append(
+                    ("QWEN_TOKEN_PLAN_API_KEY", os.environ.get("QWEN_TOKEN_PLAN_API_KEY"))
+                )
+                candidates.append(
+                    ("TOKEN_PLAN_API_KEY", os.environ.get("TOKEN_PLAN_API_KEY"))
+                )
+            candidates.append(("DASHSCOPE_API_KEY", os.environ.get("DASHSCOPE_API_KEY")))
         else:
-            candidates.append(os.environ.get("OPENAI_API_KEY"))
+            candidates.append(("OPENAI_API_KEY", os.environ.get("OPENAI_API_KEY")))
     else:
         candidates.extend([
-            os.environ.get("DASHSCOPE_API_KEY"),
-            os.environ.get("OPENAI_API_KEY"),
-            os.environ.get("ANTHROPIC_API_KEY"),
+            ("DASHSCOPE_API_KEY", os.environ.get("DASHSCOPE_API_KEY")),
+            ("OPENAI_API_KEY", os.environ.get("OPENAI_API_KEY")),
+            ("ANTHROPIC_API_KEY", os.environ.get("ANTHROPIC_API_KEY")),
         ])
-    for value in candidates:
+    for name, value in candidates:
         if value:
-            return str(value)
-    return ""
+            return str(value), name
+    return "", ""
+
+
+def resolve_api_key(config: Optional[dict] = None) -> str:
+    """按 provider 解析 API Key，避免把一家厂商的 Key 发到另一家。"""
+    return resolve_api_key_with_source(config)[0]
+
+
+def key_looks_like_token_plan(key: str) -> bool:
+    return str(key or "").startswith("sk-sp-")
 
 
 class LLMClient:

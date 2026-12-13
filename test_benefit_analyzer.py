@@ -44,6 +44,21 @@ class BenefitAnalyzerTest(unittest.TestCase):
             })
             self.assertEqual(key, "tp")
 
+    def test_token_plan_prefers_plan_key_over_dashscope(self):
+        from utils.llm_client import resolve_api_key_with_source
+
+        with patch.dict(
+            "os.environ",
+            {"QWEN_TOKEN_PLAN_API_KEY": "tp", "DASHSCOPE_API_KEY": "ds"},
+            clear=True,
+        ):
+            key, source = resolve_api_key_with_source({
+                "provider": "openai",
+                "base_url": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+            })
+            self.assertEqual(key, "tp")
+            self.assertEqual(source, "QWEN_TOKEN_PLAN_API_KEY")
+
     def test_qwen_extra_body(self):
         client = LLMClient(
             api_key="x",

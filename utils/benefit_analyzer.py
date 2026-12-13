@@ -336,7 +336,7 @@ class BenefitAnalyzer:
                         )
                         return apply_results(batch, results)
                     except Exception as e:
-                        logger.error(f"[利好分析] 批次分析失败: {e}")
+                        self._log_llm_error(e)
                         return 0, len(batch)
 
             outcomes = await asyncio.gather(*(run_batch(b) for b in batches))
@@ -362,7 +362,7 @@ class BenefitAnalyzer:
                         f"匹配 {total_analyzed}/{len(to_analyze)}，未匹配 {total_missing}"
                     )
                 except Exception as e:
-                    logger.error(f"[利好分析] 批次分析失败: {e}")
+                    self._log_llm_error(e)
                     total_missing += len(batch)
 
         # 跨批次的最终去重：前面每批各做一次，仍无法比较不同批次。
@@ -554,6 +554,30 @@ class BenefitAnalyzer:
                     if any(row[0] is x[0] for x in remove):
                         candidates[idx] = (row[0], row[1], [])
         return candidates
+
+    def _log_llm_error(self, error: Exception) -> None:
+        """把常见 LLM 报错翻译成可执行提示。"""
+        text = str(error)
+        logger.error(f"[利好分析] 批次分析失败: {text}")
+        if "401" in text or "Invalid API-key" in text:
+            base_url = str(getattr(self.llm, "base_url", "") or "")
+            model = str(getattr(self.llm, "model", "") or "")
+            logger.error(
+                "[利好分析] 鉴权失败。请检查："
+                f"端点={base_url or '未配置'}，模型={model or '未配置'}；"
+                "Token Plan 端点必须用 Token Plan 专用 Key"
+                "（QWEN_TOKEN_PLAN_API_KEY，sk-sp- 开头），"
+                "按量计费的 DASHSCOPE_API_KEY 不能用于该端点"
+            )
+        elif "model" in text.lower() and ("not found" in text.lower() or "invalid" in text.lower()):
+            logger.error(
+                f"[利好分析] 模型 ID 可能不正确: "
+                f"{getattr(self.llm, 'model', '')}"
+            )
+        elif "404" in text:
+            logger.error(
+                f"[利好分析] 端点可能不正确: {getattr(self.llm, 'base_url', '')}"
+            )
 
     def _dedup_run_items(self, items) -> None:
         """对本次运行的全部 items 做跨批去重（含缓存命中项）。"""

@@ -749,7 +749,7 @@ class SignalCollector:
 
         返回: True = LLM 分析成功；False = 不可用/失败，调用方应回退规则模式
         """
-        from utils.llm_client import LLMClient, resolve_api_key
+        from utils.llm_client import LLMClient
         from utils.benefit_analyzer import BenefitAnalyzer
 
         # 检查开关
@@ -758,10 +758,20 @@ class SignalCollector:
             return False
 
         # 检查 API key
-        api_key = resolve_api_key(llm_cfg)
+        from utils.llm_client import resolve_api_key_with_source
+
+        api_key, key_source = resolve_api_key_with_source(llm_cfg)
         if not api_key:
             logger.warning("[利好分析] LLM 模式未配置 API Key")
             return False
+
+        base_url = str(llm_cfg.get("base_url") or "")
+        logger.info(f"[利好分析] API Key 来源: {key_source or '未知'}")
+        if "token-plan" in base_url.lower() and key_source == "DASHSCOPE_API_KEY":
+            logger.warning(
+                "[利好分析] 当前端点是 Token Plan，但用的是 DASHSCOPE_API_KEY；"
+                "两者不通用，401 时请设置 QWEN_TOKEN_PLAN_API_KEY"
+            )
 
         model = llm_cfg.get("model", "claude-sonnet-5")
         provider = llm_cfg.get("provider", "anthropic")
