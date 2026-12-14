@@ -94,7 +94,7 @@ class BenefitAnalyzerTest(unittest.TestCase):
         )
         text = analyzer._build_news_text([item])
         self.assertIn("……", text)
-        self.assertIn("重要性: 5", text)
+        self.assertIn("|5|", text)
         self.assertEqual(analyzer.max_analyze, 0)
 
     def test_batch_dedup_keeps_highest_priority(self):
@@ -254,8 +254,8 @@ class BenefitAnalyzerTest(unittest.TestCase):
             def chat_json(self, prompt, **kwargs):
                 ids = []
                 for line in prompt.splitlines():
-                    if "ID:" in line:
-                        ids.append(line.split("ID:", 1)[1].strip())
+                    if line.startswith("[") and "|" in line:
+                        ids.append(line.split("] ", 1)[1].split("|")[0].strip())
                 return [
                     {
                         "id": x,
