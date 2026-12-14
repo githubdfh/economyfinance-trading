@@ -4,6 +4,8 @@
 
 > 当前版本：**v0.12.10**（2026-12-14）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.1 补充），复验说明见 [annotation/README.md](annotation/README.md)。
 
+> 长期维护先读 [docs/core-bible.md](docs/core-bible.md)：铁律、坑位清单、性能账本、发布流程。
+
 ## 功能特性
 
 - **6 大主流财经信源**：金十数据、财联社、东方财富、格隆汇、同花顺、证券时报
