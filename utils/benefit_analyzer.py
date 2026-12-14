@@ -65,6 +65,8 @@ _USER_PROMPT_TEMPLATE = """请分析以下财经资讯，对每条资讯判断�
 
 如果资讯无法判断利好哪些公司，benefit_companies 返回空数组。
 
+每条资讯的格式: [序号] ID|来源|重要性|标题|内容
+
 === 资讯列表 ===
 
 {news_list}
@@ -179,19 +181,22 @@ class BenefitAnalyzer:
         return hashlib.md5(text.encode("utf-8")).hexdigest()
 
     def _build_news_text(self, items: List[NewsItem]) -> str:
-        """构建资讯列表文本"""
+        """构建资讯列表：每条压成一行 [序号] ID|来源|重要性|标题|内容。
+
+        旧格式每个字段一行、带缩进和中文标签，实测 1564 条光是标签和空行就
+        占了 88k 字符。这里只改用户侧的排版（system prompt 不动，缓存指纹照旧）。
+        """
         lines = []
         for i, item in enumerate(items, 1):
-            title = item.title or "(无标题)"
-            content = self._clip_content(item)
+            title = (item.title or "(无标题)").replace("\n", " ").strip()
+            content = self._clip_content(item).replace("\n", " ").strip()
+            if content == title:
+                content = ""
             source = item.source_name or item.source
-            lines.append(f"【资讯{i}】ID: {item.id}")
-            lines.append(f"  来源: {source}")
-            lines.append(f"  重要性: {item.importance}")
-            lines.append(f"  标题: {title}")
+            line = f"[{i}] {item.id}|{source}|{item.importance}|{title}"
             if content:
-                lines.append(f"  内容: {content}")
-            lines.append("")
+                line += f"|{content}"
+            lines.append(line)
         return "\n".join(lines)
 
     def _clip_content(self, item: NewsItem) -> str:
