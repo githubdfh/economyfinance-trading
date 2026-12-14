@@ -59,6 +59,7 @@ class SQLiteStorage:
         self.db_path = db_path
         Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         self._conn = None
+        self._known_keys = None
 
     async def _db(self):
         """复用同一条连接。
@@ -81,6 +82,20 @@ class SQLiteStorage:
                 await self._conn.close()
             finally:
                 self._conn = None
+                self._known_keys = None
+
+    async def _existing_keys(self) -> set:
+        """(source, source_id) 全集，懒加载一次。
+
+        重复运行时 2000+ 条全都已在库里，逐条 INSERT OR IGNORE + commit 要
+        0.5s；先在内存里判存在，命中就不碰数据库。
+        """
+        if self._known_keys is None:
+            db = await self._db()
+            async with db.execute("SELECT source, source_id FROM news") as cur:
+                rows = await cur.fetchall()
+            self._known_keys = {(row[0], row[1]) for row in rows}
+        return self._known_keys
 
     async def init_db(self):
         """初始化数据库表（含旧库字段迁移）"""
@@ -106,6 +121,9 @@ class SQLiteStorage:
 
     async def save(self, item: NewsItem) -> bool:
         """保存单条新闻，已存在则忽略（返回 False）"""
+        known = await self._existing_keys()
+        if (item.source, item.id) in known:
+            return False
         sql = """
             INSERT OR IGNORE INTO news
             (source_id, source, source_name, title, content, url,
@@ -140,6 +158,7 @@ class SQLiteStorage:
             await db.commit()
             inserted = cur.rowcount > 0
             await cur.close()
+            known.add((item.source, item.id))
             return inserted
         except Exception as e:
             logger.error(f"保存新闻失败 [{item.source}]: {e}")

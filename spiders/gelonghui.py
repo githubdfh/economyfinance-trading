@@ -103,7 +103,7 @@ class GelonghuiSpider(BaseSpider):
         return items
 
     PAGE_LIMIT = 15
-    PARALLEL_SEGMENTS = 12
+    PARALLEL_SEGMENTS = 16
 
     @staticmethod
     def _live_id(item: NewsItem) -> int:

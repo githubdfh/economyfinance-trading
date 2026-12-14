@@ -22,7 +22,7 @@ class THSSpider(BaseSpider):
     source_id = "ths"
     source_name = "同花顺"
     default_interval = 8.0
-    page_parallel = 5
+    page_parallel = 12
 
     # 7x24快讯接口
     FLASH_URL = "https://news.10jqka.com.cn/tapp/news/push/stock"

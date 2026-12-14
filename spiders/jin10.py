@@ -28,7 +28,7 @@ class Jin10Spider(BaseSpider):
     """金十数据爬虫"""
 
     source_id = "jin10"
-    SLICES = 8
+    SLICES = 16
     source_name = "金十数据"
     default_interval = 5.0
 
