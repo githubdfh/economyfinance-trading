@@ -26,8 +26,23 @@ from utils.importance import color as importance_color
 from utils.importance import label as importance_label
 
 
+_PARSE_CACHE: Dict[tuple, List[dict]] = {}
+
+
 def parse_jsonl_file(file_path: str) -> List[dict]:
-    """解析 JSONL 文件，返回新闻列表"""
+    """解析 JSONL 文件，返回新闻列表。
+
+    按 (路径, 大小, mtime) 缓存：一次导出会为 incomplete / significant
+    两个目标各解析同样的 4 个日文件，缓存后只解析一遍。
+    """
+    try:
+        st = os.stat(file_path)
+        key = (file_path, st.st_size, st.st_mtime_ns)
+    except OSError:
+        key = None
+    if key is not None and key in _PARSE_CACHE:
+        return _PARSE_CACHE[key]
+
     news_list = []
     with open(file_path, 'r', encoding='utf-8') as f:
         # 按 \n 读取（file 迭代本身只按 \n），避免 splitlines 误拆 U+2028
@@ -39,6 +54,10 @@ def parse_jsonl_file(file_path: str) -> List[dict]:
                     news_list.append(data)
                 except json.JSONDecodeError as e:
                     logger.warning(f"JSONL 解析错误：{file_path} - {e}")
+    if key is not None:
+        if len(_PARSE_CACHE) > 16:
+            _PARSE_CACHE.clear()
+        _PARSE_CACHE[key] = news_list
     return news_list
 
 

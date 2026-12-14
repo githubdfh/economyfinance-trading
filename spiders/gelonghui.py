@@ -103,7 +103,7 @@ class GelonghuiSpider(BaseSpider):
         return items
 
     PAGE_LIMIT = 15
-    PARALLEL_SEGMENTS = 6
+    PARALLEL_SEGMENTS = 12
 
     @staticmethod
     def _live_id(item: NewsItem) -> int:
@@ -137,18 +137,54 @@ class GelonghuiSpider(BaseSpider):
         if not latest:
             return []
 
-        # 二分：找 id，使该页最新一条的时间 <= start_time（已经翻到窗口起点）
-        lo, hi = 0, latest
+        # 插值定位窗口起点的 liveId：id 与时间近似线性，先用第一页估速率，
+        # 再用割线法逼近（纯二分要 ~16 次探测，插值 3~5 次）。
+        lo, hi = None, latest
+        times_first = sorted(i.publish_time for i in first if i.publish_time)
+        ids_first = sorted(self._live_id(i) for i in first if self._live_id(i))
+        t_hi = times_first[-1] if times_first else 0.0
+        rate = 1.0
+        if len(times_first) > 1 and times_first[-1] > times_first[0] and ids_first:
+            rate = max(1.0, (ids_first[-1] - ids_first[0]) / (times_first[-1] - times_first[0]))
+        t_lo = None
         budget = max(1, max_pages)
-        while hi - lo > 50 and budget > 0:
-            mid = (lo + hi) // 2
-            page = await probe(mid)
+        while budget > 0:
+            if lo is None:
+                guess = int(hi - rate * max(0.0, t_hi - start_time))
+            else:
+                if hi - lo <= 50:
+                    break
+                if t_lo is not None and t_hi > t_lo:
+                    guess = int(lo + (start_time - t_lo) / (t_hi - t_lo) * (hi - lo))
+                else:
+                    guess = (lo + hi) // 2
+            guess = max(1, min(guess, hi - 1))
+            if lo is not None:
+                guess = max(lo + 1, guess)
+            page = await probe(guess)
             budget -= 1
             times = [i.publish_time for i in page if i.publish_time]
-            if times and max(times) > start_time:
-                hi = mid
+            if not times:
+                lo, t_lo = guess, start_time - 1
+                continue
+            newest = max(times)
+            if newest > start_time:
+                hi, t_hi = guess, newest
             else:
-                lo = mid
+                lo, t_lo = guess, newest
+
+        if lo is None:
+            # 插值没找到下界：退回二分
+            lo, hi = 0, latest
+            while hi - lo > 50 and budget > 0:
+                mid = (lo + hi) // 2
+                page = await probe(mid)
+                budget -= 1
+                times = [i.publish_time for i in page if i.publish_time]
+                if times and max(times) > start_time:
+                    hi = mid
+                else:
+                    lo = mid
         boundary = lo
 
         K = max(1, min(self.PARALLEL_SEGMENTS, max_pages))

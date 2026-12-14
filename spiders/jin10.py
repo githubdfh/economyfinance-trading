@@ -28,6 +28,7 @@ class Jin10Spider(BaseSpider):
     """金十数据爬虫"""
 
     source_id = "jin10"
+    SLICES = 8
     source_name = "金十数据"
     default_interval = 5.0
 
@@ -101,86 +102,102 @@ class Jin10Spider(BaseSpider):
         3. 只有历史侧一条都没拿到时才退化为基类翻页，并明确记录原因。
         """
         collected: dict[str, NewsItem] = {}
-        seen_history_ids: set[str] = set()
         pages = 0
         last_error = ""
 
         # max_time 是"含"的（会重复返回游标那一条），靠 ID 去重即可
         now_ts = datetime.now(CST).timestamp()
-        cursor_dt = datetime.fromtimestamp(min(end_time, now_ts), CST)
+        window_end = min(end_time, now_ts)
+        window_start = start_time
 
-        while pages < max_pages:
-            cursor = cursor_dt.strftime("%Y-%m-%d %H:%M:%S")
-            try:
-                rows = await self._fetch_history_page(cursor)
-            except Exception as e:
-                status = getattr(getattr(e, "response", None), "status_code", None)
-                last_error = f"{type(e).__name__}: {e}"
-                # 404/403/429/5xx/超时都只影响"当前这一页"：
-                # 已经拿到的窗口数据保留，不再像旧逻辑那样整体放弃。
-                if status == 404:
+        async def walk(s_start: float, s_end: float):
+            """从一个时间切片的末端向过去走 max_time 游标，直到 oldest < s_start。"""
+            found: dict[str, NewsItem] = {}
+            seen_history_ids: set[str] = set()
+            n_pages = 0
+            error = ""
+            cursor_dt = datetime.fromtimestamp(min(s_end, now_ts), CST)
+            while n_pages < max_pages:
+                cursor = cursor_dt.strftime("%Y-%m-%d %H:%M:%S")
+                try:
+                    rows = await self._fetch_history_page(cursor)
+                except Exception as e:
+                    status = getattr(getattr(e, "response", None), "status_code", None)
+                    error = f"{type(e).__name__}: {e}"
+                    if status == 404:
+                        logger.warning(
+                            f"[金十数据] 历史接口 404（max_time={cursor}），保留已抓到 {len(found)} 条"
+                        )
+                    elif status in (403, 429):
+                        logger.warning(
+                            f"[金十数据] 历史接口被限流/反爬（HTTP {status}，max_time={cursor}），"
+                            f"保留已抓到 {len(found)} 条"
+                        )
+                    elif status is not None and status >= 500:
+                        logger.warning(
+                            f"[金十数据] 历史接口服务异常（HTTP {status}，max_time={cursor}），"
+                            f"保留已抓到 {len(found)} 条"
+                        )
+                    else:
+                        logger.warning(
+                            f"[金十数据] 历史接口请求失败（max_time={cursor}）：{error}，"
+                            f"保留已抓到 {len(found)} 条"
+                        )
+                    break
+
+                if not rows:
+                    break
+
+                n_pages += 1
+                page_ids = {str(r.get("id", "")) for r in rows if r.get("id")}
+                new_ids = page_ids - seen_history_ids
+                seen_history_ids |= page_ids
+
+                page_times = []
+                for entry in rows:
+                    entry_time = parse_time(entry.get("time", "") or entry.get("pub_time", ""))
+                    if entry_time:
+                        page_times.append(entry_time)
+
+                    item = self._entry_to_item(entry)
+                    if not item or not item.publish_time:
+                        continue
+                    if start_time <= item.publish_time <= end_time and item.id not in found:
+                        found[item.id] = item
+
+                if not page_times:
+                    break
+
+                oldest = min(page_times)
+                if not new_ids and n_pages > 1:
                     logger.warning(
-                        f"[金十数据] 历史接口 404（max_time={cursor}），"
-                        f"保留已抓到 {len(collected)} 条，改用最新页兜底"
+                        f"[金十数据] 历史接口分页未前进（max_time={cursor}），停止回补"
                     )
-                elif status in (403, 429):
-                    logger.warning(
-                        f"[金十数据] 历史接口被限流/反爬（HTTP {status}，max_time={cursor}），"
-                        f"保留已抓到 {len(collected)} 条"
-                    )
-                elif status is not None and status >= 500:
-                    logger.warning(
-                        f"[金十数据] 历史接口服务异常（HTTP {status}，max_time={cursor}），"
-                        f"保留已抓到 {len(collected)} 条"
-                    )
-                else:
-                    logger.warning(
-                        f"[金十数据] 历史接口请求失败（max_time={cursor}）：{last_error}，"
-                        f"保留已抓到 {len(collected)} 条"
-                    )
-                break
+                    break
 
-            if not rows:
-                logger.debug(f"[金十数据] {cursor} 之前的页面为空，回补结束")
-                break
+                if oldest < s_start:
+                    break
 
-            pages += 1
-            page_ids = {str(r.get("id", "")) for r in rows if r.get("id")}
-            new_ids = page_ids - seen_history_ids
-            seen_history_ids |= page_ids
+                next_dt = datetime.fromtimestamp(oldest, CST)
+                if next_dt >= cursor_dt:
+                    break
+                cursor_dt = next_dt
+            return found, n_pages, error
 
-            page_times = []
-            for entry in rows:
-                entry_time = parse_time(entry.get("time", "") or entry.get("pub_time", ""))
-                if entry_time:
-                    page_times.append(entry_time)
-
-                item = self._entry_to_item(entry)
-                if not item or not item.publish_time:
-                    continue
-                if start_time <= item.publish_time <= end_time and item.id not in collected:
-                    collected[item.id] = item
-
-            if not page_times:
-                logger.debug(f"[金十数据] {cursor} 页面条目均无时间字段，回补结束")
-                break
-
-            oldest = min(page_times)
-            # 本页没有任何新 ID，说明接口忽略了 max_time 游标；必须停，
-            # 否则会在同一页上无限循环。
-            if not new_ids and pages > 1:
-                logger.warning(
-                    f"[金十数据] 历史接口分页未前进（max_time={cursor}），停止回补"
-                )
-                break
-
-            if oldest < start_time:
-                break
-
-            next_dt = datetime.fromtimestamp(oldest, CST)
-            if next_dt >= cursor_dt:
-                break
-            cursor_dt = next_dt
+        # 把窗口按时间切成 K 段，各段独立走 max_time 游标并并发——游标值是时间，
+        # 所以每段可以各自从段末开始，无需前一段的结果。
+        K = max(1, min(int(getattr(self, "SLICES", 6)), max(1, max_pages)))
+        if window_end > window_start:
+            outs = await asyncio.gather(*(
+                walk(window_start + (window_end - window_start) * i / K,
+                     window_start + (window_end - window_start) * (i + 1) / K)
+                for i in range(K)
+            ))
+            for found, n_pages, error in outs:
+                collected.update(found)
+                pages += n_pages
+                if error:
+                    last_error = error
 
         # 合并最新页：历史游标可能还没收录刚发布的几条
         try:
