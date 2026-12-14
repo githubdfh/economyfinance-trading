@@ -123,10 +123,6 @@ def load_non_trading_days(years: Iterable[int] | None = None) -> Set[date]:
     return result
 
 
-def is_covered(year: int) -> bool:
-    return int(year) in _CALENDAR
-
-
 def parse_latest_year(html: str) -> int | None:
     """从交易所休市安排页面提取最大的年份。"""
     years = [int(x) for x in re.findall(r"(\d{4})\s*年\s*休市安排", html or "")]

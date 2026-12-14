@@ -186,16 +186,6 @@ def _is_finance_stock(name: str = "", code: str = "") -> bool:
     return False
 
 
-def _is_all_finance_benefit(benefit_stocks: List[dict]) -> bool:
-    """判断利好公司是否全是金融类"""
-    if not benefit_stocks:
-        return True
-    return all(
-        _is_finance_stock(b.get("name", ""), b.get("code", ""))
-        for b in benefit_stocks
-    )
-
-
 def _format_benefit(benefit_stocks: List[dict]) -> str:
     """将利好公司列表格式化为可读字符串"""
     if not benefit_stocks:

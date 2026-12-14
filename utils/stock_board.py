@@ -102,23 +102,6 @@ def has_mainland_stocks(codes: List[str]) -> bool:
     return False
 
 
-def is_all_non_main(codes: List[str]) -> bool:
-    """
-    判断股票列表是否全部都是非主板（港股/创业板/科创板/北交所/未知）。
-
-    注意：空列表也算"没有主板股票"，但调用方需要自己判断空列表的情况。
-    """
-    if not codes:
-        return True
-
-    for code in codes:
-        board = get_stock_board(code)
-        if board == 'main':
-            return False
-
-    return True
-
-
 def filter_news_by_stocks(codes: List[str]) -> bool:
     """
     判断一条资讯是否有效（是否有 A 股主板关联股票）。

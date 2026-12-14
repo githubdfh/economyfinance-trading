@@ -8,6 +8,7 @@
   参数: limit, page
   返回: {statusCode, message, totalCount, result: [{id, title, content, createTime, level, stockList, subjects, ...}]}
 """
+import asyncio
 import re
 from typing import List, Optional
 
@@ -99,6 +100,91 @@ class GelonghuiSpider(BaseSpider):
                 return []
 
         items.sort(key=lambda x: x.publish_time, reverse=True)
+        return items
+
+    PAGE_LIMIT = 15
+    PARALLEL_SEGMENTS = 6
+
+    @staticmethod
+    def _live_id(item: NewsItem) -> int:
+        raw = str((item.raw_data or {}).get("id") or item.id or "")
+        raw = raw.rsplit("_", 1)[-1]
+        try:
+            return int(raw)
+        except ValueError:
+            return 0
+
+    async def fetch_range(self, start_time: float, end_time: float, max_pages: int = 20):
+        """并行回补：先二分定位窗口起点的 liveId，再把 id 区间切成 K 段并发走游标。
+
+        原实现只能顺着 liveId 一页页往前翻（75 页 × 0.16s ≈ 12 秒）。liveId 单调
+        递减，所以可以按 id 区间切段并发拉取；结果按 id 去重再按时间过滤，
+        与串行抓取等价。
+        """
+        limit = self.PAGE_LIMIT
+
+        async def probe(cursor: int):
+            try:
+                return await self._fetch_channel(self.history_channel, limit=limit, live_id=str(cursor))
+            except Exception as e:
+                logger.debug(f"[格隆汇] liveId={cursor} 抓取失败: {e}")
+                return []
+
+        first = await self._fetch_channel(self.history_channel, limit=limit)
+        if not first:
+            return []
+        latest = max((self._live_id(i) for i in first), default=0)
+        if not latest:
+            return []
+
+        # 二分：找 id，使该页最新一条的时间 <= start_time（已经翻到窗口起点）
+        lo, hi = 0, latest
+        budget = max(1, max_pages)
+        while hi - lo > 50 and budget > 0:
+            mid = (lo + hi) // 2
+            page = await probe(mid)
+            budget -= 1
+            times = [i.publish_time for i in page if i.publish_time]
+            if times and max(times) > start_time:
+                hi = mid
+            else:
+                lo = mid
+        boundary = lo
+
+        K = max(1, min(self.PARALLEL_SEGMENTS, max_pages))
+        cuts = [latest + 1]
+        for j in range(1, K):
+            cuts.append(boundary + (latest + 1 - boundary) * (K - j) // K)
+        cuts.append(boundary)
+
+        async def walk(top: int, bottom: int) -> dict:
+            out = {}
+            cursor = top
+            while cursor > bottom:
+                page = await probe(cursor)
+                if not page:
+                    break
+                nums = [self._live_id(it) for it in page if self._live_id(it)]
+                for it in page:
+                    out[it.id] = it
+                if not nums:
+                    break
+                nxt = min(nums)
+                if nxt >= cursor:  # 游标没有前进，避免死循环
+                    break
+                cursor = nxt
+            return out
+
+        buckets = await asyncio.gather(*(walk(cuts[j], cuts[j + 1]) for j in range(K)))
+        merged = {i.id: i for i in first}
+        for bucket in buckets:
+            merged.update(bucket)
+        items = [
+            it for it in merged.values()
+            if it.publish_time and start_time <= it.publish_time <= end_time
+        ]
+        items.sort(key=lambda x: x.publish_time, reverse=True)
+        logger.info(f"[格隆汇] 并行回补：{K} 段，窗口内 {len(items)} 条")
         return items
 
     async def _fetch_channel(self, channel: str, page: int = 1, limit: int = 50,

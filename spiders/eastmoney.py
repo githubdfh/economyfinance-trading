@@ -23,6 +23,7 @@ class EastMoneySpider(BaseSpider):
     source_id = "eastmoney"
     source_name = "东方财富"
     default_interval = 5.0
+    page_parallel = 5
 
     # 快讯栏目 ID 映射
     COLUMN_MAP = {

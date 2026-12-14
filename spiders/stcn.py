@@ -23,6 +23,7 @@ class STCNSpider(BaseSpider):
     source_id = "stcn"
     source_name = "证券时报"
     default_interval = 10.0
+    page_parallel = 5
 
     # 快讯列表（JSON格式）
     KUAIXUN_URL = "https://www.stcn.com/article/list.html"

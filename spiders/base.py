@@ -41,6 +41,9 @@ class BaseSpider(ABC):
         """抓取最新一批消息，按时间倒序返回"""
         raise NotImplementedError
 
+    # 无状态页码型接口可以一次并发预取多页；游标型接口保持 1（串行）
+    page_parallel: int = 1
+
     async def fetch_range(
         self, start_time: float, end_time: float, max_pages: int = 20
     ) -> List[NewsItem]:
@@ -60,53 +63,66 @@ class BaseSpider(ABC):
         """
         all_items = []
         seen_ids = set()
-        reached_start = False
+        window = max(1, int(getattr(self, "page_parallel", 1) or 1))
+        page = 1
+        stop = False
 
-        for page in range(1, max_pages + 1):
-            page_items = await self._fetch_page(page)
-            if not page_items:
-                break
+        while page <= max_pages and not stop:
+            pages = list(range(page, min(page + window - 1, max_pages) + 1))
+            if len(pages) == 1:
+                results = [await self._fetch_page(pages[0])]
+            else:
+                results = await asyncio.gather(
+                    *(self._fetch_page(p) for p in pages), return_exceptions=True
+                )
+            for page_items in results:
+                if isinstance(page_items, BaseException):
+                    raise page_items
+                if not page_items:
+                    stop = True
+                    break
 
-            # 按时间倒序排列（确保排序正确）
-            page_items.sort(key=lambda x: x.publish_time, reverse=True)
+                # 按时间倒序排列（确保排序正确）
+                page_items.sort(key=lambda x: x.publish_time, reverse=True)
 
-            # 检查本页是否已经完全早于 start_time
-            oldest_time = page_items[-1].publish_time if page_items else 0
-            if oldest_time and oldest_time < start_time:
-                # 本页有部分数据可能在范围内，过滤后加入
-                in_range = [
-                    item for item in page_items
-                    if item.publish_time and start_time <= item.publish_time <= end_time
-                ]
-                for item in in_range:
+                # 检查本页是否已经完全早于 start_time
+                oldest_time = page_items[-1].publish_time if page_items else 0
+                if oldest_time and oldest_time < start_time:
+                    # 本页有部分数据可能在范围内，过滤后加入
+                    in_range = [
+                        item for item in page_items
+                        if item.publish_time and start_time <= item.publish_time <= end_time
+                    ]
+                    for item in in_range:
+                        if item.id not in seen_ids:
+                            seen_ids.add(item.id)
+                            all_items.append(item)
+                    stop = True
+                    break
+
+                # 本页全部在 end_time 之后（太新），跳过
+                newest_time = page_items[0].publish_time if page_items else 0
+                if newest_time and newest_time > end_time:
+                    # 可能部分在范围内，过滤
+                    in_range = [
+                        item for item in page_items
+                        if item.publish_time and start_time <= item.publish_time <= end_time
+                    ]
+                    for item in in_range:
+                        if item.id not in seen_ids:
+                            seen_ids.add(item.id)
+                            all_items.append(item)
+                    # 继续翻下一页（更旧的数据）
+                    continue
+
+                # 本页数据在范围内，全部加入
+                for item in page_items:
                     if item.id not in seen_ids:
                         seen_ids.add(item.id)
-                        all_items.append(item)
-                reached_start = True
-                break
-
-            # 本页全部在 end_time 之后（太新），跳过
-            newest_time = page_items[0].publish_time if page_items else 0
-            if newest_time and newest_time > end_time:
-                # 可能部分在范围内，过滤
-                in_range = [
-                    item for item in page_items
-                    if item.publish_time and start_time <= item.publish_time <= end_time
-                ]
-                for item in in_range:
-                    if item.id not in seen_ids:
-                        seen_ids.add(item.id)
-                        all_items.append(item)
-                # 继续翻下一页（更旧的数据）
-                continue
-
-            # 本页数据在范围内，全部加入
-            for item in page_items:
-                if item.id not in seen_ids:
-                    seen_ids.add(item.id)
-                    # 再次确认时间范围
-                    if item.publish_time and start_time <= item.publish_time <= end_time:
-                        all_items.append(item)
+                        # 再次确认时间范围
+                        if item.publish_time and start_time <= item.publish_time <= end_time:
+                            all_items.append(item)
+            page = pages[-1] + 1
 
         # 最终按时间倒序
         all_items.sort(key=lambda x: x.publish_time, reverse=True)

@@ -59,10 +59,6 @@ def resolve_api_key(config: Optional[dict] = None) -> str:
     return resolve_api_key_with_source(config)[0]
 
 
-def key_looks_like_token_plan(key: str) -> bool:
-    return str(key or "").startswith("sk-sp-")
-
-
 class LLMClient:
     """LLM 调用客户端"""
 

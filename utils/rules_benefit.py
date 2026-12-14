@@ -434,7 +434,3 @@ class RulesBenefitAnalyzer:
         return result[: self.max_results]
 
 
-def analyze_benefit(title: str, content: str, related_stocks: List[str] = None) -> List[dict]:
-    """便捷函数：单条资讯分析"""
-    analyzer = RulesBenefitAnalyzer()
-    return analyzer.analyze(title, content, related_stocks)

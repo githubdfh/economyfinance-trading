@@ -57,13 +57,3 @@ def load_config(config_path: str | None = None) -> dict:
     return cfg
 
 
-def get_nested(cfg: dict, path: str, default: Any = None) -> Any:
-    """按点分路径获取嵌套配置，如 'sources.jin10.enabled'"""
-    keys = path.split(".")
-    cur = cfg
-    for k in keys:
-        if isinstance(cur, dict) and k in cur:
-            cur = cur[k]
-        else:
-            return default
-    return cur

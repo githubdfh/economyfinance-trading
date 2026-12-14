@@ -224,24 +224,6 @@ STOCK_INFO = {
 }
 
 
-def get_stock_name(code: str) -> str:
-    """
-    根据股票代码获取公司简称。
-    查不到映射时返回原代码。
-    """
-    if not code:
-        return ""
-
-    clean_code = code.strip().upper()
-    digits = re.sub(r'[^0-9]', '', clean_code)
-
-    if clean_code in STOCK_INFO:
-        return STOCK_INFO[clean_code]["name"]
-    if digits in STOCK_INFO:
-        return STOCK_INFO[digits]["name"]
-    return code
-
-
 def get_market_cap(code: str) -> float:
     """
     根据股票代码获取总市值（单位：亿元）。
