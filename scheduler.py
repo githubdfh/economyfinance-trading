@@ -916,6 +916,38 @@ class SignalCollector:
         if start_time is not None and end_time is not None:
             dates = [d.strftime("%Y%m%d") for d in iter_window_days(start_time, end_time)]
 
+        # 变更驱动：窗口内 JSONL 与目标参数都没变时，产物必然与上一轮相同，
+        # 跳过整轮重写（8 个 xlsx 重算约 1s）。输入一变（size/mtime）就照常重做。
+        import hashlib as _hashlib
+        import json as _json
+
+        state_file = Path(input_dir).parent / ".export_state.json"
+        sig = _hashlib.sha1()
+        sig.update(_json.dumps({
+            "dates": dates,
+            "only_latest": bool(cfg.get("only_latest", False)),
+            "targets": [
+                [t.get("name"), t["output_dir"], bool(t["include_importance"]),
+                 int(t["min_importance"]), t.get("suffix", "")]
+                for t in targets
+            ],
+        }, sort_keys=True, ensure_ascii=False).encode("utf-8"))
+        for jsonl_path in sorted(Path(input_dir).glob("news_*.jsonl")):
+            try:
+                st = jsonl_path.stat()
+            except OSError:
+                continue
+            sig.update(f"|{jsonl_path.name}:{st.st_size}:{st.st_mtime_ns}".encode())
+        signature = sig.hexdigest()
+        try:
+            prev = _json.loads(state_file.read_text(encoding="utf-8"))
+        except Exception:
+            prev = {}
+        if prev.get("signature") == signature:
+            logger.info("[JSONL转换] 输入未变化（JSONL 与目标参数一致），跳过本轮导出")
+            self.last_conversion_stats = prev.get("stats", {}) or {}
+            return
+
         logger.info(f"[JSONL转换] 开始转换 {input_dir} 中窗口内的 JSONL 文件...")
 
         # 执行转换：同一次抓取可产出 complete / incomplete / significant 多个分类
@@ -949,6 +981,14 @@ class SignalCollector:
                 logger.info(f"[JSONL转换] 输出目录: {output_dir}")
             else:
                 logger.warning(f"[JSONL转换] 分类={name} 窗口内未找到任何 JSONL 文件")
+
+        try:
+            state_file.write_text(_json.dumps({
+                "signature": signature,
+                "stats": self.last_conversion_stats,
+            }, ensure_ascii=False), encoding="utf-8")
+        except OSError as e:
+            logger.debug(f"[JSONL转换] 写入导出状态失败: {e}")
 
     def _cleanup_artifacts(self):
         """按配置清理 _locked/_partial/.stale/.tmp 等运行产物。"""
