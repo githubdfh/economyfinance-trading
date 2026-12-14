@@ -142,8 +142,18 @@ class SignalCollector:
         if not self.db_storage:
             return
         hours = max(1.0, self.dedup.window / 3600.0)
+        # 批量窗口（上一交易日收盘 → 现在，周末可到 3 天）比去重窗口 48h 长。
+        # 只预热 48h 的话，更老的稿子每轮都会被重新注册成"全新 canonical"
+        # （folded_sources 为空、is_multi False）→ 折叠状态从零重建 →
+        # 每轮都写库写 JSONL，folded_count 一路涨。预热要盖住整个抓取窗口。
+        if self.is_batch_mode():
+            try:
+                batch_start, _ = self._get_batch_window()
+                hours = max(hours, (time.time() - batch_start) / 3600.0 + 1.0)
+            except Exception:
+                pass
         rows = await self.db_storage.query_recent(
-            hours=hours, limit=5000, min_importance=0
+            hours=hours, limit=20000, min_importance=0
         )
         fuzzy = self.dedup.fuzzy
         self.dedup.fuzzy = False  # 预热只建精确索引，避免启动时 O(n²) 近似匹配
@@ -338,6 +348,11 @@ class SignalCollector:
         if canonical is duplicate:
             return False
 
+        # 同平台同一条：重跑时又碰到自己，什么都不用做（旧逻辑会每跑一次 +1）
+        if (duplicate.source == canonical.source and duplicate.id
+                and duplicate.id == canonical.id):
+            return False
+
         entry = {
             "id": duplicate.id,
             "source": duplicate.source,
@@ -347,24 +362,14 @@ class SignalCollector:
             "title": duplicate.title,
         }
 
-        # 与首次收录完全同源的重复（同平台同篇重发）：只计数，不挂来源
-        if (duplicate.source == canonical.source
-                and ((duplicate.id and duplicate.id == canonical.id)
-                     or (duplicate.url or duplicate.title) == (canonical.url or canonical.title))):
-            canonical.folded_count += 1
-            await self._persist_fold(canonical)
-            return False
-
-        # 同一平台的同一篇只记一次（其余同平台重复仅计数）
+        # 同一平台的同一篇只记一次；已经在列表里 → 这次是重跑，直接 no-op。
+        # （旧逻辑在这里 +1，导致每跑一次 folded_count 就膨胀——幂等性修复）
         for f in canonical.folded_sources:
             same_item = (
-                f.get("id") == entry["id"]
-                if entry["id"] else
-                (f.get("url") or f.get("title")) == (entry["url"] or entry["title"])
+                (bool(entry["id"]) and f.get("id") == entry["id"])
+                or (f.get("url") or f.get("title")) == (entry["url"] or entry["title"])
             )
             if f.get("source") == entry["source"] and same_item:
-                canonical.folded_count += 1
-                await self._persist_fold(canonical)
                 return False
 
         canonical.folded_count += 1
