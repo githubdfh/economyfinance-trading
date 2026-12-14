@@ -41,6 +41,8 @@ class JsonFileStorage:
         self.output_dir.mkdir(parents=True, exist_ok=True)
         # 每天文件已收录的 (source, id)，避免跨进程重复追加同一篇
         self._known_keys: dict = {}
+        # 每个文件上次读到哪儿（字节偏移），用于增量刷新
+        self._known_sig: dict = {}
         # 跨日期全局索引：同一 source+id 不能出现在两个日期的 JSONL 里
         self._global_keys = None
         self._thread_lock = threading.RLock()
@@ -97,26 +99,56 @@ class JsonFileStorage:
                 time.sleep(0.2 * (i + 1))
 
     def _get_known_keys(self, path: Path, refresh: bool = False) -> set:
-        """懒加载当天文件里已有的 (source, id)；refresh=True 时强制重读。"""
+        """懒加载当天文件里已有的 (source, id)；refresh=True 时增量刷新。
+
+        只读上次偏移之后新增的字节。以前每次都整文件重读重解析，6MB 的日文件
+        每存一条就解析一遍，是 O(n²)。
+        """
         keys = self._known_keys.get(path)
-        if keys is None or refresh:
+        if keys is None:
             keys = set()
-            if path.exists():
-                try:
-                    # 只按 \n 切分：不能用 splitlines()，它会把内容里的
-                    # U+2028 也当换行，导致一条 JSON 被误判成多行。
-                    for line in path.read_text(encoding="utf-8").split("\n"):
-                        line = line.strip()
-                        if not line:
-                            continue
-                        try:
-                            d = json.loads(line)
-                        except ValueError:
-                            continue
-                        keys.add((d.get("source"), d.get("id")))
-                except OSError as e:
-                    logger.warning(f"读取JSON文件失败（跳过跨进程去重）: {e}")
             self._known_keys[path] = keys
+            self._known_sig[path] = 0
+        if not refresh:
+            return keys
+
+        try:
+            size = path.stat().st_size
+        except OSError:
+            self._known_sig[path] = 0
+            return keys
+        last = self._known_sig.get(path, 0)
+        if size < last:
+            # 文件被重写/替换（update_item 走临时文件替换），全量重建
+            keys.clear()
+            last = 0
+        if size == last:
+            return keys
+        try:
+            with open(path, "rb") as fh:
+                fh.seek(last)
+                chunk = fh.read(size - last)
+        except OSError as e:
+            logger.warning(f"读取JSON文件失败（跳过跨进程去重）: {e}")
+            return keys
+
+        cut = chunk.rfind(b"\n")
+        if cut < 0:
+            # 还没有完整的一行（另一个进程可能正在写），下次再读
+            return keys
+        body = chunk[: cut + 1]
+        # 只按 \n 切分：不能用 splitlines()，它会把内容里的
+        # U+2028 也当换行，导致一条 JSON 被误判成多行。
+        for line in body.decode("utf-8", errors="replace").split("\n"):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                d = json.loads(line)
+            except ValueError:
+                continue
+            keys.add((d.get("source"), d.get("id")))
+        self._known_sig[path] = last + cut + 1
         return keys
 
     def _get_global_keys(self) -> set:
@@ -238,3 +270,76 @@ class JsonFileStorage:
                     pass
                 return False
             return True
+
+    def update_items_batch(self, items: List[NewsItem]) -> int:
+        """批量版 update_item：一天的文件只读一次、只重写一次。
+
+        折叠时每次 update_item 都要把 6MB 的日文件 parse 一遍、整写一遍，
+        一场 1699 次折叠就是 1699 次全文件读写。这里按文件分组后一次性改完。
+        """
+        groups: dict = {}
+        for item in items:
+            if not item.id:
+                continue
+            dt = item.publish_datetime if item.publish_time else datetime.now()
+            groups.setdefault(self._get_file(dt), []).append(item)
+
+        updated = 0
+        for path, group in groups.items():
+            if not path.exists():
+                continue
+            with self._thread_lock, self._file_lock(path):
+                try:
+                    with open(path, "r", encoding="utf-8", newline="") as f:
+                        lines = f.read().split("\n")
+                    lines = [line[:-1] if line.endswith("\r") else line for line in lines]
+                    if lines and lines[-1] == "":
+                        lines.pop()
+                except (OSError, UnicodeDecodeError) as e:
+                    logger.error(f"读取JSON文件失败: {e}")
+                    continue
+
+                index = {}
+                for i, line in enumerate(lines):
+                    try:
+                        record = json.loads(line)
+                    except (TypeError, ValueError):
+                        continue
+                    index[(str(record.get("id")), str(record.get("source")))] = i
+
+                changed = False
+                for item in group:
+                    pos = index.get((str(item.id), str(item.source)))
+                    if pos is None:
+                        continue
+                    try:
+                        record = json.loads(lines[pos])
+                    except (TypeError, ValueError):
+                        continue
+                    record["folded_sources"] = item.folded_sources
+                    record["folded_count"] = item.folded_count
+                    record["is_multi_source"] = item.is_multi_source
+                    record["is_multi"] = item.is_multi_source
+                    if item.importance_reason:
+                        record["importance_reason"] = item.importance_reason
+                    new_line = _dumps_line(record)
+                    if new_line != lines[pos]:
+                        lines[pos] = new_line
+                        changed = True
+                        updated += 1
+                if not changed:
+                    continue
+                tmp = path.with_name(f"{path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
+                try:
+                    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+                        f.write("\n".join(lines) + "\n")
+                    self._replace_with_retry(tmp, path)
+                    # 文件被整体替换，缓存的增量偏移作废
+                    self._known_sig[path] = 0
+                except OSError as e:
+                    logger.error(f"更新JSON文件失败: {e}")
+                    try:
+                        tmp.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+        return updated

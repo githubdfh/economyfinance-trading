@@ -51,6 +51,7 @@ class SchedulerIntegrationTest(unittest.IsolatedAsyncioTestCase):
         json_files = list((root / "news").glob("news_*.jsonl"))
         self.assertEqual(len(json_files), 1)
         self.assertEqual(len(json_files[0].read_text(encoding="utf-8").splitlines()), 1)
+        await collector.db_storage.close()
 
 
 if __name__ == "__main__":

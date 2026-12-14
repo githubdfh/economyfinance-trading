@@ -117,6 +117,9 @@ class SignalCollector:
         self.last_analysis_stats: dict = {}
         self.last_export_stats: dict = {}
         self.last_conversion_stats: dict = {}
+        # 批量模式下把折叠落盘攒起来，处理完所有源再一次性写
+        self._defer_folds = False
+        self._pending_folds: dict = {}
 
     def _setup_logging(self):
         log_cfg = self.config.get("logging", {})
@@ -391,10 +394,26 @@ class SignalCollector:
 
     async def _persist_fold(self, canonical: NewsItem):
         """把折叠结果（重复来源、多平台标记、计数）同步到数据库与当天 JSONL"""
+        if self._defer_folds:
+            # 批量模式：一天的文件要整读整写，1699 次折叠就重写 1699 次。
+            # 先在内存里攒着，处理完所有源在一次 flush 里落盘。
+            self._pending_folds[id(canonical)] = canonical
+            return
         if self.db_storage:
             await self.db_storage.update_fold(canonical)
         if self.json_storage:
             self.json_storage.update_item(canonical)
+
+    async def _flush_folds(self):
+        """把攒下来的折叠结果一次写到数据库与 JSONL。"""
+        if not self._pending_folds:
+            return
+        items = list(self._pending_folds.values())
+        self._pending_folds.clear()
+        if self.db_storage:
+            await self.db_storage.update_fold_batch(items)
+        if self.json_storage:
+            self.json_storage.update_items_batch(items)
 
     def _print_news(self, item: NewsItem):
         """控制台打印新闻摘要"""
@@ -554,22 +573,36 @@ class SignalCollector:
         except Exception as e:
             logger.debug(f"[交易日历] 官方检查异常：{e}")
 
-        # 逐个爬虫批量抓取
-        for source_id, spider in self.spiders.items():
+        # 并行抓取所有数据源（纯网络等待），抓完再按原顺序逐源处理。
+        # 串行时要 76 秒，6 个源并发后只剩最慢的那一个（约 21 秒）。
+        async def _fetch_source(source_id: str, spider):
+            src_cfg = self.config.get("sources", {}).get(source_id, {})
+            src_max_pages = int(src_cfg.get("max_pages", max_pages) or max_pages)
+            logger.info(
+                f"[{spider.source_name}] 开始批量抓取"
+                f"（窗口 {format_ts(start_time)} ~ {format_ts(end_time)}，"
+                f"最多 {src_max_pages} 页）..."
+            )
+            return await spider.fetch_range(start_time, end_time, src_max_pages)
+
+        self._defer_folds = True
+        source_ids = list(self.spiders)
+        fetched = await asyncio.gather(
+            *(_fetch_source(sid, self.spiders[sid]) for sid in source_ids),
+            return_exceptions=True,
+        )
+
+        for source_id, outcome in zip(source_ids, fetched):
+            spider = self.spiders[source_id]
+            if isinstance(outcome, BaseException):
+                logger.error(f"[{spider.source_name}] 批量抓取失败: {outcome}")
+                continue
             try:
-                src_cfg = self.config.get("sources", {}).get(source_id, {})
-                src_max_pages = int(src_cfg.get("max_pages", max_pages) or max_pages)
-                logger.info(
-                    f"[{spider.source_name}] 开始批量抓取"
-                    f"（窗口 {format_ts(start_time)} ~ {format_ts(end_time)}，"
-                    f"最多 {src_max_pages} 页）..."
-                )
                 before_new = self.stats["total_new"]
                 before_stored = self.stats["total_stored"]
-                items = await spider.fetch_range(start_time, end_time, src_max_pages)
 
                 # 按时间正序回调（与实时模式保持一致的处理顺序）
-                in_range = sorted(items, key=lambda x: x.publish_time)
+                in_range = sorted(outcome, key=lambda x: x.publish_time)
                 for item in in_range:
                     await self.handle_message(item)
 
@@ -589,6 +622,10 @@ class SignalCollector:
                 )
             except Exception as e:
                 logger.error(f"[{spider.source_name}] 批量抓取失败: {e}")
+
+        # 折叠结果一次性落盘：1699 次折叠 → 1 次整文件重写
+        await self._flush_folds()
+        self._defer_folds = False
 
         # 利好公司分析（仅完整版执行）
         analysis_ok = True
@@ -680,6 +717,10 @@ class SignalCollector:
         logger.info("=" * 60)
 
         self._running = False
+        # 复用连接要显式关掉，否则 aiosqlite 的后台线程在事件循环结束后还会报错
+        close_db = getattr(self.db_storage, "close", None)
+        if close_db is not None:
+            await close_db()
 
     async def _analyze_benefits(self):
         """分析利好公司（支持 rules 规则模式和 llm AI 模式）"""

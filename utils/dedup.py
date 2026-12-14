@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 import time
 import unicodedata
@@ -104,7 +105,7 @@ def _content_prefix(text: str, limit: int = 200) -> str:
     return (text or "")[:limit]
 
 
-@dataclass
+@dataclass(eq=False)
 class _Record:
     """已收录（canonical）报道的索引记录"""
     item: NewsItem
@@ -114,6 +115,7 @@ class _Record:
     content_bigrams: frozenset
     numbers: frozenset
     ts: float
+    order: int = 0
 
 
 class DedupEngine:
@@ -145,6 +147,9 @@ class DedupEngine:
         self._seen_keys: Set[tuple] = set()
         # 记录每个 canonical 注册过的别名，淘汰时一起回收
         self._alias_keys: Dict[int, List[tuple[str, str]]] = {}
+        # 标题 bigram -> 记录集合 的倒排索引，供近似匹配先筛候选
+        self._title_index: Dict[str, Set[_Record]] = {}
+        self._seq = 0
         # 本次 check 的结果是否只是"已处理过的同一份稿"（轮询重复）
         self.last_repeat = False
 
@@ -208,8 +213,18 @@ class DedupEngine:
         )
         numbers = extract_numbers(item.title)
 
-        # 时间窗口内、长度相近的候选
-        for rec in reversed(self._recent):
+        # 倒排索引：tj = |A∩B|/|A∪B| >= 0.30 意味着 |A∩B| >= 0.30*|A|，
+        # 只有共享这么多 bigram 的记录才可能命中。先用索引筛候选，再按
+        # 原顺序（最近 -> 最早）做完整判定，命中结果与逐个扫描完全一致。
+        need = max(1, math.ceil(0.30 * len(title_bigrams)))
+        shared: Dict[_Record, int] = {}
+        for gram in title_bigrams:
+            for rec in self._title_index.get(gram, ()):
+                shared[rec] = shared.get(rec, 0) + 1
+        candidates = [rec for rec, count in shared.items() if count >= need]
+        candidates.sort(key=lambda rec: rec.order, reverse=True)
+
+        for rec in candidates:
             if abs(rec.ts - ts) > self.window:
                 continue
 
@@ -257,6 +272,10 @@ class DedupEngine:
         )
 
         self._recent.append(rec)
+        self._seq += 1
+        rec.order = self._seq
+        for gram in rec.title_bigrams:
+            self._title_index.setdefault(gram, set()).add(rec)
         if item.content_hash:
             self._hash_map[item.content_hash] = rec
         if norm_title:
@@ -283,6 +302,12 @@ class DedupEngine:
                 mapping = self._hash_map if kind == "hash" else self._title_map
                 if mapping.get(key) is old:
                     mapping.pop(key, None)
+            for gram in old.title_bigrams:
+                bucket = self._title_index.get(gram)
+                if bucket is not None:
+                    bucket.discard(old)
+                    if not bucket:
+                        self._title_index.pop(gram, None)
 
     def _add_alias(self, item: NewsItem, norm_title: str, rec: _Record):
         """记录重复项的哈希/标题别名，后续同稿可直达 canonical"""
@@ -307,6 +332,7 @@ class DedupEngine:
         self._key_map.clear()
         self._seen_keys.clear()
         self._alias_keys.clear()
+        self._title_index.clear()
         self.last_repeat = False
 
     def __len__(self) -> int:

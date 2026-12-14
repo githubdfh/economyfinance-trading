@@ -58,27 +58,50 @@ class SQLiteStorage:
     def __init__(self, db_path: str = "./data/news.db"):
         self.db_path = db_path
         Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+        self._conn = None
+
+    async def _db(self):
+        """复用同一条连接。
+
+        每次 save 都 aiosqlite.connect() 会新建线程 + 提交事务，实测 19ms/条，
+        一次完整抓取 2000+ 次调用就是几十秒。这里只建一次连接，并用 WAL 让提交
+        不再每次都 fsync。
+        """
+        if self._conn is None:
+            conn = await aiosqlite.connect(self.db_path)
+            await conn.execute("PRAGMA journal_mode=WAL")
+            await conn.execute("PRAGMA synchronous=NORMAL")
+            self._conn = conn
+        return self._conn
+
+    async def close(self):
+        """关闭复用的连接（进程退出/测试结束时调用）。"""
+        if self._conn is not None:
+            try:
+                await self._conn.close()
+            finally:
+                self._conn = None
 
     async def init_db(self):
         """初始化数据库表（含旧库字段迁移）"""
-        async with aiosqlite.connect(self.db_path) as db:
-            await db.executescript(SCHEMA_SQL)
+        db = await self._db()
+        await db.executescript(SCHEMA_SQL)
 
-            # 兼容旧库：补充多平台折叠字段
-            async with db.execute("PRAGMA table_info(news)") as cur:
-                columns = {row[1] for row in await cur.fetchall()}
-            migrations = {
-                "folded_sources": "TEXT NOT NULL DEFAULT '[]'",
-                "folded_count": "INTEGER NOT NULL DEFAULT 0",
-                "is_multi": "INTEGER NOT NULL DEFAULT 0",
-                "importance_reason": "TEXT NOT NULL DEFAULT ''",
-            }
-            for column, ddl in migrations.items():
-                if column not in columns:
-                    await db.execute(f"ALTER TABLE news ADD COLUMN {column} {ddl}")
-                    logger.info(f"数据库迁移：新增字段 {column}")
+        # 兼容旧库：补充多平台折叠字段
+        async with db.execute("PRAGMA table_info(news)") as cur:
+            columns = {row[1] for row in await cur.fetchall()}
+        migrations = {
+            "folded_sources": "TEXT NOT NULL DEFAULT '[]'",
+            "folded_count": "INTEGER NOT NULL DEFAULT 0",
+            "is_multi": "INTEGER NOT NULL DEFAULT 0",
+            "importance_reason": "TEXT NOT NULL DEFAULT ''",
+        }
+        for column, ddl in migrations.items():
+            if column not in columns:
+                await db.execute(f"ALTER TABLE news ADD COLUMN {column} {ddl}")
+                logger.info(f"数据库迁移：新增字段 {column}")
 
-            await db.commit()
+        await db.commit()
         logger.info(f"数据库初始化完成: {self.db_path}")
 
     async def save(self, item: NewsItem) -> bool:
@@ -112,10 +135,12 @@ class SQLiteStorage:
             item.fetch_time,
         )
         try:
-            async with aiosqlite.connect(self.db_path) as db:
-                cur = await db.execute(sql, params)
-                await db.commit()
-                return cur.rowcount > 0
+            db = await self._db()
+            cur = await db.execute(sql, params)
+            await db.commit()
+            inserted = cur.rowcount > 0
+            await cur.close()
+            return inserted
         except Exception as e:
             logger.error(f"保存新闻失败 [{item.source}]: {e}")
             raise StorageWriteError(str(e)) from e
@@ -146,13 +171,46 @@ class SQLiteStorage:
             item.id,
         )
         try:
-            async with aiosqlite.connect(self.db_path) as db:
-                cur = await db.execute(sql, params)
-                await db.commit()
-                return cur.rowcount > 0
+            db = await self._db()
+            cur = await db.execute(sql, params)
+            await db.commit()
+            updated = cur.rowcount > 0
+            await cur.close()
+            return updated
         except Exception as e:
             logger.error(f"更新折叠信息失败 [{item.source}]: {e}")
             return False
+
+    async def update_fold_batch(self, items: List[NewsItem]) -> int:
+        """批量更新折叠信息：一次 executemany + 一次 commit。"""
+        if not items:
+            return 0
+        sql = """
+            UPDATE news
+            SET folded_sources = ?, folded_count = ?, is_multi = ?, importance_reason = ?
+            WHERE source = ? AND source_id = ?
+        """
+        params = [
+            (
+                json.dumps(item.folded_sources, ensure_ascii=False),
+                int(item.folded_count),
+                1 if item.is_multi_source else 0,
+                str(item.importance_reason or ""),
+                item.source,
+                item.id,
+            )
+            for item in items
+        ]
+        try:
+            db = await self._db()
+            cur = await db.executemany(sql, params)
+            await db.commit()
+            count = cur.rowcount
+            await cur.close()
+            return count
+        except Exception as e:
+            logger.error(f"批量更新折叠信息失败: {e}")
+            return 0
 
     async def query_recent(self, hours: int = 24, limit: int = 100,
                            source: Optional[str] = None,
@@ -178,8 +236,9 @@ class SQLiteStorage:
         sql += " ORDER BY publish_time DESC LIMIT ?"
         params.append(limit)
 
-        async with aiosqlite.connect(self.db_path) as db:
-            db.row_factory = aiosqlite.Row
+        db = await self._db()
+        db.row_factory = aiosqlite.Row
+        try:
             async with db.execute(sql, params) as cur:
                 rows = await cur.fetchall()
                 result = []
@@ -199,6 +258,8 @@ class SQLiteStorage:
                         d["folded_sources"] = []
                     result.append(d)
                 return result
+        finally:
+            db.row_factory = None
 
     def stats(self) -> dict:
         """统计信息（同步）"""
