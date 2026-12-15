@@ -10,6 +10,7 @@
 |---|---|---|
 | `news/` | `news_YYYYMMDD.jsonl`，按天的原始资讯（含折叠字段） | `jsonl_io.py` 原子写 |
 | `qwen4max/` | `llm_payload_*.jsonl` / `llm_results_*.jsonl`，LLM 输入输出审计 | `benefit_analyzer.py` |
+| `information_weight/` | `weights_YYYYMMDD.jsonl`，信息权重 v0.2 的 shadow 报告（不影响筛选） | `information_weight_shadow.py` |
 
 `*.lock` 是跨进程写锁，运行时自动创建。锁文件用完不删，每个写过的日期都会留一个残留，
 由清理任务统一处理。

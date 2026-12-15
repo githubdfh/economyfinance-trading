@@ -78,6 +78,19 @@ importance_rubric:
     # 语义 prob 上给规则命中档 +0.2（两折交叉验证；0=纯语义）
     rule_weight: 0.2
 
+# 信息权重 v0.2 shadow（只写独立报告；不改 importance/筛选/排序；默认关闭）
+information_weight:
+  enabled: false
+  # 0/1 不限；默认只评重要性 >=1
+  min_importance: 1
+  # 0=不限；默认每次最多 50 条（约 ¥0.8）
+  max_items: 50
+  batch_size: 5
+  concurrency: 2
+  max_tokens: 4000
+  temperature: 0.0
+  results_dir: "./output/information_weight"
+
 # 内容过滤配置
 filter:
   # 只保留中文资讯（过滤英文为主的内容）

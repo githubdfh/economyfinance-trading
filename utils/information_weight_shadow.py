@@ -1,0 +1,125 @@
+"""信息权重 v0.2 的 shadow 分析器（不修改任何 importance / 筛选 / 排序）。
+
+接入点：scheduler 在利好分析之后可调用；只写 `output/information_weight/weights_YYYYMMDD.jsonl`。
+- 配置：`information_weight`（disabled by default）；
+- 失败只记录日志，不影响主流程；不会修改 NewsItem.importance / benefit_stocks；
+- 评分 prompt 来自 `utils.information_weight`，只取文档 §0–§10，防示例泄漏。
+"""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import time
+from pathlib import Path
+from typing import List
+
+from loguru import logger
+
+from models import NewsItem
+from utils.information_weight import (
+    PROMPT_SHA,
+    SYSTEM_PROMPT,
+    WEIGHT_VERSION,
+    extract_records,
+    make_result_record,
+)
+
+
+class InformationWeightShadow:
+    def __init__(self, client, config: dict | None = None):
+        config = config or {}
+        self.client = client
+        self.batch_size = max(1, int(config.get("batch_size", 5)))
+        self.concurrency = max(1, int(config.get("concurrency", 2)))
+        self.min_importance = int(config.get("min_importance", 1))
+        self.max_items = int(config.get("max_items", 50))
+        self.results_dir = Path(config.get("results_dir") or "./output/information_weight")
+        self.last_stats: dict = {}
+
+    @staticmethod
+    def _uid(item: NewsItem) -> str:
+        if item.source and item.id:
+            return f"{item.source}:{item.id}"
+        raw = f"{item.title}\n{(item.content or '')[:200]}"
+        return "hash:" + hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
+
+    async def _analyze_batch(self, batch: List[NewsItem]) -> dict:
+        uids = [self._uid(x) for x in batch]
+        payload = [
+            {"i": i, "title": x.title, "content": (x.content or "")[:500]}
+            for i, x in enumerate(batch, 1)
+        ]
+        loop = asyncio.get_running_loop()
+        raw = await loop.run_in_executor(
+            None,
+            lambda: self.client.chat(json.dumps(payload, ensure_ascii=False), system=SYSTEM_PROMPT),
+        )
+        return extract_records(raw, uids)
+
+    async def analyze_items(self, items: List[NewsItem]) -> dict:
+        self.last_stats = {"candidates": len(items or []), "sent": 0, "matched": 0, "missing": 0}
+        if not items:
+            return self.last_stats
+
+        # 只做影子：不改 item 的任何字段。按 uid 去重 + 重要性倒序截断。
+        seen, candidates = set(), []
+        for item in items:
+            if int(getattr(item, "importance", 0) or 0) < self.min_importance:
+                continue
+            uid = self._uid(item)
+            if uid in seen:
+                continue
+            seen.add(uid)
+            candidates.append((uid, item))
+        candidates.sort(key=lambda x: -int(getattr(x[1], "importance", 0) or 0))
+        eligible = len(candidates)
+        if self.max_items > 0:
+            candidates = candidates[: self.max_items]
+
+        self.last_stats.update({"eligible": eligible})
+        if not candidates:
+            return self.last_stats
+
+        batches = [candidates[i:i + self.batch_size] for i in range(0, len(candidates), self.batch_size)]
+        sem = asyncio.Semaphore(self.concurrency)
+        results: dict[str, dict] = {}
+
+        async def run(batch):
+            async with sem:
+                try:
+                    return await self._analyze_batch([x[1] for x in batch])
+                except Exception as e:  # noqa: BLE001 - shadow must never break main pipeline
+                    logger.warning(f"[信息权重] shadow batch 失败（跳过）: {type(e).__name__}: {e}")
+                    return {}
+
+        got = await asyncio.gather(*(run(b) for b in batches))
+        for mapping in got:
+            results.update(mapping)
+
+        out = []
+        for uid, item in candidates:
+            rec = results.get(uid)
+            if rec is None:
+                continue
+            row = make_result_record(uid, item, rec)
+            row["prompt_sha"] = PROMPT_SHA
+            row["model"] = getattr(self.client, "model", "")
+            row["scored_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+            out.append(row)
+
+        if out:
+            self.results_dir.mkdir(parents=True, exist_ok=True)
+            path = self.results_dir / f"weights_{time.strftime('%Y%m%d')}.jsonl"
+            with path.open("a", encoding="utf-8") as f:
+                for row in out:
+                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            self.last_stats["report_file"] = str(path)
+
+        self.last_stats.update({
+            "sent": len(candidates),
+            "matched": len(out),
+            "missing": len(candidates) - len(out),
+            "usage": self.client.usage_summary() if hasattr(self.client, "usage_summary") else {},
+        })
+        return self.last_stats

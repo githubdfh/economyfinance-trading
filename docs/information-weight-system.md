@@ -376,3 +376,19 @@ W带一致51/60、Spearman .88（即单遍W带会跳动9/60）。**单遍 W 带�
 **结论：** v0.2 的公式/闸门可以继续打样，但只能到 shadow；不进线上 importance。
 §13 的敏感性已在 clean_independent 上重算：秩相关 .92–.99，top10 只重叠 5–9，
 说明权重选择会改变边缘排序——四位“共同偏好”提供的是方向，不是精确常数。
+
+## 15. Shadow 接入（2026-12-15）
+
+- 入口 `utils/information_weight_shadow.py`：`InformationWeightShadow.analyze_items`
+  只写 `output/information_weight/weights_YYYYMMDD.jsonl`，**不改 `NewsItem` 的
+  importance / 筛选 / 排序**。
+- 配置 `information_weight`（`config.example.yaml` 默认 `enabled: false`；
+  本地 `config.yaml` 已 `enabled: true`、`max_items: 50`，真实单条 smoke 通过）：
+  min_importance=1、max_items=50、batch_size=5、concurrency=2、max_tokens=4000、
+  temperature=0.0、results_dir=`./output/information_weight`。
+- scheduler 在利好分析/Excel 导出后、JSONL转换前调用；只有 `with_analysis` 且
+  `information_weight.enabled=true` 时才发 LLM 请求。失败只 warning，不影响主流程。
+- 报告每行含 `uid/source/id/title/importance`、连续分 `weight.base/raw_w`、W带、
+  P/M/I/F/D/E/K、has_new_fact/micro_anchor/red_flag、why、prompt_sha、model。
+- 本轮未做跨运行缓存：重跑同一批会再次调用 LLM；上线前应加按内容 hash 的缓存。
+- 目前只是 shadow 机制；验证仍有 §14 的噪声问题，**不得据此改变 importance**。

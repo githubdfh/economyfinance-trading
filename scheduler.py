@@ -176,6 +176,7 @@ class SignalCollector:
         self.last_analysis_stats: dict = {}
         self.last_export_stats: dict = {}
         self.last_conversion_stats: dict = {}
+        self.last_weight_stats: dict = {}
         # 批量模式下把折叠落盘攒起来，处理完所有源再一次性写
         self._defer_folds = False
         self._pending_folds: dict = {}
@@ -633,6 +634,7 @@ class SignalCollector:
         self.last_analysis_stats = {}
         self.last_export_stats = {}
         self.last_conversion_stats = {}
+        self.last_weight_stats = {}
 
         # 计算时间窗口
         start_time, end_time = self._get_batch_window()
@@ -740,6 +742,13 @@ class SignalCollector:
                     logger.error(f"[Excel导出] 生成报表失败: {e}")
             elif excel_cfg.get("enabled", True):
                 logger.info("[Excel导出] 本次无新增利好分析结果，跳过 LLM 报表")
+
+        # 信息权重 v0.2 的 shadow（只写独立报告，不改 importance/筛选/排序）
+        if with_analysis and self.collected_items:
+            try:
+                await self._analyze_information_weight_shadow()
+            except Exception as e:
+                logger.warning(f"[信息权重] shadow 失败（不影响主流程）: {e}")
 
         # 转换 JSONL 为 Excel（原始数据完整版）
         jsonl_convert_cfg = self.config.get("output", {}).get("jsonl_to_excel", {})
@@ -939,6 +948,45 @@ class SignalCollector:
             logger.warning("[利好分析] LLM 未返回任何结果")
             return False
         return True
+
+    async def _analyze_information_weight_shadow(self):
+        """可选 shadow：读 information_weight 配置，调用 LLM 给已入库条目打 W 报告。"""
+        cfg = self.config.get("information_weight") or {}
+        if not cfg.get("enabled", False) or not self.collected_items:
+            return
+        try:
+            from utils.information_weight_shadow import InformationWeightShadow
+            from utils.llm_client import LLMClient, resolve_api_key_with_source
+
+            llm_cfg = dict(self.config.get("llm") or {})
+            api_key, _ = resolve_api_key_with_source(llm_cfg)
+            if not api_key:
+                logger.warning("[信息权重] shadow 未配置 LLM API Key，跳过")
+                return
+            client = LLMClient(
+                api_key=api_key,
+                base_url=llm_cfg.get("base_url", ""),
+                model=llm_cfg.get("model", "qwen4-max"),
+                provider=llm_cfg.get("provider", "openai"),
+                max_tokens=int(cfg.get("max_tokens", 4000)),
+                temperature=float(cfg.get("temperature", 0.0)),
+                extra_body=llm_cfg.get("extra_body") or None,
+                pricing=llm_cfg.get("pricing") or None,
+            )
+            run_cfg = dict(cfg)
+            run_cfg["results_dir"] = resolve_path(
+                cfg.get("results_dir", "./output/information_weight")
+            )
+            analyzer = InformationWeightShadow(client, run_cfg)
+            stats = await analyzer.analyze_items(self.collected_items)
+            self.last_weight_stats = stats
+            logger.info(
+                f"[信息权重] shadow 候选 {stats.get('candidates', 0)} → "
+                f"发送 {stats.get('sent', 0)} → 匹配 {stats.get('matched', 0)} "
+                f"→ 报告 {stats.get('report_file', '（无）')}"
+            )
+        except Exception as e:
+            logger.warning(f"[信息权重] shadow 异常（跳过，不影响主流程）: {e}")
 
     def _export_excel(self, excel_cfg: dict):
         """导出 Excel 报表"""

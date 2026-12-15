@@ -22,7 +22,7 @@
 - **重要性可审计**：每条记录带 `importance_reason`，记录 Rubric 命中的主体、规则和判定理由
 - **重要性 Rubric**：五档定义、优先级和边界规则见 `docs/importance-rubric.md`
 - **重要性语义校准（可选）**：`importance_rubric.semantic.enabled` 开启 bge + Qwen3 embedding 逻辑回归；缺模型/失败自动回退规则。评测见 `analysis/rubric_eval/README.md`
-- **长期信息权重（设计稿）**：政治经济学主干 × 巴菲特/芒格/林奇/达利欧四镜，区分“重要”与“是否改变长期判断”。见 `docs/information-weight-system.md`
+- **长期信息权重（shadow 已接入）**：政治经济学主干 × 巴菲特/芒格/林奇/达利欧四镜；只写 `output/information_weight/` 报告，不改 importance/筛选。见 `docs/information-weight-system.md`
 - **异步架构**：基于 asyncio / httpx，高并发低资源占用
 
 ## 项目结构

@@ -62,8 +62,11 @@ Spearman(v2)=0.66；与上一版清洁结果相比 W 带 51/60 一致、Spearman
 ## 尚未做 / 接入状态
 
 - 尚无人工作为 gold、无第二模型、无行情结果前向验证；**n=60 单个 qwen4-max 多遍，不能宣称已验证**。
-- `utils/information_weight.py` 已抽出共享核心（prompt/解析/公式/闸门），8 个新单测通过；
-  但 `scheduler` 还没有调用它（尚未正式接入）。
+- `utils/information_weight.py` 已抽出共享核心（prompt/解析/公式/闸门），8 个 core
+  单测通过；`utils/information_weight_shadow.py` + scheduler 钩子已实现（默认
+  `information_weight.enabled: false`），3 个 shadow 单测通过；总计 89 tests OK。
+  shadow 只写 `output/information_weight/weights_YYYYMMDD.jsonl`，完全不改
+  importance/筛选/排序；**本地 config.yaml 已开启**（max_items=50），example 默认 false。
 - 下一步：接入 shadow（只写独立报告、不改 importance/筛选）前，先用 clean 重算灵敏度；
   再做 20 条人工复核；稳定后开 shadow。
 
