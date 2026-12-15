@@ -1,0 +1,403 @@
+{
+  "meta": {
+    "pass": "holdout2_20_v04",
+    "model": "qwen4-max",
+    "temperature": 0.0,
+    "prompt_sha": "0fa1495593b903cb",
+    "rubric_version": "v0.4-candidate",
+    "addendum_file": "analysis/info_weight/prompt_v04_addendum.txt",
+    "input_file": "analysis/info_weight/weight_holdout2_20.json",
+    "key_source": "QWEN_TOKEN_PLAN_API_KEY",
+    "usage": {
+      "calls": 4,
+      "prompt_tokens": 28316,
+      "completion_tokens": 1641
+    },
+    "scored": 20,
+    "elapsed_sec": 6.7,
+    "missing_uid": [],
+    "estimated_cost": 0.3324
+  },
+  "scores": {
+    "R086": {
+      "p": 2,
+      "m": 0,
+      "i": 3,
+      "f": 0,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "港交所发咨询文件拟并板，改上市准入与壳价值，影响全市场但尚未落地，无公司量化。",
+      "weight": {
+        "base": 37.5,
+        "raw_w": 37.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R277": {
+      "p": 2,
+      "m": 1,
+      "i": 2,
+      "f": 0,
+      "d": 1,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "美财政部制裁伊朗运输网络个人实体船只，抬升合规与运费成本；单一媒体、无企业数据，短期。",
+      "weight": {
+        "base": 31.2,
+        "raw_w": 31.2,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R173": {
+      "p": 2,
+      "m": 1,
+      "i": 2,
+      "f": 0,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "上海印发金融中心五年规划，属地方方向性目标，未给可量化规则或资金安排，跨年但传导不清。",
+      "weight": {
+        "base": 36.2,
+        "raw_w": 36.2,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R155": {
+      "p": 2,
+      "m": 1,
+      "i": 2,
+      "f": 0,
+      "d": 1,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "官方口径称新制裁涉数十对象，影响航运合规成本；转述单一来源、无企业落点，时效短。",
+      "weight": {
+        "base": 31.2,
+        "raw_w": 31.2,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R286": {
+      "p": 2,
+      "m": 1,
+      "i": 2,
+      "f": 0,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "规划提长期资金做股权投资、QFLP与S基金试点，改变募资退出渠道，但地方层级、无量化承诺。",
+      "weight": {
+        "base": 36.2,
+        "raw_w": 36.2,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R282": {
+      "p": 2,
+      "m": 2,
+      "i": 0,
+      "f": 0,
+      "d": 1,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "瑞士央行维持0%利率，属正式决议但符合预期、无变化；仅经汇率与贴现率传导，无企业落点，故P/M低档。",
+      "weight": {
+        "base": 25.0,
+        "raw_w": 25.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R196": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 0,
+      "d": 2,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "四部门印发非常规水利用指南，约束工业用水成本并带动水处理装备需求；指导性文件非强制细则，无公司量化，故中低档。",
+      "weight": {
+        "base": 30.0,
+        "raw_w": 30.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R294": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 2,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "药监局公告CGT可入30日临床审评通道，缩短研发时间成本、改善创新药准入；部委细则范围有限，尚无企业数据。",
+      "weight": {
+        "base": 36.2,
+        "raw_w": 36.2,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R288": {
+      "p": 1,
+      "m": 1,
+      "i": 1,
+      "f": 0,
+      "d": 1,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "河南发放6000万餐饮券第二期，短期刺激本地餐饮客流；地方一次性补贴、规模小、无企业量化，各维度低分。",
+      "weight": {
+        "base": 18.7,
+        "raw_w": 18.7,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R283": {
+      "p": 1,
+      "m": 0,
+      "i": 1,
+      "f": 0,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "中证协就从业人员水平测试细则征求意见，涉成绩恢复与违规分级；仅单一职业群体且未落地，制度含义弱。",
+      "weight": {
+        "base": 17.5,
+        "raw_w": 17.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R247": {
+      "p": 2,
+      "m": 2,
+      "i": 2,
+      "f": 0,
+      "d": 1,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "冲突各方单方通报，油轮触雷影响航运保费与油价，但无独立验证、事件性短，故证据耐久低。",
+      "weight": {
+        "base": 35.0,
+        "raw_w": 35.0,
+        "band": "W1",
+        "personal_fit_k": 1
+      }
+    },
+    "R244": {
+      "p": 1,
+      "m": 0,
+      "i": 1,
+      "f": 1,
+      "d": 1,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "省级医院两例脑机接口植入并揭牌，属临床里程碑非收入产能数据，行业尚早，单一媒体故低分。",
+      "weight": {
+        "base": 21.2,
+        "raw_w": 21.2,
+        "band": "W1",
+        "personal_fit_k": 1
+      }
+    },
+    "R011": {
+      "p": 1,
+      "m": 0,
+      "i": 0,
+      "f": 0,
+      "d": 1,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "仅政要安保加强的政治动态，无价格量成本规则传导，无微观锚点，单一媒体短期事件。",
+      "weight": {
+        "base": 10.0,
+        "raw_w": 10.0,
+        "band": "W0",
+        "personal_fit_k": 1
+      }
+    },
+    "R227": {
+      "p": 0,
+      "m": 1,
+      "i": 1,
+      "f": 0,
+      "d": 0,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "日债30年收益率日内跌3bp至3.78%，属市场报价波动，无政策机制，一次性噪声封顶留意级。",
+      "weight": {
+        "base": 8.8,
+        "raw_w": 8.8,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R030": {
+      "p": 0,
+      "m": 1,
+      "i": 1,
+      "f": 0,
+      "d": 0,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "澳10年国债收益率创数月新低，仅盘面利率变动，未指明政策反应函数，日内噪声不进长期模型。",
+      "weight": {
+        "base": 8.8,
+        "raw_w": 8.8,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R062": {
+      "p": 0,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "新工厂开工，9亿投资、50万台产能可量化；仅单一媒体转述，对行业格局影响小，故F2、E1。",
+      "weight": {
+        "base": 22.5,
+        "raw_w": 22.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R265": {
+      "p": 0,
+      "m": 0,
+      "i": 2,
+      "f": 3,
+      "d": 2,
+      "e": 3,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "8-K披露营收翻倍及200亿回购与股息上调，改变现金流与资本配置；正式文件证据强，AI周期持续性待验。",
+      "weight": {
+        "base": 33.8,
+        "raw_w": 33.8,
+        "band": "W1",
+        "personal_fit_k": 3
+      }
+    },
+    "R292": {
+      "p": 0,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "公司公告1类新药获批临床，属可验证研发里程碑，但距上市收入远，短期无利润池变化，故F2、I1。",
+      "weight": {
+        "base": 22.5,
+        "raw_w": 22.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R242": {
+      "p": 0,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "车规LPDDR6样品出货、带宽提升80%，为可量化产品进展；尚处送样阶段无订单收入，先发优势待证。",
+      "weight": {
+        "base": 27.5,
+        "raw_w": 27.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R128": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 1,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "公告董事长换人，治理层事实明确但无经营量化变量，未见资本配置或战略改变，故F1、I0。",
+      "weight": {
+        "base": 11.2,
+        "raw_w": 11.2,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    }
+  }
+}

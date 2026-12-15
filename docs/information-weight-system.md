@@ -481,3 +481,6 @@ W2 16条 vs 用户12条、W3 1条 vs 用户6条、W0 11条 vs 用户8条——�
 - **结论：v0.4 不采用，shadow 仍 v0.2。** 下一步若要继续，需把广度/决策层级做成
   显式必填字段（B/L）而非藏在 P/I 提示词里，并在新的未见 holdout 盲评验证。
   详见 `analysis/info_weight/v04_candidate_report.md`。
+- 已从剩余未用的220条另抽第二批未见 holdout 20 条（seed 20261220；v2=4:10,3:5,
+  2:3,1:2），v0.2/v0.4 均已完成评分，`holdout2_review_20.xlsx` 待用户盲评；
+  若 v0.4 在第二批上不优于 v0.2，则维持 shadow v0.2。

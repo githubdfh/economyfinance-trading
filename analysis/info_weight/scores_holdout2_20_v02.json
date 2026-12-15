@@ -1,0 +1,403 @@
+{
+  "meta": {
+    "pass": "holdout2_20_v02",
+    "model": "qwen4-max",
+    "temperature": 0.0,
+    "prompt_sha": "c8461f29934f61f1",
+    "rubric_version": "v0.2",
+    "addendum_file": "",
+    "input_file": "analysis/info_weight/weight_holdout2_20.json",
+    "key_source": "QWEN_TOKEN_PLAN_API_KEY",
+    "usage": {
+      "calls": 5,
+      "prompt_tokens": 31098,
+      "completion_tokens": 1725
+    },
+    "scored": 20,
+    "elapsed_sec": 9.6,
+    "missing_uid": [],
+    "estimated_cost": 0.3627
+  },
+  "scores": {
+    "R062": {
+      "p": 0,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 3,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "新厂9亿投资、50万台产能与投产时点可量化，扩产影响供给与公司CAPEX；仅单一媒体转述，无制度含义。",
+      "weight": {
+        "base": 30.0,
+        "raw_w": 30.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R265": {
+      "p": 0,
+      "m": 0,
+      "i": 2,
+      "f": 3,
+      "d": 2,
+      "e": 3,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "8-K披露营收翻倍及200亿回购、上调股息，改变所有者盈余与资本配置；正式文件证据强，AI需求持续性待验证。",
+      "weight": {
+        "base": 33.8,
+        "raw_w": 33.8,
+        "band": "W1",
+        "personal_fit_k": 3
+      }
+    },
+    "R292": {
+      "p": 0,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "公司公告1类新药获临床批件，属可验证研发里程碑，但距上市远、现金流影响未定，行业格局无变化。",
+      "weight": {
+        "base": 22.5,
+        "raw_w": 22.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R242": {
+      "p": 0,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "车规LPDDR6样品出货、带宽提升80%，属产品代际领先的可验证进展，尚未形成收入，量产与份额待观察。",
+      "weight": {
+        "base": 27.5,
+        "raw_w": 27.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R128": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "公告董事长换人，治理与资本配置可能调整，但无经营数据或制度变化，传导需后续战略证据。",
+      "weight": {
+        "base": 17.5,
+        "raw_w": 17.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R282": {
+      "p": 2,
+      "m": 2,
+      "i": 0,
+      "f": 0,
+      "d": 1,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "瑞士央行维持零利率属新决议，但符合预期无增量；仅经瑞郎与贴现率传导，无微观落点，影响不足一年。",
+      "weight": {
+        "base": 25.0,
+        "raw_w": 25.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R196": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "四部门印发非常规水利用指南，约束工业取水成本、利好水处理装备需求；属引导性文件非强制，企业量化影响未明。",
+      "weight": {
+        "base": 38.8,
+        "raw_w": 38.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R294": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "药监局公告CGT可入30日临床审评通道，缩短研发时滞、降低试验成本，改变创新药准入节奏；单行业规则，媒体转述。",
+      "weight": {
+        "base": 45.0,
+        "raw_w": 45.0,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R288": {
+      "p": 2,
+      "m": 1,
+      "i": 1,
+      "f": 1,
+      "d": 1,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "河南发放6000万餐饮券为地方财政补贴，短期提振客流，规模小且一次性，对长期利润池与企业现金流几无影响。",
+      "weight": {
+        "base": 32.5,
+        "raw_w": 32.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R283": {
+      "p": 1,
+      "m": 0,
+      "i": 1,
+      "f": 0,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "中证协就从业人员测试细则征求意见，尚未落地，仅涉考试与违规管理，不改券商收入成本或行业准入格局。",
+      "weight": {
+        "base": 17.5,
+        "raw_w": 17.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R086": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "港交所发咨询文件拟并板，改变上市准入与壳价值；尚属征求意见未落地，无具体公司财务变量。",
+      "weight": {
+        "base": 38.8,
+        "raw_w": 38.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R277": {
+      "p": 2,
+      "m": 1,
+      "i": 2,
+      "f": 1,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "OFAC制裁伊朗运输网络个人实体船只，抬高合规与航运成本、影响油运议价；范围有限且可逆。",
+      "weight": {
+        "base": 40.0,
+        "raw_w": 40.0,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R173": {
+      "p": 2,
+      "m": 1,
+      "i": 1,
+      "f": 0,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "上海印发金融中心五年规划，属地方目标愿景，无具体规则或价格量成本传导，仅更新认知。",
+      "weight": {
+        "base": 31.2,
+        "raw_w": 31.2,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R155": {
+      "p": 2,
+      "m": 1,
+      "i": 1,
+      "f": 1,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "财政部披露新一轮对伊制裁涉数十主体船只，增加合规成本；细节少、行业与企业传导弱。",
+      "weight": {
+        "base": 35.0,
+        "raw_w": 35.0,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R286": {
+      "p": 2,
+      "m": 1,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "规划提QFLP、S基金、实物分配股票试点，引导长期资金入股权，改募资退出渠道；地方层级待落地。",
+      "weight": {
+        "base": 42.5,
+        "raw_w": 42.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R247": {
+      "p": 2,
+      "m": 2,
+      "i": 2,
+      "f": 0,
+      "d": 1,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "油轮触雷与空袭为单方宣称、美方否认；经霍尔木兹运量推升油价运费，无企业数据，短期且难核实。",
+      "weight": {
+        "base": 35.0,
+        "raw_w": 35.0,
+        "band": "W1",
+        "personal_fit_k": 1
+      }
+    },
+    "R244": {
+      "p": 1,
+      "m": 0,
+      "i": 1,
+      "f": 1,
+      "d": 1,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "医院完成两例侵入式脑机接口植入并揭牌，属临床首例进展；未涉收费、订单或厂商收入，行业示范意义有限。",
+      "weight": {
+        "base": 21.2,
+        "raw_w": 21.2,
+        "band": "W1",
+        "personal_fit_k": 1
+      }
+    },
+    "R227": {
+      "p": 0,
+      "m": 1,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "日债30年收益率日内跌3bp至3.78%，属行情波动非政策操作，无机制传导，对长期贴现率假设无更新。",
+      "weight": {
+        "base": 3.8,
+        "raw_w": 3.8,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R030": {
+      "p": 0,
+      "m": 1,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "澳10年国债收益率创3月来新低仅为价格波动，未给幅度与政策反应函数变化，日内噪声不入长期模型。",
+      "weight": {
+        "base": 3.8,
+        "raw_w": 3.8,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R011": {
+      "p": 1,
+      "m": 0,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "安保加强属政治动态，无价格量成本等微观传导，单一媒体短讯，时效短暂",
+      "weight": {
+        "base": 7.5,
+        "raw_w": 7.5,
+        "band": "W0",
+        "personal_fit_k": 1
+      }
+    }
+  }
+}
