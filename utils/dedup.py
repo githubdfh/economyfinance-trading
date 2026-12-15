@@ -82,6 +82,13 @@ def _ascii_tokens(text: str) -> frozenset:
     )
 
 
+def _quads(text: str) -> frozenset:
+    """归一化文本的 4-gram 集合（判断是否「同一份内容」的最强词面信号）。"""
+    if len(text) < 4:
+        return frozenset()
+    return frozenset(text[i:i + 4] for i in range(len(text) - 3))
+
+
 def _normalize_number(raw: str) -> str:
     """数字归一：去前导零、去小数末尾的 0（13.680 -> 13.68，80.0 -> 80）"""
     if "." in raw:
@@ -141,6 +148,7 @@ class _Record:
     doc_grams: frozenset = frozenset()
     tokens: frozenset = frozenset()
     title_tokens: frozenset = frozenset()
+    doc_norm: str = ""
 
 
 class DedupEngine:
@@ -160,6 +168,9 @@ class DedupEngine:
         fuzzy: bool = True,
         topic_threshold: float = 0.30,
         topic_title_threshold: float = 0.22,
+        topic_same_source_threshold: float = 0.50,
+        topic_quad_threshold: float = 0.15,
+        topic_quad_cos: float = 0.45,
     ):
         self.max_size = max_size
         self.window = float(window_hours) * 3600
@@ -168,6 +179,9 @@ class DedupEngine:
         self.fuzzy = fuzzy
         self.topic_threshold = topic_threshold
         self.topic_title_threshold = topic_title_threshold
+        self.topic_same_source_threshold = topic_same_source_threshold
+        self.topic_quad_threshold = topic_quad_threshold
+        self.topic_quad_cos = topic_quad_cos
 
         self._recent: Deque[_Record] = deque()
         self._hash_map: Dict[str, _Record] = {}
@@ -257,6 +271,7 @@ class DedupEngine:
         最高 0.19）。阈值 0.22 能把这一组收成一个 cluster、不误伤其它。
         """
         text = (item.title or "") + " " + (item.content or "")
+        norm_text = normalize_text(text)
         tokens = _ascii_tokens(text)
         if not tokens:
             return None
@@ -303,9 +318,25 @@ class DedupEngine:
             threshold = (
                 self.topic_title_threshold if title_hit else self.topic_threshold
             )
-            if cos >= threshold:
-                self.last_topic_cos = cos
-                return rec
+            if cos < threshold:
+                continue
+
+            # 防「同话题不同事件」的两道闸门（LLM 标注回测得出）：
+            # 1) 同源的多是同一栏目的不同期/不同更新，要求更高余弦；
+            # 2) 4-gram 重叠太低 → 只是共享几个词，不是同一份内容。
+            same_src = rec.item.source == item.source
+            if same_src and cos < self.topic_same_source_threshold:
+                continue
+            if cos < self.topic_quad_cos:
+                q_item = _quads(norm_text)
+                q_rec = _quads(rec.doc_norm)
+                if q_item and q_rec:
+                    g4 = len(q_item & q_rec) / min(len(q_item), len(q_rec))
+                    if g4 < self.topic_quad_threshold:
+                        continue
+
+            self.last_topic_cos = cos
+            return rec
         return None
 
     def _find_similar(self, item: NewsItem, norm_title: str) -> Optional[_Record]:
@@ -386,6 +417,7 @@ class DedupEngine:
         rec.doc_grams = frozenset(counts)
         rec.tokens = _ascii_tokens(text)
         rec.title_tokens = _ascii_tokens(item.title or "")
+        rec.doc_norm = normalize_text(text)
         for g in rec.doc_grams:
             self._df[g] = self._df.get(g, 0) + 1
         for tok in rec.tokens:

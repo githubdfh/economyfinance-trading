@@ -1,0 +1,30 @@
+# 去重评测集（LLM 离线标注）
+
+仅用于**离线调参/回测**，线上 `DedupEngine` 不调用 LLM。
+
+| 文件 | 日期 | pair 数 | LLM 标注 Y / N |
+|---|---|---|---|
+| `dedupe_pairs_1214_feats.json` | 2026-12-14 | 184 | 158 / 26 |
+| `dedupe_pairs_1208_feats.json` | 2026-12-08 | 152 | 100 / 52 |
+
+## 字段
+
+- `cos`：topic 层的全文 TF-IDF 余弦
+- `c_*` = canonical（先被登记的那条），`d_*` = duplicate（被匹配的那条）
+- `llm_label`：qwen4-max 判「两条是否同一事件（同一新闻事实）」，只有 Y / N
+- `tj`：标题 bigram Jaccard；`title_tok`：双方标题共享的英文词
+- `lcs_title` / `lcs_full`：标题 / 全文最长公共子串长度（归一化后）
+- `g4`：4-gram 重叠系数（|Qa∩Qb| / min(|Qa|,|Qb|)）
+- `cj`：正文 bigram Jaccard；`lenr`：长度比；`same_src`：是否同源；`num_ov`：数字重叠
+
+## 生成方式
+
+1. 取当天 DB 记录 + 前一天 48h 做 seed（fuzzy 关），按 `len(content)+len(title)` 降序跑 `DedupEngine`
+2. 收集所有「topic 层命中」的 pair（`last_topic_cos > 0`）
+3. 用 qwen4-max 标注 Y/N（提示词：「判断两条资讯是否在报道同一件事；只涉及同一公司/行业/话题不算」）
+4. 抽特征
+
+## 已知局限
+
+- LLM 标注本身有噪声（如「伊朗击落美军 MQ-9」两条被标 N）
+- 只有两天、336 对，阈值是在这上面调的，可能有轻微过拟合
