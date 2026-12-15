@@ -92,6 +92,37 @@ class SignalCollector:
             topic_embedding_threshold=float(embed_cfg.get("threshold", 0.82)),
         )
 
+        # 可选：重要性语义校准（bge + Qwen3 embedding 逻辑回归），默认关闭。
+        # 缺失权重/模型/embedding 时自动退回规则 rubric_v1（铁律 15）。
+        self.rubric_semantic = None
+        sem_cfg = (self.config.get("importance_rubric") or {}).get("semantic") or {}
+        if sem_cfg.get("enabled", False):
+            try:
+                from utils.rubric_semantic import SemanticRubric
+
+                self.rubric_semantic = SemanticRubric(
+                    weights_path=resolve_path(sem_cfg.get(
+                        "weights_path", "./analysis/rubric_eval/rubric_semantic_weights.json"
+                    )),
+                    bge_model_name=sem_cfg.get("bge_model") or None,
+                    qwen_model_name=sem_cfg.get("qwen_model") or None,
+                    qwen_model_path=resolve_path(sem_cfg.get("qwen_model_path", "")),
+                    cache_path=resolve_path(sem_cfg.get(
+                        "cache_path", "./data/embedding_cache.db"
+                    )),
+                    rule_weight=float(sem_cfg.get("rule_weight", 0.2)),
+                )
+                if not self.rubric_semantic.available:
+                    logger.warning(
+                        f"[重要性] 语义校准器不可用，退回规则: {self.rubric_semantic.error}"
+                    )
+                    self.rubric_semantic = None
+                else:
+                    logger.info("[重要性] 语义校准已启用（bge+Qwen3 embedding 逻辑回归）")
+            except Exception as e:
+                logger.warning(f"[重要性] 语义校准初始化失败，退回规则: {e}")
+                self.rubric_semantic = None
+
         # 存储
         output_cfg = self.config.get("output", {})
         self.db_storage: Optional[SQLiteStorage] = None
@@ -268,6 +299,19 @@ class SignalCollector:
         # 统一使用最终 Rubric v1.0 重算重要性，避免各源旧字段映射只剩 2/3/4 星
         try:
             decision = rubric_classify(item.title, item.content)
+            if self.rubric_semantic is not None:
+                try:
+                    semantic = self.rubric_semantic.classify(
+                        item.title, item.content, rule_level=decision.level
+                    )
+                    if semantic is not None:
+                        decision = semantic
+                    else:
+                        logger.warning("[重要性] 语义校准无结果，后续退回规则")
+                        self.rubric_semantic = None
+                except Exception as e:
+                    logger.warning(f"[重要性] 语义校准失败，本轮退回规则: {e}")
+                    self.rubric_semantic = None
             item.importance = decision.level
             item.importance_reason = f"rubric_v1 {decision.rule}：{decision.reason}"
         except Exception as e:

@@ -65,6 +65,19 @@ dedup:
     # 单条报道最多挂多少条重复来源
     max_folded: 12
 
+# 重要性 Rubric（可选。默认关闭；失败/缺模型自动退回规则 rubric_v1）
+importance_rubric:
+  semantic:
+    enabled: false
+    # 由 analysis/rubric_eval/train_semantic.py 生成
+    weights_path: "./analysis/rubric_eval/rubric_semantic_weights.json"
+    bge_model: "BAAI/bge-small-zh-v1.5"
+    qwen_model: "Qwen/Qwen3-Embedding-0.6B-Q"
+    qwen_model_path: "%FIN_WORKSPACE%/models/Qwen3-Embedding-0.6B-onnx"
+    cache_path: "./data/embedding_cache.db"
+    # 语义 prob 上给规则命中档 +0.2（两折交叉验证；0=纯语义）
+    rule_weight: 0.2
+
 # 内容过滤配置
 filter:
   # 只保留中文资讯（过滤英文为主的内容）

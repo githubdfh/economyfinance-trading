@@ -1,0 +1,124 @@
+{
+  "meta": {
+    "pass": "pass3",
+    "model": "qwen4-max",
+    "base_url": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+    "temperature": 0.0,
+    "prompt_sha": "689e560b6a0ee9ed",
+    "eval_file": "analysis/rubric_eval/rubric_eval_disputes.json",
+    "key_source": "QWEN_TOKEN_PLAN_API_KEY",
+    "usage": {
+      "calls": 5,
+      "prompt_tokens": 18654,
+      "completion_tokens": 520
+    },
+    "labeled": 17,
+    "elapsed_sec": 7.2,
+    "missing_uid": [],
+    "estimated_cost": 0.2021
+  },
+  "labels": {
+    "R087": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "外交部例行记者会就日本部署导弹表态，属新增可验证事实的一般新闻",
+      "tag": "pass3"
+    },
+    "R129": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "北汽自动驾驶试点运营里程订单数据披露，单个公司事件",
+      "tag": "pass3"
+    },
+    "R130": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "瑞士央行官方通胀预测，属正式政策决议一部分的外国央行内容",
+      "tag": "pass3"
+    },
+    "R202": {
+      "level": 2,
+      "confidence": "high",
+      "reason": "美国失业率例行宏观数据，有新增事实非公司或政策",
+      "tag": "pass3"
+    },
+    "R011": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "黄金白银T+D盘初涨跌幅，纯行情无新增事件",
+      "tag": "pass3"
+    },
+    "R019": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外媒转述市场消息，外国普通消息无具体新事实",
+      "tag": "pass3"
+    },
+    "R031": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "外国机构遭网络攻击，有新增可验证事实非公司公告",
+      "tag": "pass3"
+    },
+    "R036": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "现货黄金跌超2%，纯价格涨跌行情",
+      "tag": "pass3"
+    },
+    "R277": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "商务部官员发布会表态，无新政策发布，属一般新闻有新内容",
+      "tag": "pass3"
+    },
+    "R204": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外国个股跌幅+盈利指引，无严重事件，按异动纯行情归1",
+      "tag": "pass3"
+    },
+    "R205": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "俄乌持续冲突无新升级，外国普通战事表态归1",
+      "tag": "pass3"
+    },
+    "R261": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "中证指数公司发布新指数属单个公司公告/产品事件",
+      "tag": "pass3"
+    },
+    "R273": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司互动平台回复披露合作情况，属公司事件",
+      "tag": "pass3"
+    },
+    "R051": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "标题异动+黄金股盘初涨跌幅，仅价格描述与券商评论，无新增事件",
+      "tag": "pass3"
+    },
+    "R065": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "政治局会议已召开属新事实，但为表述解读采访，非政策发布",
+      "tag": "pass3"
+    },
+    "R068": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "外国公司高管披露融资承诺数据，属单公司真实信息",
+      "tag": "pass3"
+    },
+    "R084": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "对冲基金回报率统计有新增可验证事实，非公司公告或政策",
+      "tag": "pass3"
+    }
+  }
+}

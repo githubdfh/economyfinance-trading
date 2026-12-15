@@ -1,0 +1,1822 @@
+{
+  "meta": {
+    "pass": "fresh_pass1",
+    "model": "qwen4-max",
+    "base_url": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+    "temperature": 0.0,
+    "prompt_sha": "689e560b6a0ee9ed",
+    "eval_file": "analysis/rubric_eval/rubric_eval_fresh_1215.json",
+    "key_source": "QWEN_TOKEN_PLAN_API_KEY",
+    "usage": {
+      "calls": 61,
+      "prompt_tokens": 243146,
+      "completion_tokens": 11871
+    },
+    "labeled": 300,
+    "elapsed_sec": 112.4,
+    "missing_uid": [],
+    "estimated_cost": 2.7876
+  },
+  "labels": {
+    "R016": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "商品期货夜盘收盘涨跌幅，纯行情无新增事件",
+      "tag": "fresh_pass1"
+    },
+    "R017": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "美股盘前个股涨幅，纯行情无公告等事件",
+      "tag": "fresh_pass1"
+    },
+    "R018": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国官员一般表态，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R019": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国央行官员一般评论，非政策决议",
+      "tag": "fresh_pass1"
+    },
+    "R020": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国官员一般表态与趋势预期，非正式决议",
+      "tag": "fresh_pass1"
+    },
+    "R036": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "国际卫生组织疫情警报与数据，有新增事实但非公司/政策",
+      "tag": "fresh_pass1"
+    },
+    "R037": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外媒转述外国局部事件，无主权重大表态或新升级",
+      "tag": "fresh_pass1"
+    },
+    "R038": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "小型安全事故，无主权重大表态，按2处理",
+      "tag": "fresh_pass1"
+    },
+    "R039": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国例行经济数据，属外国普通消息",
+      "tag": "fresh_pass1"
+    },
+    "R040": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "券商研报展望预测，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R026": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国公司高管一般行踪表态，无新增可验证事件",
+      "tag": "fresh_pass1"
+    },
+    "R027": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国官员一般表态，属外国普通消息",
+      "tag": "fresh_pass1"
+    },
+    "R028": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "券商目标价调整属分析师预测，非公司公告",
+      "tag": "fresh_pass1"
+    },
+    "R029": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "瑞银对美联储加息的预测，属券商假设",
+      "tag": "fresh_pass1"
+    },
+    "R030": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "人民币汇率收盘涨跌纯行情，无新增事件",
+      "tag": "fresh_pass1"
+    },
+    "R001": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国官员一般表态/预测，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R002": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国总统社交平台评论转述，属普通表态",
+      "tag": "fresh_pass1"
+    },
+    "R003": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "研究员直播广告加行情分析，无新增事实",
+      "tag": "fresh_pass1"
+    },
+    "R004": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "局部小型军事事故，尚无主权重大表态或确认升级",
+      "tag": "fresh_pass1"
+    },
+    "R005": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "CME概率工具预测，非正式政策决议",
+      "tag": "fresh_pass1"
+    },
+    "R021": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "股指期货纯涨跌幅行情，无新增事件",
+      "tag": "fresh_pass1"
+    },
+    "R022": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "美股盘前个股普跌，纯行情无公告事件",
+      "tag": "fresh_pass1"
+    },
+    "R023": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "贵金属期货收盘涨跌，属纯行情非行业供需变化",
+      "tag": "fresh_pass1"
+    },
+    "R024": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国官员一般表态，持续冲突无新升级",
+      "tag": "fresh_pass1"
+    },
+    "R025": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外媒汇总旧数据与加息预期，无新增事实",
+      "tag": "fresh_pass1"
+    },
+    "R011": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "外国公司真实公告，8-K披露董事任命",
+      "tag": "fresh_pass1"
+    },
+    "R012": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外媒转述券商分析师对行业数据的评论，属预测/分析",
+      "tag": "fresh_pass1"
+    },
+    "R013": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国官员一般表态，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R014": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外国普通政治消息，未直接影响中国资产或全球定价",
+      "tag": "fresh_pass1"
+    },
+    "R015": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "券商调整目标价，属分析师预测",
+      "tag": "fresh_pass1"
+    },
+    "R006": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "A股收盘纯涨跌幅行情，无新增事件",
+      "tag": "fresh_pass1"
+    },
+    "R007": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "外国公司真实披露：财报延期、内控缺陷、董事会调查",
+      "tag": "fresh_pass1"
+    },
+    "R008": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "券商策略研报预测展望，属假设类",
+      "tag": "fresh_pass1"
+    },
+    "R009": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "期货合约日内涨跌幅快讯，纯行情无新事实",
+      "tag": "fresh_pass1"
+    },
+    "R010": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国央行官员一般表态，无新增事实",
+      "tag": "fresh_pass1"
+    },
+    "R031": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "海外贵金属产品价格变动，非股票行情，有新事实按2",
+      "tag": "fresh_pass1"
+    },
+    "R032": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国人事任命普通消息，无涉华影响",
+      "tag": "fresh_pass1"
+    },
+    "R033": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "局部海域商船改道执行数据，无主权重大表态",
+      "tag": "fresh_pass1"
+    },
+    "R034": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国央行官员一般表态，无政策决议",
+      "tag": "fresh_pass1"
+    },
+    "R035": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "韩国国内燃油限价调整，属外国普通政策",
+      "tag": "fresh_pass1"
+    },
+    "R046": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司签署合作备忘录，属公司重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R047": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "局部海域油轮触雷小型事故，无主权重大表态",
+      "tag": "fresh_pass1"
+    },
+    "R048": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国领导人一般表态，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R049": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "晚宴宾客名单，外国普通消息无实质事件",
+      "tag": "fresh_pass1"
+    },
+    "R050": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "外国公司真实资本支出指引公告",
+      "tag": "fresh_pass1"
+    },
+    "R066": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "DeepSeek入股具身智能公司，属单个公司投资事件",
+      "tag": "fresh_pass1"
+    },
+    "R067": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "新华三与浩鲸科技战略合作签约，单公司合同事件",
+      "tag": "fresh_pass1"
+    },
+    "R068": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "标普对韩元汇率的评论预测，外国机构观点无新增事实",
+      "tag": "fresh_pass1"
+    },
+    "R069": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "黑石总裁一般性表态展望，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R070": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "港交所披露空头头寸变动，有新事实但非公司公告",
+      "tag": "fresh_pass1"
+    },
+    "R041": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外国统计机构普通发布安排，无重大政策影响",
+      "tag": "fresh_pass1"
+    },
+    "R042": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "外国公司BP真实资产出售公告，属重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R043": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "纯个股涨跌幅行情，无新增事件",
+      "tag": "fresh_pass1"
+    },
+    "R044": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "外国公司监管文件披露合同供应削减，属公司事件",
+      "tag": "fresh_pass1"
+    },
+    "R045": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "日韩股指收盘纯行情",
+      "tag": "fresh_pass1"
+    },
+    "R051": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外国政府贸易协议一般表态，未直接影响中国资产或全球定价",
+      "tag": "fresh_pass1"
+    },
+    "R052": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "欧洲央行行长任命属外国央行重大决议，影响全球定价",
+      "tag": "fresh_pass1"
+    },
+    "R053": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外媒援引消息人士的预测假设，非正式政策决议",
+      "tag": "fresh_pass1"
+    },
+    "R054": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "楼盘售罄去化为新增可验证事实，非公司公告或行业政策",
+      "tag": "fresh_pass1"
+    },
+    "R055": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "券商高管评论表态，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R076": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "外国公司英伟达业务调整重大事件，按外国公司公告3",
+      "tag": "fresh_pass1"
+    },
+    "R077": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "股市外资净卖超纯资金行情，无新增事件",
+      "tag": "fresh_pass1"
+    },
+    "R078": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "商务部官员一般表态，无政策发布，属新内容非5",
+      "tag": "fresh_pass1"
+    },
+    "R079": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "单个公司旗舰店开业项目，属公司重大事件3",
+      "tag": "fresh_pass1"
+    },
+    "R080": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "单公司发起生态计划并签约合作，属公司事件3",
+      "tag": "fresh_pass1"
+    },
+    "R061": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "政治局会议决定货币政策与稳市机制，属国家级重大会议决定",
+      "tag": "fresh_pass1"
+    },
+    "R062": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "外国监管机构针对微软亚马逊两家公司的监管事件，非直接影响中国资产",
+      "tag": "fresh_pass1"
+    },
+    "R063": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "外国公司真实产品发布公告并降价，属单公司重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R064": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "领导人会见外宾的一般表态，无新增政策或可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R065": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "外国公司发布新产品的真实公告，属单公司事件",
+      "tag": "fresh_pass1"
+    },
+    "R071": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国官员表态及持续冲突无新升级，属外国普通消息",
+      "tag": "fresh_pass1"
+    },
+    "R072": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "机构预测展望式荐股汇总，无新增可验证政策或公告",
+      "tag": "fresh_pass1"
+    },
+    "R073": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "券商首次覆盖评级与目标价，属分析师预测",
+      "tag": "fresh_pass1"
+    },
+    "R074": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司设立子公司事件，非行业级",
+      "tag": "fresh_pass1"
+    },
+    "R075": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "美股指数个股纯涨跌幅行情，无新增事件",
+      "tag": "fresh_pass1"
+    },
+    "R056": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "ETF持仓例行数据，有新增事实非股票涨跌幅行情",
+      "tag": "fresh_pass1"
+    },
+    "R057": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "单只基金产品停牌复牌公告，属单个公司公告类事件",
+      "tag": "fresh_pass1"
+    },
+    "R058": {
+      "level": 4,
+      "confidence": "high",
+      "reason": "铜加工费转负、行业供需与利润格局变化，行业级价格变化",
+      "tag": "fresh_pass1"
+    },
+    "R059": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国国际机构官员一般表态与呼吁，无新增可验证政策",
+      "tag": "fresh_pass1"
+    },
+    "R060": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "集运多航线抢运旺季提前，行业级供需变化",
+      "tag": "fresh_pass1"
+    },
+    "R081": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "含指数样本季度调整生效的新增事实，非纯涨跌幅行情",
+      "tag": "fresh_pass1"
+    },
+    "R082": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "国际原油价格大幅下跌，属行业级价格变化，不按股票行情降级",
+      "tag": "fresh_pass1"
+    },
+    "R083": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外交部例行记者会一般表态，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R084": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "C919运营统计数据，有新增事实但非公司公告或政策",
+      "tag": "fresh_pass1"
+    },
+    "R085": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外国首相记者会拟议防卫费表态，未直接影响中国资产定价",
+      "tag": "fresh_pass1"
+    },
+    "R091": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "外交部例行记者会表态，有新事实但非政策发布",
+      "tag": "fresh_pass1"
+    },
+    "R092": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司收到监管工作函、触及退市并停牌",
+      "tag": "fresh_pass1"
+    },
+    "R093": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "民企债券融资例行统计数据，非政策或公司公告",
+      "tag": "fresh_pass1"
+    },
+    "R094": {
+      "level": 5,
+      "confidence": "medium",
+      "reason": "中央经济工作会议明确就业优先政策新举措",
+      "tag": "fresh_pass1"
+    },
+    "R095": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司工商变更减资，属公司事件",
+      "tag": "fresh_pass1"
+    },
+    "R101": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "港交所披露单个公司股东持股变动，属公司层面新增事实",
+      "tag": "fresh_pass1"
+    },
+    "R102": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司董事会决议及银团贷款公告",
+      "tag": "fresh_pass1"
+    },
+    "R103": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "公司间战略合作签约，未改变全行业格局",
+      "tag": "fresh_pass1"
+    },
+    "R104": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告股份协议转让",
+      "tag": "fresh_pass1"
+    },
+    "R105": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "美股盘前纯涨跌幅行情，无新增事件",
+      "tag": "fresh_pass1"
+    },
+    "R086": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "单个银行上线跨境支付通新服务，属公司重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R087": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "持续冲突出现新升级：欧盟第22轮制裁、核警告、停火新预期",
+      "tag": "fresh_pass1"
+    },
+    "R088": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "国家医保局全国性集采药定额报销政策，国家级行业政策",
+      "tag": "fresh_pass1"
+    },
+    "R089": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "券商分析师对会议政策的解读预测，无新增政策发布",
+      "tag": "fresh_pass1"
+    },
+    "R090": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "客户到访参观座谈，有新事实但非公告或合同",
+      "tag": "fresh_pass1"
+    },
+    "R106": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司披露回购相关股东持股公告，属公司公告",
+      "tag": "fresh_pass1"
+    },
+    "R107": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "外国公司真实收购交易事件，按外国公司重大事件3",
+      "tag": "fresh_pass1"
+    },
+    "R108": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单公司回购股份公告，未改变行业格局",
+      "tag": "fresh_pass1"
+    },
+    "R109": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "公司在互动平台披露产品研发经营情况，属单公司事件",
+      "tag": "fresh_pass1"
+    },
+    "R110": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单公司受让股权关联交易公告",
+      "tag": "fresh_pass1"
+    },
+    "R116": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告控股股东增持计划，属公司重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R117": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "互动平台业务情况说明，有新事实但非公告级事件",
+      "tag": "fresh_pass1"
+    },
+    "R118": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "互动平台澄清合作情况，新增可验证事实非公告",
+      "tag": "fresh_pass1"
+    },
+    "R119": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "业绩说明会披露交付量、订单及盈利，属公司业绩事件",
+      "tag": "fresh_pass1"
+    },
+    "R120": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "企业创始人对行业前景的预测展望，无新增事实",
+      "tag": "fresh_pass1"
+    },
+    "R111": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告现金收购股权，属公司重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R112": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "集团集中签约订单与合作协议，属公司合同事件",
+      "tag": "fresh_pass1"
+    },
+    "R113": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司董事会决议、授信担保等例行公告",
+      "tag": "fresh_pass1"
+    },
+    "R114": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "单公司关停生产线公告，未明确改变全行业供需",
+      "tag": "fresh_pass1"
+    },
+    "R115": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告对子公司增资，属公司投资事项",
+      "tag": "fresh_pass1"
+    },
+    "R121": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "公司接受机构调研披露业务进展，属单公司事件",
+      "tag": "fresh_pass1"
+    },
+    "R122": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "控股股东增持公告，单个公司公告",
+      "tag": "fresh_pass1"
+    },
+    "R123": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "公司商业化合作协议公告，单公司合同",
+      "tag": "fresh_pass1"
+    },
+    "R124": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "港交所权益披露，涉及单公司持股变动事件",
+      "tag": "fresh_pass1"
+    },
+    "R125": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "港交所持仓披露，单公司持股变动事件",
+      "tag": "fresh_pass1"
+    },
+    "R141": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告新增客户及长约订单，属公司重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R142": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国券商分析师对英国央行的预测，非正式决议",
+      "tag": "fresh_pass1"
+    },
+    "R143": {
+      "level": 5,
+      "confidence": "medium",
+      "reason": "中央财办解读中央经济工作会议，披露全国性养老金政策安排",
+      "tag": "fresh_pass1"
+    },
+    "R144": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单公司董事会关联交易、授信担保额度公告",
+      "tag": "fresh_pass1"
+    },
+    "R145": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单公司回购股份注销减资公告",
+      "tag": "fresh_pass1"
+    },
+    "R131": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告募投资金变更及项目延期，属3",
+      "tag": "fresh_pass1"
+    },
+    "R132": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "金龙鱼子公司破产重整获受理，单公司重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R133": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "公司在互动平台正式回复业务情况，属单公司披露",
+      "tag": "fresh_pass1"
+    },
+    "R134": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告对子公司提供担保，属3",
+      "tag": "fresh_pass1"
+    },
+    "R135": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "公司公告股东减持权益变动，属3",
+      "tag": "fresh_pass1"
+    },
+    "R136": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司董事会关联交易预计公告，属例行公告",
+      "tag": "fresh_pass1"
+    },
+    "R137": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司补选董事、变更法定代表人公告",
+      "tag": "fresh_pass1"
+    },
+    "R138": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单公司签署FPSO建造合同，未改变行业格局",
+      "tag": "fresh_pass1"
+    },
+    "R139": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "外国公司在华设立子公司，属公司重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R140": {
+      "level": 5,
+      "confidence": "medium",
+      "reason": "中央财办解读中央经济工作会议资本市场稳市政策",
+      "tag": "fresh_pass1"
+    },
+    "R146": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告收购股权，属3类公司重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R147": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "外国公司财报电话会披露合同终止等真实事件→3",
+      "tag": "fresh_pass1"
+    },
+    "R148": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "俄乌冲突持续，本次袭击无新升级或直接影响中国资产",
+      "tag": "fresh_pass1"
+    },
+    "R149": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外媒汇总表态与“考虑”假设，无新增升级事实",
+      "tag": "fresh_pass1"
+    },
+    "R150": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "持续冲突伤亡通报，无新升级，属外国普通消息",
+      "tag": "fresh_pass1"
+    },
+    "R126": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告募投项目延期，属公司重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R127": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "外国公司真实产品/安全补丁发布，按公司重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R128": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "地方证监局座谈会工作部署，无政策发布",
+      "tag": "fresh_pass1"
+    },
+    "R129": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "机构例行行业出货数据与预测，非政策或公司公告",
+      "tag": "fresh_pass1"
+    },
+    "R130": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告海外投资设厂项目",
+      "tag": "fresh_pass1"
+    },
+    "R151": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国官员一般表态，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R152": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "局部海域小型事件重新定性，有新事实无主权重大表态",
+      "tag": "fresh_pass1"
+    },
+    "R153": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "外国国家级反倾销终裁，直接影响中国出口与行业定价",
+      "tag": "fresh_pass1"
+    },
+    "R154": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "俄乌持续冲突，本次无新升级或新预期变化",
+      "tag": "fresh_pass1"
+    },
+    "R155": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "局部无人机袭击小型事故，损失有限无主权重大表态",
+      "tag": "fresh_pass1"
+    },
+    "R156": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国官员一般表态，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R157": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "局部小型安全事故，无主权重大表态，有新事实",
+      "tag": "fresh_pass1"
+    },
+    "R158": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "早报汇总含油轮事故与央行储备数据，至少按2星事件",
+      "tag": "fresh_pass1"
+    },
+    "R159": {
+      "level": 2,
+      "confidence": "high",
+      "reason": "地方海关例行进出口统计数据，非政策非公司公告",
+      "tag": "fresh_pass1"
+    },
+    "R160": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "外国央行加息决议，属重大货币政策事件",
+      "tag": "fresh_pass1"
+    },
+    "R161": {
+      "level": 4,
+      "confidence": "high",
+      "reason": "外国央行加息决议，直接影响全球定价",
+      "tag": "fresh_pass1"
+    },
+    "R162": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "美联储官方点阵图属正式决议一部分，非纯行情",
+      "tag": "fresh_pass1"
+    },
+    "R163": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外国领导人一般表态与威胁，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R164": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "外国央行利率决议，影响全球定价",
+      "tag": "fresh_pass1"
+    },
+    "R165": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "媒体解读预测式标题，无新增事实",
+      "tag": "fresh_pass1"
+    },
+    "R166": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "欧盟延长对俄制裁36个月，属外国制裁决议",
+      "tag": "fresh_pass1"
+    },
+    "R167": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "俄乌持续冲突单次打击，无新升级",
+      "tag": "fresh_pass1"
+    },
+    "R168": {
+      "level": 4,
+      "confidence": "high",
+      "reason": "欧盟新一轮对俄制裁达成一致，属制裁事件",
+      "tag": "fresh_pass1"
+    },
+    "R169": {
+      "level": 4,
+      "confidence": "high",
+      "reason": "上海市印发金融中心规划，地方行业政策",
+      "tag": "fresh_pass1"
+    },
+    "R170": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "朝鲜官员一般表态谴责，外国普通消息",
+      "tag": "fresh_pass1"
+    },
+    "R176": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "媒体调查预测日本央行加息，属外国预测非正式决议",
+      "tag": "fresh_pass1"
+    },
+    "R177": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "半日指数涨跌与成交纯行情，无新增事件",
+      "tag": "fresh_pass1"
+    },
+    "R178": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告子公司获药品注册证书",
+      "tag": "fresh_pass1"
+    },
+    "R179": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "证监会发布全国性行政处罚规则征求意见",
+      "tag": "fresh_pass1"
+    },
+    "R180": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "证监会内幕交易处罚规则征求意见，国家级监管制度",
+      "tag": "fresh_pass1"
+    },
+    "R171": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "英国宣布制裁俄情报机构，属外国国家级制裁事件",
+      "tag": "fresh_pass1"
+    },
+    "R172": {
+      "level": 4,
+      "confidence": "high",
+      "reason": "山东省级软件产业行动计划，地方行业政策",
+      "tag": "fresh_pass1"
+    },
+    "R173": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国领导人一般表态，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R174": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国总理普通表态，持续冲突无新升级",
+      "tag": "fresh_pass1"
+    },
+    "R175": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "也门持续冲突单方通报，无新升级或直接影响中国资产",
+      "tag": "fresh_pass1"
+    },
+    "R181": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "自然资源部与发改委联合印发全国性实施意见，属国家级部委政策",
+      "tag": "fresh_pass1"
+    },
+    "R182": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "财政部人社部发布并经国务院批准的全国性投资管理办法",
+      "tag": "fresh_pass1"
+    },
+    "R183": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "两部委首次披露社保基金投资管理办法，评论不降级",
+      "tag": "fresh_pass1"
+    },
+    "R184": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "南海摩擦无新升级，外交部表态含新增事实但非政策",
+      "tag": "fresh_pass1"
+    },
+    "R185": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "国家级部委发布并报国务院批准的全国性制度办法",
+      "tag": "fresh_pass1"
+    },
+    "R191": {
+      "level": 5,
+      "confidence": "medium",
+      "reason": "汇总含中央经济工作会议及全国统一数字人标识体系等国家政策",
+      "tag": "fresh_pass1"
+    },
+    "R192": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "生态环境部与市场监管总局联合发布全国性国标，属国家级政策",
+      "tag": "fresh_pass1"
+    },
+    "R193": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "长江证券单公司公告获做市业务资格批复，非全国性政策",
+      "tag": "fresh_pass1"
+    },
+    "R194": {
+      "level": 5,
+      "confidence": "medium",
+      "reason": "财政部等三部门经国务院同意印发税收政策通知，国家级制度发布",
+      "tag": "fresh_pass1"
+    },
+    "R195": {
+      "level": 5,
+      "confidence": "medium",
+      "reason": "汇总含李强主持国务院常务会议等国家级会议决定",
+      "tag": "fresh_pass1"
+    },
+    "R186": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "工信部发布全国性强制性国标征求意见，属国家级行业政策",
+      "tag": "fresh_pass1"
+    },
+    "R187": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "财政部、人社部公布全国社保基金投资管理办法，国家级制度",
+      "tag": "fresh_pass1"
+    },
+    "R188": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "市场监管总局发布全国性CCC认证实施规则，国家级监管规则",
+      "tag": "fresh_pass1"
+    },
+    "R189": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "工信部组织制修订电动汽车强制性国标并公示，国家级行业政策",
+      "tag": "fresh_pass1"
+    },
+    "R190": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "工行农行人保定增获证监会批复，属单个公司公告事件",
+      "tag": "fresh_pass1"
+    },
+    "R201": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "外国基金资金流数据，有新增可验证事实但非政策/公司事件",
+      "tag": "fresh_pass1"
+    },
+    "R202": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国总统一般表态评论，无新增政策或公司公告",
+      "tag": "fresh_pass1"
+    },
+    "R203": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国机构一句表态，无新制裁或升级事实",
+      "tag": "fresh_pass1"
+    },
+    "R204": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "股指开盘涨跌幅纯行情，无新增事件",
+      "tag": "fresh_pass1"
+    },
+    "R205": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国官员会议警告表态，冲突无新升级",
+      "tag": "fresh_pass1"
+    },
+    "R211": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国小国领导人一般表态，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R212": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "股指单纯涨跌幅纯行情，无新增事件",
+      "tag": "fresh_pass1"
+    },
+    "R213": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国央行官员一般评论，非政策决议",
+      "tag": "fresh_pass1"
+    },
+    "R214": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "外国行情含财报事件，按汇总例外至少2星",
+      "tag": "fresh_pass1"
+    },
+    "R215": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外国小国拟公投表态，属假设性普通消息",
+      "tag": "fresh_pass1"
+    },
+    "R206": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "券商展望预测，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R207": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "局部海域小型事故调查通报，无主权重大升级",
+      "tag": "fresh_pass1"
+    },
+    "R208": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "外国公司真实融资公告，属单个公司重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R209": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "消息人士称考虑中，属传闻假设的外国普通消息",
+      "tag": "fresh_pass1"
+    },
+    "R210": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "EIA对2026年产量预测，非已发生事实",
+      "tag": "fresh_pass1"
+    },
+    "R216": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国债市行情与分析师预测，无新增事件",
+      "tag": "fresh_pass1"
+    },
+    "R217": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "据悉的潜在合并谈判传闻，非真实公告",
+      "tag": "fresh_pass1"
+    },
+    "R218": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国央行官员一般表态",
+      "tag": "fresh_pass1"
+    },
+    "R219": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国官员一句评论，无新增事实",
+      "tag": "fresh_pass1"
+    },
+    "R220": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国普通人事消息，无中国资产影响",
+      "tag": "fresh_pass1"
+    },
+    "R221": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国普通表态/传闻，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R222": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "体育赛事结果，有新增事实但非公司或政策",
+      "tag": "fresh_pass1"
+    },
+    "R223": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "小国普通政治消息，无直接影响中国资产",
+      "tag": "fresh_pass1"
+    },
+    "R224": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "分析师与投行预测展望，属假设",
+      "tag": "fresh_pass1"
+    },
+    "R225": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "碳酸锂行业价格上涨叠加国标启动，非纯行情",
+      "tag": "fresh_pass1"
+    },
+    "R226": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "现货黄金纯价格涨跌行情，无新增事件",
+      "tag": "fresh_pass1"
+    },
+    "R227": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国领导人一般表态，属外国普通消息",
+      "tag": "fresh_pass1"
+    },
+    "R228": {
+      "level": 5,
+      "confidence": "medium",
+      "reason": "自律机制全国性存款利率下调，属利率政策调整",
+      "tag": "fresh_pass1"
+    },
+    "R229": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "外媒转述扩建动工与未来产能说法，项目进展非公告",
+      "tag": "fresh_pass1"
+    },
+    "R230": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "贵金属纯行情波动描述，无新增可验证事件",
+      "tag": "fresh_pass1"
+    },
+    "R231": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司新品发售公告，属公司重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R232": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "外国公司真实财报公告，按3处理",
+      "tag": "fresh_pass1"
+    },
+    "R233": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "外国公司合作协议公告，属公司重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R234": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "南下资金净买入属纯资金行情，无新增事件",
+      "tag": "fresh_pass1"
+    },
+    "R235": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "票房数据有新增可验证事实，非公司公告",
+      "tag": "fresh_pass1"
+    },
+    "R236": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "券商评级与目标价预测，属外国券商观点，按1",
+      "tag": "fresh_pass1"
+    },
+    "R237": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "单个公司产品应用事件，未改变全行业供需，按3",
+      "tag": "fresh_pass1"
+    },
+    "R238": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "全国碳市场交易机构发布行业交易规则，非国家部委政策，按4",
+      "tag": "fresh_pass1"
+    },
+    "R239": {
+      "level": 2,
+      "confidence": "high",
+      "reason": "部委党组会传达部署工作，无政策发布，按2",
+      "tag": "fresh_pass1"
+    },
+    "R240": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国政要一般表态，无新增可验证事实，按1",
+      "tag": "fresh_pass1"
+    },
+    "R241": {
+      "level": 2,
+      "confidence": "high",
+      "reason": "铁路口岸通行统计数据，有新增事实非公司或政策",
+      "tag": "fresh_pass1"
+    },
+    "R242": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "部委维持防御响应及路况信息，有新事实非政策发布",
+      "tag": "fresh_pass1"
+    },
+    "R243": {
+      "level": 2,
+      "confidence": "high",
+      "reason": "纯会商工作部署无政策发布，按2不按5",
+      "tag": "fresh_pass1"
+    },
+    "R244": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "PTA行业现货价格明显走弱，属行业级价格变化",
+      "tag": "fresh_pass1"
+    },
+    "R245": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司产品功能下线公告，仅影响自身",
+      "tag": "fresh_pass1"
+    },
+    "R246": {
+      "level": 2,
+      "confidence": "high",
+      "reason": "央行例行金融统计数据，有新增事实非政策",
+      "tag": "fresh_pass1"
+    },
+    "R247": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司完成融资，属公司重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R248": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "单个公司新产品发布，属公司事件",
+      "tag": "fresh_pass1"
+    },
+    "R249": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "汇总含中央财办、证监会稳市政策及消费税征收环节后移",
+      "tag": "fresh_pass1"
+    },
+    "R250": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "统计局例行房价数据，非股票行情，有新事实",
+      "tag": "fresh_pass1"
+    },
+    "R251": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告现金收购股权，属公司重大事件",
+      "tag": "fresh_pass1"
+    },
+    "R252": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单公司公告子公司参与并购基金进展",
+      "tag": "fresh_pass1"
+    },
+    "R253": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "盘后公告汇总含多家公司公告，按3星",
+      "tag": "fresh_pass1"
+    },
+    "R254": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外国行业协会一般统计表态，无新增重大事实",
+      "tag": "fresh_pass1"
+    },
+    "R255": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "外国公司真实产品发布事件，按公司公告",
+      "tag": "fresh_pass1"
+    },
+    "R256": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司月度销售数据公告，属公司公告",
+      "tag": "fresh_pass1"
+    },
+    "R257": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "公司在互动平台正式回复增持计划，属单公司披露",
+      "tag": "fresh_pass1"
+    },
+    "R258": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司董事会决议及关联交易议案公告",
+      "tag": "fresh_pass1"
+    },
+    "R259": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外媒转述外国拟议政策，未直接影响中国资产",
+      "tag": "fresh_pass1"
+    },
+    "R260": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司董事会融资预算等议案公告",
+      "tag": "fresh_pass1"
+    },
+    "R261": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "外国股价行情叠加普京表态事件，按汇总/外国例外至少2星",
+      "tag": "fresh_pass1"
+    },
+    "R262": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司例行公告：续聘审计机构、募投结项等议案",
+      "tag": "fresh_pass1"
+    },
+    "R263": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "评级机构对外国债务的预测展望，属预测且外国普通消息",
+      "tag": "fresh_pass1"
+    },
+    "R264": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司董事会关联交易预计等例行公告",
+      "tag": "fresh_pass1"
+    },
+    "R265": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告回购注销限制性股票",
+      "tag": "fresh_pass1"
+    },
+    "R266": {
+      "level": 3,
+      "confidence": "medium",
+      "reason": "外国公司重大扩产计划事件，按外国公司真实公告/重大事件3",
+      "tag": "fresh_pass1"
+    },
+    "R267": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "上游原材料持续涨价、行业扩产周期，属行业供需价格变化4",
+      "tag": "fresh_pass1"
+    },
+    "R268": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "ETF申赎清单数据整理，有新增可验证事实但非公司公告",
+      "tag": "fresh_pass1"
+    },
+    "R269": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告投资扩产项目，未改变全行业格局",
+      "tag": "fresh_pass1"
+    },
+    "R270": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告续签煤炭购销框架协议",
+      "tag": "fresh_pass1"
+    },
+    "R276": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "局部港口小型袭击事故，无主权重大表态，按2",
+      "tag": "fresh_pass1"
+    },
+    "R277": {
+      "level": 2,
+      "confidence": "low",
+      "reason": "持续冲突中的局部设施遇袭，无新升级，按小型事故2",
+      "tag": "fresh_pass1"
+    },
+    "R278": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "美伊直接交火击落战机，属冲突新升级影响全球定价",
+      "tag": "fresh_pass1"
+    },
+    "R279": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国官员一般表态，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R280": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "局部发电站遇袭无人伤亡，无主权重大表态，按2",
+      "tag": "fresh_pass1"
+    },
+    "R271": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告：子公司出资认购基金份额，属投资公告",
+      "tag": "fresh_pass1"
+    },
+    "R272": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告：增加日常关联交易额度",
+      "tag": "fresh_pass1"
+    },
+    "R273": {
+      "level": 5,
+      "confidence": "medium",
+      "reason": "汇总含消费税征收环节后移、证监会稳市等国家级政策",
+      "tag": "fresh_pass1"
+    },
+    "R274": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "俄乌持续冲突无新升级，外国普通战事表态",
+      "tag": "fresh_pass1"
+    },
+    "R275": {
+      "level": 4,
+      "confidence": "medium",
+      "reason": "胡塞袭击沙特首都并威胁阿美设施，冲突新升级影响油价",
+      "tag": "fresh_pass1"
+    },
+    "R281": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "局部袭击小型事故，无主权重大表态，按2",
+      "tag": "fresh_pass1"
+    },
+    "R282": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外媒转述推测性细节，属外国普通消息",
+      "tag": "fresh_pass1"
+    },
+    "R283": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "胡塞威胁表态，冲突无新升级，外国普通消息",
+      "tag": "fresh_pass1"
+    },
+    "R284": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国官员一般抗议表态，无新增政策事实",
+      "tag": "fresh_pass1"
+    },
+    "R285": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "持续冲突伤亡数字更新，无新升级",
+      "tag": "fresh_pass1"
+    },
+    "R286": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "俄乌持续冲突伤亡更新，无新升级或直接影响中国资产",
+      "tag": "fresh_pass1"
+    },
+    "R287": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国外长联合谴责表态，属外国普通消息",
+      "tag": "fresh_pass1"
+    },
+    "R288": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "以黎持续冲突例行打击通报，无新升级",
+      "tag": "fresh_pass1"
+    },
+    "R289": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "证监会发布全国性证券监管处罚规则征求意见",
+      "tag": "fresh_pass1"
+    },
+    "R290": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "财政部人社部报国务院批准的社保基金投资管理办法",
+      "tag": "fresh_pass1"
+    },
+    "R296": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "中央经济工作会议国家级重大会议决定与政策部署",
+      "tag": "fresh_pass1"
+    },
+    "R297": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外媒转述美国国防部一般表态，无直接影响中国资产",
+      "tag": "fresh_pass1"
+    },
+    "R298": {
+      "level": 5,
+      "confidence": "medium",
+      "reason": "18部门联合印发全国性规划文件，属国家级政策发布",
+      "tag": "fresh_pass1"
+    },
+    "R299": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司公告药品注册申请获受理",
+      "tag": "fresh_pass1"
+    },
+    "R300": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "工信部发布全国性行业标准，属国家级部委行业政策",
+      "tag": "fresh_pass1"
+    },
+    "R291": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "市场监管总局印发全国性消费品国标升级方案，属国家级政策",
+      "tag": "fresh_pass1"
+    },
+    "R292": {
+      "level": 5,
+      "confidence": "medium",
+      "reason": "收评汇总中披露工信部等五部门乳制品产业指导意见，属国家级行业政策",
+      "tag": "fresh_pass1"
+    },
+    "R293": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "国家级部委印发全国性消费品标准工作方案，国家政策",
+      "tag": "fresh_pass1"
+    },
+    "R294": {
+      "level": 1,
+      "confidence": "high",
+      "reason": "外国机构分析师对加央行预测展望，属假设/外国普通消息",
+      "tag": "fresh_pass1"
+    },
+    "R295": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "交易所座谈会表态无具体政策发布，属工作部署类新内容",
+      "tag": "fresh_pass1"
+    },
+    "R196": {
+      "level": 5,
+      "confidence": "medium",
+      "reason": "首次披露发改委等四部门全国性养老服务体系政策",
+      "tag": "fresh_pass1"
+    },
+    "R197": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "汇总含工信部全国性指南及国标发布，取最高级",
+      "tag": "fresh_pass1"
+    },
+    "R198": {
+      "level": 5,
+      "confidence": "medium",
+      "reason": "披露四部门联合印发全国性一老一小实施方案",
+      "tag": "fresh_pass1"
+    },
+    "R199": {
+      "level": 5,
+      "confidence": "high",
+      "reason": "外汇局发布跨境投融资便利化全国性政策通知",
+      "tag": "fresh_pass1"
+    },
+    "R200": {
+      "level": 2,
+      "confidence": "medium",
+      "reason": "商务部与联合国发布回顾性报告，非新政策规则",
+      "tag": "fresh_pass1"
+    },
+    "R096": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "单个公司宣布产品支持新模型及定价，属公司公告",
+      "tag": "fresh_pass1"
+    },
+    "R097": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "外交部例行记者会一般表态，无新增政策事实",
+      "tag": "fresh_pass1"
+    },
+    "R098": {
+      "level": 3,
+      "confidence": "high",
+      "reason": "外国车企真实减产公告，未明确改变全行业供需",
+      "tag": "fresh_pass1"
+    },
+    "R099": {
+      "level": 1,
+      "confidence": "medium",
+      "reason": "地方产业转型特写综述，无新增可验证事实",
+      "tag": "fresh_pass1"
+    },
+    "R100": {
+      "level": 2,
+      "confidence": "high",
+      "reason": "国家统计局例行宏观数据，有新增事实非政策",
+      "tag": "fresh_pass1"
+    }
+  }
+}

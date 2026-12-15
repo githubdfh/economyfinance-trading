@@ -76,3 +76,8 @@
 
 代价：563 条文本 228.5s（0.41s/条）vs bge-small-zh 7.2s（13ms/条）≈ 30x。
 → 默认仍用 bge-small-zh；Qwen 作为可选升级（`embedding.model` + `embedding.model_path`）。
+
+## 重要性 Rubric 离线评测
+
+见 [`rubric_eval/README.md`](rubric_eval/README.md)（三套各 300 条、qwen4-max 标注；
+确认集 `type5-v1.5` 未加权 61.0% / 加权 69.2%，基线 53.3% / 57.5%）。

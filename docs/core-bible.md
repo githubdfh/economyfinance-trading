@@ -1,6 +1,6 @@
 # 核心圣经（CORE BIBLE）
 
-> 最后校准：2026-12-15 · **v0.12.17** · commit `275946e`
+> 最后校准：2026-12-15 · **v0.12.18** · 本地提交（未 push / 未 tag）
 > 读法：先看 §1 铁律；改代码前看 §3、§4；去重调参看 §5；发布看 §8。
 > 本文件只记**结论**，推导与实测过程在 `CHANGELOG.md` 里按版本可查。
 
@@ -8,7 +8,7 @@
 
 ## 1. 铁律（违反会出事）
 
-1. **先测再改**。`python -m unittest discover` 66 项，全绿才能提交。
+1. **先测再改**。`python -m unittest discover` 77 项，全绿才能提交。
    改代码前先 read 文件，不要凭记忆写。
 2. **发布 = 五件事**：CHANGELOG（顶部版本行 + 总览表 + 详细段）、README 版本行、
    commit、push、tag + GitHub Release。缺一不算发布。
@@ -51,10 +51,10 @@
 | 根目录 | `%FIN_WORKSPACE%\交易` |
 | Python | `%FIN_WORKSPACE%\.venv\Scripts\python.exe` |
 | 仓库 | https://github.com/githubdfh/economyfinance-trading |
-| 版本 | **v0.12.17**（2026-12-15） |
+| 版本 | **v0.12.18**（2026-12-15） |
 | 入口 | `run_complete.py`（抓取+LLM+导出）、`run_incomplete.py`、`run_significant.py` |
 | 自定义窗口 | `run_today_window.py`（今日 00:00 → now） |
-| 测试 | `python -m unittest discover`（66 项） |
+| 测试 | `python -m unittest discover`（77 项） |
 | 评测集 | `analysis/`（336 对 LLM 标注，见 `analysis/README.md`） |
 | 本地 embedding 模型 | fastembed 缓存 + 可选 `%FIN_WORKSPACE%\models\Qwen3-Embedding-0.6B-onnx` |
 
@@ -271,7 +271,7 @@ python run_complete.py                        # 默认窗口
 python run_complete.py --reanalyze-hours 24   # 从 DB 回填 N 小时（不抓取）
 python run_today_window.py                    # 今日 00:00 → now
 python -m utils.cleanup_artifacts --dir output --days 7 --apply
-python -m unittest discover -q                # 66 tests
+python -m unittest discover -q                # 77 tests
 ```
 
 ---
@@ -310,7 +310,7 @@ python -m unittest discover -q                # 66 tests
 
 ```powershell
 # 1) 测试
-python -m unittest discover -q          # 66 tests OK
+python -m unittest discover -q          # 77 tests OK
 # 2) 文档：CHANGELOG 顶部版本行 + 总览表 + 详细段；README 版本行
 # 3) 提交并 push（失败重试，GitHub 会抽风）
 git add -A
@@ -347,6 +347,7 @@ git push origin vX.Y.Z
 | v0.12.15 | **本地 embedding**（bge-small-zh，fastembed ONNX，sqlite 缓存）+ 0.82 兜底 → R .853→.895 |
 | v0.12.16 | cross-encoder reranker（bge-reranker-v2-m3-int8）评测：无提升，不采用 |
 | v0.12.17 | Qwen3-Embedding-0.6B 评测（F1 .922→.933，但 30x 慢）；`EmbeddingStore.model_path` 支持本地模型 |
+| v0.12.18 | **重要性 Rubric v1.5**：3×300 独立 LLM 评测；确认集加权 57.5%→69.2%；可选语义 78.1%；77 tests |
 
 ---
 
@@ -360,3 +361,32 @@ git push origin vX.Y.Z
 - `.stale` 文件清理已并入 `cleanup_artifacts`。
 - 评测集只有 2 天 336 对，阈值在上面调过 → 有轻微过拟合风险；想扩大可多标几天
   （`analysis/README.md` 有生成方式）。
+
+---
+
+## 11. 重要性 Rubric v1.5 评测（2026-12-15）
+
+详见 `analysis/rubric_eval/README.md`。结论先写：
+
+- 三套互不相交各 300 条（tune1 / fresh / confirm），全部 qwen4-max 按
+  `docs/importance-rubric.md` 全文离线标注；第一套两遍 + 争议第三遍裁决。
+  抽样按当时 `rubric_v1` 预测等级分层（80/70/70/45/35），指标同时报
+  未加权和按 `N_h/n_h` 反加权的全库估计。
+- **规则 v1.5 可引用的泛化数字是 confirm**：type5-v1.5 未加权 61.0% / 加权 69.2%；
+  改前基线 53.3% / 57.5%；±1 星 80.7%。tune1 的 93%（加权 92.9%）是样本内，
+  fresh 和 tune1 都参与了调规则，不能当验证。
+- `type5-v1.5` 主要改动：国家级主体全称 + 外国限定词过滤；国家政策要求同句
+  “发文动作 + 文件词”，不再凭“政策/监管/利率”字样就 5；外国央行只认正式
+  决议/点阵图，战事只认新升级/全球定价冲击；公司前缀/股票代码/行业规则/
+  地方政策/目标价/纯行情等各自收紧。
+- 原 20 条人工复验 18/20：W008（欧洲天然气储备）、W017（欧洲央行银行税草案
+  表态）降到 1，与新 LLM 标注边界冲突；没有改定稿标准文本。
+- 回归：`python -m unittest discover -q` **77 tests OK**（9 个 Rubric 边界 +
+  2 个语义校准用例）。
+- **可选语义校准器已实现（默认关闭）**：`utils/rubric_semantic.py` +
+  `analysis/rubric_eval/train_semantic.py`；bge 512d + Qwen3 1024d 拼接，numpy
+  逻辑回归，900 条 LLM 标签训练。留一数据集 CV 纯语义 74.4% / 76.4%（未/加权），
+  规则命中档 +0.2 后 confirm 75.0% / 78.1%（规则 61.0% / 69.2%）。
+  在 `config.yaml` 的 `importance_rubric.semantic.enabled: true` 启用，缺模型/失败
+  自动退回规则。代价 1.1GB 模型 + 约 0.4s/条；confirm 后来也用于语义方案比较，
+  所以这些语义数字是 exploratory，不是盲测。

@@ -146,6 +146,53 @@ class ImportanceRuleTest(unittest.TestCase):
         )
         self.assertGreaterEqual(result.level, 2)
 
+    def test_national_ministry_full_name_policy_is_five(self):
+        result = rubric_classify(
+            "工业和信息化部办公厅印发关于规范互联网数据中心业务计费管理工作的通知"
+        )
+        self.assertEqual(result.level, 5)
+
+    def test_company_regulated_by_csrc_is_three_not_five(self):
+        result = rubric_classify("新亚强：涉嫌信息披露违法违规 被证监会立案")
+        self.assertEqual(result.level, 3)
+
+    def test_cb_commentary_one_but_formal_decision_four(self):
+        comment = rubric_classify("美联储主席沃什：通胀源于多重冲击与过往政策决定的叠加。")
+        decision = rubric_classify("美联储宣布降息25个基点")
+        self.assertEqual(comment.level, 1)
+        self.assertEqual(decision.level, 4)
+
+    def test_dot_plot_counts_as_formal_cb_decision(self):
+        result = rubric_classify("美联储点阵图中值预测2027年将再加息50个基点")
+        self.assertEqual(result.level, 4)
+
+    def test_analyst_target_price_comment_is_one(self):
+        result = rubric_classify(
+            "财联社12月10日电，汇丰将博通目标价从560美元下调至500美元。"
+        )
+        self.assertEqual(result.level, 1)
+
+    def test_local_industry_policy_is_four(self):
+        result = rubric_classify(
+            "上海：引导保险资金、公募基金等加大入市力度 "
+            "加快推出各类适配长期投资的产品和风险管理工具"
+        )
+        self.assertEqual(result.level, 4)
+
+    def test_plain_market_quote_is_one(self):
+        result = rubric_classify("标普500指数和纳斯达克指数期货走高")
+        self.assertEqual(result.level, 1)
+
+    def test_industry_word_alone_is_not_four(self):
+        result = rubric_classify("世界最快高铁列车完成设计定型")
+        self.assertEqual(result.level, 2)
+
+    def test_ceo_general_statement_is_one(self):
+        result = rubric_classify(
+            "诺和诺德(NVO.N)首席执行官对员工表示，公司今年做出了艰难的选择。"
+        )
+        self.assertEqual(result.level, 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
