@@ -444,7 +444,11 @@ git push origin vX.Y.Z
   `analysis/info_weight/review_summary.md`；下一步只改prompt锚点做v0.3对照。
 - **v0.3 prompt-only 候选已跑（未上线）**：人工20条完全一致 15→18/20，
   ±1档内 19→20/20；60条 W0 13/W1 31/W2 13/W3 3（改带11/60）；残余 R230 W2(用户W3)、
-  R162 W0(用户W1)。候选是看这20条 dev 写的，不能当泛化；下一步做未见过的 holdout。
+  R162 W0(用户W1)。候选是看这20条 dev 写的，不能当泛化。
+- **unseen holdout 盲评（20条）否决 v0.3**：v0.2 完全一致 13/20=65%、v0.3 10/20=50%
+  （±1档均20/20；quadratic kappa .764 vs .629）。v0.3 在 holdout 改3条（R133/R289/R270）
+  全错、修复 dev 分歧0/7 → **废弃 v0.3，保持 v0.2 shadow**。v0.2 两次核对
+  28/40=70% 完全一致、39/40 ±1档；带级精确一致仍不稳，只作参考，不回写 importance。
 - 仍未上线：`utils/information_weight.py` 已抽出共享核心 + 8 个 core 单测 +
   4 个 shadow 单测（90 tests OK），
   scheduler 已可 shadow 调用（`information_weight.enabled` 默认 false；只写

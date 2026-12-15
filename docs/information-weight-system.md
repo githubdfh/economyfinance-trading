@@ -426,5 +426,25 @@ n=20 单复核人不足以拟合权重；这 20 条作为 dev 集，不能当 ho
   需防漂移。与 v2 importance 的 Spearman .65（v0.2 .66）。
 - **结论：候选未切 shadow/生产。** 这 20 条是 dev 集（锚点是看它写的）。
   已从 confirm2 未入60的240条另抽 20 条 holdout（v2=4:10,3:5,2:3,1:2），
-  v0.2/v0.3 均已完成评分，`holdout_review_20.xlsx` 待用户盲评。细节见
+  v0.2/v0.3 均已完成评分；用户盲评结果见 §18。细节见
   `analysis/info_weight/v03_candidate_report.md`。
+
+## 18. unseen holdout 盲评：v0.3 被否决（2026-12-15）
+
+用户先盲评20条新 holdout（`holdout_review_20_reviewed.xlsx`，先填W再看模型对照），
+`scores_holdout20_v02/v03.json` 对比：
+
+| 指标 | v0.2 | v0.3 候选 |
+|---|---:|---:|
+| 完全一致 | **13/20 = 65.0%** | 10/20 = 50.0% |
+| ±1 档内 | **20/20** | 20/20 |
+| 二次加权 kappa（非RED n=19） | **.764** | .629 |
+| 未加权 kappa | **.468** | .205 |
+
+- v0.3 在 dev 上 75→90%，在 holdout 上 65→**50%**：dev 提升过拟合。
+- v0.3 在 holdout 只改了3条带（R133 W2→W1、R289 W2→W1、R270 W0→W1），
+  **三条全部与用户盲评相左**；修复 v0.2 的7条分歧中的 **0** 条。
+- 决定：**废弃 v0.3 候选，不切 shadow，保持 v0.2**。v0.2 两次复核
+  （dev 15/20，holdout 13/20）合计28/40=70%，±1档39/40；W带的精确一致仍不稳，
+  只可作 shadow 参考，不可回写 importance。不再据这20条 holdout 调参。
+- 细节：`analysis/info_weight/holdout_summary.md`、`holdout_results.json`。
