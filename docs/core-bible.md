@@ -429,4 +429,6 @@ git push origin vX.Y.Z
 - 60 条 pilot（confirm2 v2 标签每级 12 条，qwen4-max）：
   v0.1 的 E×K 双乘数把 54/60 压成 W0（最高 28.8）；v0.2 后 W0 18 / W1 26 / W2 14 /
   W3 2 / W4 0，与 v2 importance Spearman 0.67，两轴相关但不等同。
+- 第二遍（temp .3，稍微不同的 prompt）W 带一致 93.3%、Spearman .93、top10 重叠 8/10；
+  四种权重先验的秩相关 .93–.99 —— 排序不是权重刀尖巧合。
 - 仍未上线：只是离线打样；尚无人工一致性/行情验证。`analysis/info_weight/` 有全部产物。

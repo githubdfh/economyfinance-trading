@@ -10,6 +10,8 @@
 | `score_weight.py` | qwen4-max 离线打样：P/M/I/F/D/E/K + has_new_fact / micro_anchor / red_flag |
 | `scores_pilot_v01.json` | v0.1 原公式的 60 条（**历史，识别到 E×K 双乘数问题后作废**） |
 | `scores_pilot_v02.json` | v0.2 修订 prompt 后重新打的 60 条，含脚本重算的 W 带 |
+| `scores_pilot_v02_pass2.json` | v0.2 近重复第二遍（temperature=0.3），用于稳定性 |
+| `report_pilot.py` | 一键复算分布、v2 交叉表、Spearman、第二遍一致性与权重敏感性 |
 
 ## 做法
 
@@ -51,9 +53,24 @@ v0.2 的 60 条（`scores_pilot_v02.json`）：
   “消息面上引用旧闻不算” 指令修正成 W0（has_new_fact=false）。这是 prompt 调整
   之后的结果，不是同一份 raw score 重算。
 
+## 近重复稳定性（2026-12-15 第二遍）
+
+`scores_pilot_v02_pass2.json`：同一 60 条、同一 v0.2 规则，temperature=0.3；
+文档加了 §12 校准记录，所以 prompt_sha=`ecdabf129023c512` 与第一遍
+`cc24454b17664239` 略有不同（更保守的扰动复测）；成本约 ¥1.08。
+
+- **W 带一致 56/60 = 93.3%**（不一致：W0↔W1 各2、W2↔W1 2）；`has_new_fact` 一致 58/60。
+- W 基础分 Spearman **0.93**；top10 重叠 **8/10**。
+- 逐维一致率：P 91.7%、M 93.3%、I 83.3%、D 81.7%、E 81.7%、K 81.7%；
+  I/D/E/K 是波动最大的维。
+- 权重先验敏感性（只看基础分）：把权重换成
+  “价值重 F40”“宏观重 P40/M20”“等权 20%×5”“P 略重”四种方案，与当前
+  P30/M15/I20/F25/D10 的 Spearman 为 .93–.99，top10 重叠 8–10 条。
+  排名不是某组权重的刀尖巧合，但**这不是“正确性”证据**。
+
 ## 限制（尚未做）
 
-- n=60、单遍 qwen4-max；无人工标注一致性、无行情结果前向验证。
+- n=60、同一 qwen4-max 的两遍（无人工 gold、无第二模型、无行情结果验证）。
 - W 的阈值/权重是**先验**，没有经过校准；W4=0 只能是“这批没有那种事件”。
 - `score_weight.py` 只是离线打样；没有接 `scheduler`，不影响线上 importance。
 - 下一步：抽 20 条人工复核；再看高 W 与 1–3 年盈利修正/超额收益的关系（数据待补）。
@@ -67,4 +84,7 @@ python analysis/info_weight/score_weight.py --in analysis/info_weight/weight_pil
 
 # 重新抽取 60 条（同 seed；应与 weight_pilot_60.json 完全一致）
 python analysis/info_weight/build_pilot.py
+
+# 复算分布/稳定性/敏感性
+python analysis/info_weight/report_pilot.py
 ```
