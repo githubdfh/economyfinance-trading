@@ -32,6 +32,13 @@ from utils.exchange_calendar import (
     check_official_update_cached,
     load_non_trading_days,
 )
+from utils.importance_rubric import (
+    BAND_TO_IMPORTANCE,
+    LEGACY_BAND,
+    RED_BAND,
+    is_red_item,
+    map_w_band_to_importance,
+)
 from utils.lang_filter import is_news_chinese
 from utils.logger import setup_logger
 from utils.http_client import HttpClient
@@ -92,36 +99,9 @@ class SignalCollector:
             topic_embedding_threshold=float(embed_cfg.get("threshold", 0.82)),
         )
 
-        # 可选：重要性语义校准（bge + Qwen3 embedding 逻辑回归），默认关闭。
-        # 缺失权重/模型/embedding 时自动退回规则 rubric_v1（铁律 15）。
+        # 旧 type5-v1.5 / v2.0 规则与语义校准已归档：W-rubric 为唯一主判定。
+        # 仅在 W 不可用（关闭/缺 key/全部失败）时，由 _fallback_legacy_rubric() 调旧规则兜底。
         self.rubric_semantic = None
-        sem_cfg = (self.config.get("importance_rubric") or {}).get("semantic") or {}
-        if sem_cfg.get("enabled", False):
-            try:
-                from utils.rubric_semantic import SemanticRubric
-
-                self.rubric_semantic = SemanticRubric(
-                    weights_path=resolve_path(sem_cfg.get(
-                        "weights_path", "./analysis/rubric_eval/rubric_semantic_weights.json"
-                    )),
-                    bge_model_name=sem_cfg.get("bge_model") or None,
-                    qwen_model_name=sem_cfg.get("qwen_model") or None,
-                    qwen_model_path=resolve_path(sem_cfg.get("qwen_model_path", "")),
-                    cache_path=resolve_path(sem_cfg.get(
-                        "cache_path", "./data/embedding_cache.db"
-                    )),
-                    rule_weight=float(sem_cfg.get("rule_weight", 0.2)),
-                )
-                if not self.rubric_semantic.available:
-                    logger.warning(
-                        f"[重要性] 语义校准器不可用，退回规则: {self.rubric_semantic.error}"
-                    )
-                    self.rubric_semantic = None
-                else:
-                    logger.info("[重要性] 语义校准已启用（bge+Qwen3 embedding 逻辑回归）")
-            except Exception as e:
-                logger.warning(f"[重要性] 语义校准初始化失败，退回规则: {e}")
-                self.rubric_semantic = None
 
         # 存储
         output_cfg = self.config.get("output", {})
@@ -177,6 +157,7 @@ class SignalCollector:
         self.last_export_stats: dict = {}
         self.last_conversion_stats: dict = {}
         self.last_weight_stats: dict = {}
+        self._realtime_weight_lock = asyncio.Lock()
         # 批量模式下把折叠落盘攒起来，处理完所有源再一次性写
         self._defer_folds = False
         self._pending_folds: dict = {}
@@ -228,8 +209,9 @@ class SignalCollector:
                     url=r["url"] or "",
                     publish_time=float(r["publish_time"] or 0),
                     fetch_time=float(r["fetch_time"] or 0),
-                    importance=int(r["importance"] or 2),
+                    importance=(int(r["importance"]) if r.get("importance") is not None else 2),
                     importance_reason=r.get("importance_reason") or "",
+                    importance_band=r.get("importance_band") or "",
                     related_stocks=r.get("related_stocks") or [],
                     tags=r.get("tags") or [],
                     folded_sources=r.get("folded_sources") or [],
@@ -297,22 +279,10 @@ class SignalCollector:
         # 重新计算 hash
         item.content_hash = item._calc_hash()
 
-        # 统一使用最终 Rubric v1.0 重算重要性，避免各源旧字段映射只剩 2/3/4 星
-        semantic_pending = False
-        try:
-            decision = rubric_classify(item.title, item.content)
-            # 需要 importance_floor 先筛的配置：语义必须现在算，否则会漏掉升星。
-            if self.rubric_semantic is not None and self.importance_floor > 1:
-                decision = self._apply_semantic(item, decision)
-            item.importance = decision.level
-            item.importance_reason = f"rubric_v1 {decision.rule}：{decision.reason}"
-            # floor=1 时延后到「语言过滤 + 去重」之后：一次 2000 条抓取里通常只有
-            # 几十条新 canonical 需要语义，避免给 2000 条重复稿都跑 Qwen3。
-            semantic_pending = (
-                self.rubric_semantic is not None and self.importance_floor <= 1
-            )
-        except Exception as e:
-            logger.debug(f"[重要性] Rubric 计算失败，保留源字段: {e}")
+        # W-rubric 是唯一主判定：这里只做去重/入库占位，等全部新 canonical 收齐后
+        # 在 start_batch 中批量评 W，再回填 importance（W0→1…W4→5；RED 单列）。
+        item.importance_band = ""
+        item.importance_reason = "待信息权重 W-rubric 判定（W0→1…W4→5；RED 单列）"
 
         # 语言过滤（只保留中文资讯）
         if self.lang_filter_enabled:
@@ -320,15 +290,6 @@ class SignalCollector:
                 self.stats["total_filtered_lang"] += 1
                 logger.debug(f"[语言过滤] 跳过非中文资讯: {item.source_name} - {item.title[:30]}")
                 return
-
-        # 重要性门槛：significant 版本默认丢弃 3 星以下
-        if item.importance < self.importance_floor:
-            self.stats["total_filtered_importance"] += 1
-            logger.debug(
-                f"[重要性过滤] 跳过 {item.importance} 星（门槛 {self.importance_floor}）: "
-                f"{item.source_name} - {item.title[:30]}"
-            )
-            return
 
         # 去重检查：重复报道折叠到首次收录的那条上（多平台验证）
         canonical = self.dedup.check(item)
@@ -348,10 +309,10 @@ class SignalCollector:
         # 通过本次去重检查的条数（注意：跨运行重复的稿子也会走到这里）
         self.stats["total_new"] += 1
 
-        if semantic_pending:
-            decision = self._apply_semantic(item, decision)
-            item.importance = decision.level
-            item.importance_reason = f"rubric_v1 {decision.rule}：{decision.reason}"
+        # 批量模式（run_mode=batch，日常 run_complete/run_significant）先入库占位，
+        # 等全部 canonical 收齐后统一评 W 并回填；实时模式逐条评 W、入库前即定 importance。
+        if not self.is_batch_mode():
+            await self._apply_w_rubric_single(item)
 
         # 存储
         stored = False
@@ -408,23 +369,8 @@ class SignalCollector:
 
         # 控制台输出
         output_cfg = self.config.get("output", {})
-        if output_cfg.get("console", True):
+        if output_cfg.get("console", True) and not self.is_batch_mode():
             self._print_news(item)
-
-    def _apply_semantic(self, item, decision):
-        """用可选语义校准替换规则 decision；失败/无结果时原样返回并关闭功能。"""
-        try:
-            semantic = self.rubric_semantic.classify(
-                item.title, item.content, rule_level=decision.level
-            )
-            if semantic is not None:
-                return semantic
-            logger.warning("[重要性] 语义校准无结果，后续退回规则")
-            self.rubric_semantic = None
-        except Exception as e:
-            logger.warning(f"[重要性] 语义校准失败，本轮退回规则: {e}")
-            self.rubric_semantic = None
-        return decision
 
     async def _fold_duplicate(self, canonical: NewsItem, duplicate: NewsItem) -> bool:
         """
@@ -511,7 +457,12 @@ class SignalCollector:
 
     def _print_news(self, item: NewsItem):
         """控制台打印新闻摘要"""
-        stars = "★" * item.importance + "☆" * (5 - item.importance)
+        if is_red_item(item):
+            stars = "红旗"
+        elif 1 <= int(item.importance or 0) <= 5:
+            stars = "★" * int(item.importance) + "☆" * (5 - int(item.importance))
+        else:
+            stars = "?"
         # 批量窗口会跨自然日（周五 15:00 → 周日），只打印 HH:MM:SS 无法区分
         # 这条稿子属于哪一天，因此这里带上月-日。
         ts = item.publish_datetime.strftime("%m-%d %H:%M:%S") if item.publish_time else "?"
@@ -519,7 +470,7 @@ class SignalCollector:
         title = item.title or item.content[:60]
 
         # 重要消息加粗显示
-        if item.importance >= 4:
+        if is_red_item(item) or item.importance >= 4:
             # 红色/高亮
             logger.opt(colors=True).info(
                 f"<red>{source_tag:<8}</red> {ts} {stars} <red><b>{title}</b></red>"
@@ -716,6 +667,10 @@ class SignalCollector:
         await self._flush_folds()
         self._defer_folds = False
 
+        # W-rubric：所有新 canonical 先评 W，再映射 importance；旧 rubric 只在 W 不可用时 fallback
+        if self.collected_items:
+            await self._apply_information_weight_rubric()
+
         # 利好公司分析（仅完整版执行）
         analysis_ok = True
         if with_analysis and self.collected_items:
@@ -729,15 +684,6 @@ class SignalCollector:
                 "[利好分析] 本次实际新入库 0 条，跳过 LLM；"
                 "如需分析历史窗口，请使用 --reanalyze-hours N"
             )
-
-        # 信息权重 v0.2：写独立报告 + 把 W 字段挂到同一条资讯（不改 importance 数值/筛选）
-        if with_analysis and self.collected_items:
-            try:
-                await self._analyze_information_weight_shadow()
-                if any(getattr(x, "info_weight_band", "") for x in self.collected_items):
-                    await self._persist_information_weights()
-            except Exception as e:
-                logger.warning(f"[信息权重] shadow 失败（不影响主流程）: {e}")
 
         # 生成 Excel 报表（利好分析版，仅完整版执行）
         if with_analysis and not analysis_ok:
@@ -951,11 +897,14 @@ class SignalCollector:
             return False
         return True
 
-    async def _analyze_information_weight_shadow(self):
-        """可选 shadow：读 information_weight 配置，调用 LLM 给已入库条目打 W 报告。"""
+    async def _analyze_information_weight_shadow(
+        self, all_items: bool = True, items=None, quiet: bool = False
+    ) -> dict:
+        """读 information_weight 配置，调用 LLM 给资讯打 W；Rubric 模式全量评分。"""
         cfg = self.config.get("information_weight") or {}
-        if not cfg.get("enabled", False) or not self.collected_items:
-            return
+        target_items = list(self.collected_items) if items is None else list(items)
+        if not cfg.get("enabled", False) or not target_items:
+            return {}
         try:
             from utils.information_weight_shadow import InformationWeightShadow
             from utils.llm_client import LLMClient, resolve_api_key_with_source
@@ -963,8 +912,8 @@ class SignalCollector:
             llm_cfg = dict(self.config.get("llm") or {})
             api_key, _ = resolve_api_key_with_source(llm_cfg)
             if not api_key:
-                logger.warning("[信息权重] shadow 未配置 LLM API Key，跳过")
-                return
+                logger.warning("[W-rubric] 未配置 LLM API Key，跳过 W 评分")
+                return {}
             client = LLMClient(
                 api_key=api_key,
                 base_url=llm_cfg.get("base_url", ""),
@@ -980,31 +929,123 @@ class SignalCollector:
                 cfg.get("results_dir", "./output/information_weight")
             )
             analyzer = InformationWeightShadow(client, run_cfg)
-            stats = await analyzer.analyze_items(self.collected_items)
+            stats = await analyzer.analyze_items(target_items, all_items=all_items)
             self.last_weight_stats = stats
-            logger.info(
-                f"[信息权重] shadow 候选 {stats.get('candidates', 0)} → "
-                f"发送 {stats.get('sent', 0)} → 匹配 {stats.get('matched', 0)} "
-                f"→ 报告 {stats.get('report_file', '（无）')}"
-            )
+            if not quiet:
+                logger.info(
+                    f"[W-rubric] 候选 {stats.get('candidates', 0)} → "
+                    f"发送 {stats.get('sent', 0)} → 命中 {stats.get('matched', 0)} "
+                    f"（缓存 {stats.get('cache_hits', 0)}）"
+                    f"→ 报告 {stats.get('report_file', '（无新增）')}"
+                )
+            return stats
         except Exception as e:
-            logger.warning(f"[信息权重] shadow 异常（跳过，不影响主流程）: {e}")
+            logger.warning(f"[W-rubric] W 评分异常（将回退旧规则）: {e}")
+            return {}
 
-    async def _persist_information_weights(self):
-        """把已挂到 NewsItem 的 W 字段写回 SQLite 与 JSONL（不改 importance）。"""
-        items = [x for x in self.collected_items if getattr(x, "info_weight_band", "")]
+    def _fallback_legacy_rubric(self, items):
+        """仅当 W 不可用/失败时兜底：旧 type5-v1.5 规则（不加载旧语义校准）。"""
+        for item in items:
+            try:
+                decision = rubric_classify(item.title, item.content)
+                item.importance = int(decision.level)
+                item.importance_reason = (
+                    f"LEGACY fallback rubric_v1 {decision.rule}：{decision.reason}"
+                )
+            except Exception as e:
+                item.importance = int(getattr(item, "importance", 2) or 2)
+                item.importance_reason = f"LEGACY fallback 失败，保留源字段: {e}"
+            item.importance_band = LEGACY_BAND
+        logger.warning(f"[W-rubric] W 缺失/失败 {len(items)} 条，已用旧规则 fallback")
+
+    def _map_w_band_to_item(self, item) -> bool:
+        """把一个已评分 item 的 W 档映射为 importance；成功返回 True。"""
+        band = str(getattr(item, "info_weight_band", "") or "").upper()
+        if band == RED_BAND:
+            item.importance = 0
+            item.importance_band = RED_BAND
+            item.importance_reason = (
+                f"W-rubric RED 红旗：{getattr(item, 'info_weight_reason', '')}"
+            )
+            return True
+        if band in BAND_TO_IMPORTANCE:
+            item.importance = map_w_band_to_importance(band)
+            item.importance_band = band
+            item.importance_reason = (
+                f"W-rubric {band} → {item.importance}星："
+                f"{getattr(item, 'info_weight_reason', '')}"
+            )
+            return True
+        return False
+
+    async def _apply_w_rubric_single(self, item: NewsItem):
+        """实时模式：入库前逐条评 W、映射 importance；W 不可用则旧规则 fallback。"""
+        cfg = self.config.get("information_weight") or {}
+        if cfg.get("enabled", False):
+            try:
+                async with self._realtime_weight_lock:
+                    await self._analyze_information_weight_shadow(
+                        all_items=True, items=[item], quiet=True
+                    )
+            except Exception as e:
+                logger.warning(f"[W-rubric] 实时 W 评分异常（回退旧规则）: {e}")
+        if not self._map_w_band_to_item(item):
+            self._fallback_legacy_rubric([item])
+
+    async def _apply_information_weight_rubric(self):
+        """把新 canonical 资讯标为 W-rubric：W0→1…W4→5；RED 独立置前；旧规则仅 fallback。"""
+        items = list(self.collected_items)
+        if not items:
+            return
+        cfg = self.config.get("information_weight") or {}
+        if cfg.get("enabled", False):
+            await self._analyze_information_weight_shadow(all_items=True)
+
+        mapped = sum(1 for item in items if self._map_w_band_to_item(item))
+
+        missing = [x for x in items if not getattr(x, "importance_band", "")]
+        if missing:
+            self._fallback_legacy_rubric(missing)
+
+        await self._persist_information_weights(items)
+
+        # 保留 importance_floor 的旧语义：W 映射后过滤本轮分析/报表集合（RED 豁免）。
+        if self.importance_floor > 1:
+            kept = []
+            for item in items:
+                if is_red_item(item) or int(getattr(item, "importance", 0) or 0) >= self.importance_floor:
+                    kept.append(item)
+                else:
+                    self.stats["total_filtered_importance"] += 1
+            self.collected_items = kept
+
+        logger.info(
+            f"[W-rubric] 完成 {len(items)} 条：W映射 {mapped}，"
+            f"旧规则fallback {len(missing)}；映射后保留 {len(self.collected_items)} 条"
+        )
+        if (self.config.get("output") or {}).get("console", True):
+            for item in self.collected_items:
+                self._print_news(item)
+
+    async def _persist_information_weights(self, items=None):
+        """把 W-rubric 的 importance/档位/W 写回 SQLite 与 JSONL。"""
+        items = list(self.collected_items) if items is None else list(items)
+        items = [
+            x for x in items
+            if getattr(x, "importance_band", "") or getattr(x, "info_weight_band", "")
+        ]
         if not items:
             return
         if self.db_storage:
             try:
                 await self.db_storage.update_information_weights(items)
             except Exception as e:
-                logger.warning(f"[信息权重] SQLite 写回失败（不影响主流程）: {e}")
+                logger.warning(f"[W-rubric] SQLite 写回失败（不影响主流程）: {e}")
         if self.json_storage:
             try:
                 self.json_storage.update_items_batch(items)
             except Exception as e:
-                logger.warning(f"[信息权重] JSONL 写回失败（不影响主流程）: {e}")
+                logger.warning(f"[W-rubric] JSONL 写回失败（不影响主流程）: {e}")
 
     def _export_excel(self, excel_cfg: dict):
         """导出 Excel 报表"""

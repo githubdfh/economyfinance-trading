@@ -18,6 +18,7 @@ from loguru import logger
 from models import NewsItem
 from utils.importance import color as _importance_color
 from utils.importance import label as _importance_text
+from utils.importance_rubric import sort_key as _rubric_sort_key
 from utils.stock_board import filter_news_by_stocks, get_stock_board
 from data.stock_names import is_large_cap, STOCK_INFO
 
@@ -240,7 +241,7 @@ def _write_raw_excel(
         ws.column_dimensions[get_column_letter(idx)].width = w
     ws.row_dimensions[1].height = 25
 
-    rows = sorted(items, key=lambda x: (-x.importance, -(x.info_weight or 0), -x.publish_time))
+    rows = sorted(items, key=_rubric_sort_key)
     for r, item in enumerate(rows, 2):
         time_str = ""
         if item.publish_time:
@@ -563,7 +564,7 @@ def export_to_excel(
     # 按重要性倒序 + 时间倒序排序
     sorted_items = sorted(
         filtered_items,
-        key=lambda x: (-x.importance, -(x.info_weight or 0), -x.publish_time),
+        key=_rubric_sort_key,
     )
 
     # 创建工作簿

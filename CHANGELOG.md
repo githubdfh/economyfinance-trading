@@ -1,7 +1,7 @@
 # 版本记录（CHANGELOG）
 
 > 项目：股票交易信号捕捉系统 / 财经讯息收集模块
-> 当前版本：**v0.13.0**（2026-12-15）
+> 当前版本：**v0.14.0**（2026-12-15）
 
 ## 关于版本号
 
@@ -26,6 +26,7 @@
 
 | 版本 | 日期 | 类型 | 主题 | 关键结果 |
 |------|------|------|------|----------|
+| **v0.14.0** | 2026-12-15 | 规则 | **Rubric v3.0：信息权重 W 唯一主判定** | W0→1…W4→5；RED独立置前；全量新canonical先评W再定importance；旧v2.0/v1.5仅fallback；99 tests |
 | **v0.13.0** | 2026-12-15 | 标准 | **重要性 Rubric v2.0 定稿与版本基线** | 影响范围优先；v1.1归档、confirm2 按v2.0重标；代码迁移另起版本 |
 | **v0.12.19** | 2026-12-15 | 权重 | 信息权重 W v0.2 训练/复核 + importance 数据对接 | 60条人工精确37/60；300教师语义学生未过；W随importance落库/出表，不改importance数值 |
 | **v0.12.18** | 2026-12-15 | 规则 | 重要性 Rubric v1.5 + 4×300 LLM 评测集 | 最终盲测 55.7%→62.7%→76.0%（未加权）；旧 20 人工 18/20 |
@@ -168,6 +169,35 @@
 ---
 
 ## 三、详细版本记录
+
+### v0.14.0（2026-12-15）— Rubric v3.0：信息权重 W 成为唯一重要性主判定
+
+**方向纠正**：用户确认最初意图——W 不是 importance 旁边的第二轴，而是新的重要性
+rubric 本身。v0.12.19 只完成了 W 字段的数据对接，**确实没有改 importance 主判定**；
+本版把主判定正式切到 W。旧 v2.0 标准文本归档 `docs/importance-rubric-v2.0.md`，
+当前标准 `docs/importance-rubric.md` 重写为 v3.0；v1.1 既有归档保留。
+
+- **映射（用户确认）**：W0→1 / W1→2 / W2→3 / W3→4 / W4→5；
+  `importance_band` 保留 W 档原值。RED→`importance=0`、`importance_band="RED"`，
+  标签“红旗”，排序单独置前；不压成普通星级，`importance_floor` 与 significant
+  过滤对 RED 豁免。
+- **全量先 W 后 importance**：`handle_message` 不再调用旧 rubric、不再在 W 前按旧
+  importance 丢弃；批量 run 在抓取/语言过滤/去重后，对全部新 canonical 评 W
+  （`all_items=True`，不被旧 min/max 截断），再映射 importance、做利好分析与报表。
+  实时模式在入库前逐条评 W。
+- **落库与报表**：`NewsItem` 新增 `importance_band`；`importance`、`importance_reason`、
+  `importance_band`、`info_weight`、`info_weight_band`、`info_weight_reason` 同步写回
+  SQLite（自动迁移）、JSONL 和 Excel；raw/processed/JSONL转换都带“信息权重”列；
+  排序改为 RED 置前 → importance → info_weight → publish_time。
+- **旧规则退位**：`type5-v1.5` 只在 W 关闭/缺 key/全部失败时 fallback，并标
+  `importance_band="LEGACY"`；旧 `rubric_semantic` 不再加载。
+  `config.example.yaml` 与本地 config 的 `information_weight.enabled=true`，
+  min/max=0；`importance_rubric.semantic` 标归档。
+- **验证**：真实 LLM smoke 2条：W2→3星、W1→2星（usage 1 call / 5809 in / 173 out /
+  ¥0.063）；`python -m unittest discover -q` **99 tests OK**（新增 W映射/RED排序、
+  批量/实时W链路、W失败fallback、字段与持久化测试）。
+- **保留限制**：W 仍为 qwen4-max + v0.2 prompt；300教师语义学生未过人工门槛；
+  60条人工完全一致37/60、±1档57/60；W4 未在60条出现；无行情验证，不能当买卖信号。
 
 ### v0.13.0（2026-12-15）— 重要性 Rubric v2.0 定稿与版本基线
 

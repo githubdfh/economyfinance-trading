@@ -24,6 +24,7 @@ if __package__ in (None, ""):
 
 from utils.importance import color as importance_color
 from utils.importance import label as importance_label
+from utils.importance_rubric import is_red_record
 
 
 _PARSE_CACHE: Dict[tuple, List[dict]] = {}
@@ -312,7 +313,8 @@ def convert_jsonl_files(input_dir: str, output_dir: str, only_latest: bool = Tru
         if min_importance and int(min_importance) > 1:
             news_list = [
                 n for n in news_list
-                if int(n.get("importance") or 2) >= int(min_importance)
+                if is_red_record(n)
+                or int(n.get("importance") or 2) >= int(min_importance)
             ]
 
         if not news_list:

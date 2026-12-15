@@ -205,7 +205,10 @@ async def main():
   <div class="news-list">''')
 
         for item in r['items']:
-            stars = '★' * item['importance'] + '☆' * (5 - item['importance'])
+            if item.get('importance_band') == 'RED':
+                stars = '红旗'
+            else:
+                stars = '★' * item['importance'] + '☆' * (5 - item['importance'])
             parts.append(f'''
     <div class="news-item">
       <div class="news-top">

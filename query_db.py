@@ -37,7 +37,10 @@ async def query(hours: int, source: str, min_importance: int, limit: int,
 
     for item in news:
         ts = datetime.fromtimestamp(item["publish_time"]).strftime("%m-%d %H:%M:%S") if item["publish_time"] else "?"
-        stars = "★" * item["importance"] + "☆" * (5 - item["importance"])
+        if item.get("importance_band") == "RED":
+            stars = "红旗"
+        else:
+            stars = "★" * item["importance"] + "☆" * (5 - item["importance"])
         mark = "[M]" if item.get("is_multi") else ""
         source_tag = f"[{item['source_name']}]{mark}"
         title = item["title"][:60] if item["title"] else item["content"][:60]

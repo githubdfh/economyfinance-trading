@@ -17,6 +17,7 @@ from typing import List, Optional
 
 class Importance(IntEnum):
     """重要性等级，统一各源的分级"""
+    RED = 0      # 红旗（特殊：非星级，独立标记）
     LOW = 1      # 普通资讯
     NORMAL = 2   # 一般重要
     IMPORTANT = 3  # 重要
@@ -49,7 +50,8 @@ class NewsItem:
     importance: int = Importance.NORMAL  # 重要性等级
     # 重要性判定依据（可审计）：例如 "金十数据 important=2 → 4星（重大）"
     importance_reason: str = ""
-    # 信息权重（与 importance 独立的长期价值轴；0=未评分，band="" 表示未知）
+    importance_band: str = ""   # 新 rubric 档位：W0–W4 / RED / LEGACY
+    # 信息权重 W：重要性主判定源（W0–W4 映射 1–5 星；RED 单列；0=未评分）
     info_weight: float = 0.0
     info_weight_band: str = ""
     info_weight_reason: str = ""
@@ -102,6 +104,7 @@ class NewsItem:
     @property
     def importance_label(self) -> str:
         mapping = {
+            0: "红旗",
             1: "普通",
             2: "一般",
             3: "重要",

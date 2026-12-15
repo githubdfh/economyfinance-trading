@@ -3,9 +3,10 @@
 > 仅离线评测；线上 `utils/rubric_v1.py` 仍不调用 LLM。
 > 数据来自 `data/news.db`（2026-12-01 之后），并排除 `annotation/` 里 40 条已有 URL。
 
-> **2026-12-15 晚：Rubric 已改革为 v2.0（影响范围优先）。** 本页 v1.5 的全部数字
-> 是按 v1.1 标准得到的旧金标评测，不是 v2.0 成绩；v2.0 同题重标结果与迁移状态见
-> `docs/rubric-review-20261215.md`。现行代码仍是 v1.1 实现，尚未切 v2.0。
+> **2026-12-15 晚：当前标准已是 Rubric v3.0（信息权重 W 唯一主判定）。**
+> 本页 v1.5 的全部数字与 v2.0 重标都是历史评测，不是 v3.0/W 成绩；v2.0 决策见
+> `docs/rubric-review-20261215.md`，现行标准见 `docs/importance-rubric.md`（v3.0）。
+> v1.5 规则仅作 W 不可用时的 fallback；v2.0 归档 `docs/importance-rubric-v2.0.md`。
 
 ## 数据集（四套，互不相交，各 300 条）
 

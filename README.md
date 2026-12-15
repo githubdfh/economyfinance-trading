@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.13.0**（2026-12-15）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v2.0 定稿，2026-12-15 改革；代码迁移另起版本），复验说明见 [annotation/README.md](annotation/README.md)，重要性 Rubric 离线评测见 [analysis/rubric_eval/README.md](analysis/rubric_eval/README.md)。
+> 当前版本：**v0.14.0**（2026-12-15）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v3.0：信息权重 W 唯一主判定）；v2.0 归档 [docs/importance-rubric-v2.0.md](docs/importance-rubric-v2.0.md)。复验说明见 [annotation/README.md](annotation/README.md)，离线评测见 [analysis/rubric_eval/README.md](analysis/rubric_eval/README.md)。
 
 > 长期维护先读 [docs/core-bible.md](docs/core-bible.md)：铁律、坑位清单、性能账本、发布流程。
 
@@ -18,11 +18,11 @@
 - **交易所休市日历**：按上交所/国务院官方安排处理法定节假日，批量窗口自动跨过长假
 - **Qwen 财经分析**：run_complete 使用 Qwen4-35B-A3B + 财经分析 prompt overlay（可关闭 thinking、并行批处理）
 - **双报表输出**：同时保留 LLM 未处理原始结果与规则过滤后的报表
-- **重要性分级**：v2.0 按“新增可验证事实 × 影响范围”分 5 档（全局/行业/公司/观察/无新增）；v2 代码迁移进行中，当前线上仍是按 v1.1 实现的 `type5-v1.5 + 语义校准`
-- **重要性可审计**：每条记录带 `importance_reason`，记录 Rubric 命中的主体、规则和判定理由
-- **重要性 Rubric**：五档定义、优先级和边界规则见 `docs/importance-rubric.md`
-- **重要性语义校准（可选）**：`importance_rubric.semantic.enabled` 开启 bge + Qwen3 embedding 逻辑回归；缺模型/失败自动回退规则。评测见 `analysis/rubric_eval/README.md`
-- **长期信息权重（已对接 importance 数据管线）**：政治经济学主干 × 巴菲特/芒格/林奇/达利欧四镜；W（0–100/档位/理由）随资讯写入 SQLite、JSONL 与 Excel，W 仅作同重要性内排序次键，**不改变 importance 数值/筛选**。60条人工复核后仍采用 v0.2（语义学生未过门槛）。见 `docs/information-weight-system.md`
+- **重要性分级（Rubric v3.0）**：**信息权重 W 是唯一主判定**——W0→1星、W1→2星、W2→3星、W3→4星、W4→5星；RED 独立红旗（`importance=0`，单列置前，不压星级）。新 canonical 先全量评 W，再映射 importance、筛选、排序；旧 v1.5/v2.0 规则只在 W 不可用时 fallback。
+- **重要性可审计**：每条记录带 `importance_reason`、`importance_band`、`info_weight*`（W 档/分/理由），可从 SQLite、JSONL、Excel 回溯。
+- **重要性 Rubric**：v3.0 标准见 `docs/importance-rubric.md`（v2.0/v1.1 已归档）；W 规则与证据见 `docs/information-weight-system.md`。
+- **旧语义校准已归档**：`importance_rubric.semantic` 不再加载；`utils/rubric_v1.py` 只作 W 失败 fallback（标 `LEGACY`）。
+- **长期信息权重（已升为重要性主 rubric）**：政治经济学主干 × 巴菲特/芒格/林奇/达利欧四镜；60条人工复核 v0.2 完全一致37/60、±1档57/60；语义学生未过门槛，线上 W 仍用 qwen4-max + v0.2 prompt。见 `docs/information-weight-system.md`。
 - **异步架构**：基于 asyncio / httpx，高并发低资源占用
 
 ## 项目结构

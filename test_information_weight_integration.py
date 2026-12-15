@@ -22,11 +22,13 @@ def _item(**kw):
 
 class TestInformationWeightIntegration(unittest.IsolatedAsyncioTestCase):
     def test_news_item_fields_roundtrip(self):
-        item = _item(info_weight=61.3, info_weight_band="W3", info_weight_reason="测试")
+        item = _item(info_weight=61.3, info_weight_band="W3", info_weight_reason="测试",
+                     importance_band="W3")
         d = item.to_dict()
         self.assertEqual(d["info_weight"], 61.3)
         self.assertEqual(d["info_weight_band"], "W3")
         self.assertEqual(d["info_weight_reason"], "测试")
+        self.assertEqual(d["importance_band"], "W3")
 
     async def test_sqlite_w_update(self):
         with tempfile.TemporaryDirectory() as d:
@@ -40,10 +42,12 @@ class TestInformationWeightIntegration(unittest.IsolatedAsyncioTestCase):
                 item.info_weight = 61.3
                 item.info_weight_band = "W3"
                 item.info_weight_reason = "测试理由"
+                item.importance_band = "W3"
                 self.assertGreater(await storage.update_information_weights([item]), 0)
                 rows = await storage.query_recent(hours=1, min_importance=0)
                 self.assertAlmostEqual(rows[0]["info_weight"], 61.3, places=3)
                 self.assertEqual(rows[0]["info_weight_band"], "W3")
+                self.assertEqual(rows[0]["importance_band"], "W3")
                 self.assertEqual(rows[0]["importance"], 4)  # importance 数值未变
             finally:
                 await storage.close()
@@ -56,12 +60,14 @@ class TestInformationWeightIntegration(unittest.IsolatedAsyncioTestCase):
             item.info_weight = 38.8
             item.info_weight_band = "W2"
             item.info_weight_reason = "json理由"
+            item.importance_band = "W2"
             storage.update_items_batch([item])
             rows = []
             for f in Path(d).glob("news_*.jsonl"):
                 rows += [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines() if x.strip()]
             self.assertEqual(rows[-1]["info_weight_band"], "W2")
             self.assertAlmostEqual(rows[-1]["info_weight"], 38.8, places=2)
+            self.assertEqual(rows[-1]["importance_band"], "W2")
 
     def test_excel_raw_includes_w_only_when_present(self):
         with tempfile.TemporaryDirectory() as d:

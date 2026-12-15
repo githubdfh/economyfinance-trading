@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS news (
     channel TEXT NOT NULL DEFAULT '',
     importance INTEGER NOT NULL DEFAULT 2,
     importance_reason TEXT NOT NULL DEFAULT '',
+    importance_band TEXT NOT NULL DEFAULT '',
     info_weight REAL NOT NULL DEFAULT 0,
     info_weight_band TEXT NOT NULL DEFAULT '',
     info_weight_reason TEXT NOT NULL DEFAULT '',
@@ -113,6 +114,7 @@ class SQLiteStorage:
             "folded_count": "INTEGER NOT NULL DEFAULT 0",
             "is_multi": "INTEGER NOT NULL DEFAULT 0",
             "importance_reason": "TEXT NOT NULL DEFAULT ''",
+            "importance_band": "TEXT NOT NULL DEFAULT ''",
             "info_weight": "REAL NOT NULL DEFAULT 0",
             "info_weight_band": "TEXT NOT NULL DEFAULT ''",
             "info_weight_reason": "TEXT NOT NULL DEFAULT ''",
@@ -134,9 +136,10 @@ class SQLiteStorage:
             INSERT OR IGNORE INTO news
             (source_id, source, source_name, title, content, url,
              publish_time, fetch_time, category, channel, importance, importance_reason,
+             importance_band,
              info_weight, info_weight_band, info_weight_reason,
              related_stocks, tags, is_breaking, is_update, content_hash, raw_data, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """
         params = (
             item.id,
@@ -151,6 +154,7 @@ class SQLiteStorage:
             item.channel,
             int(item.importance),
             str(item.importance_reason or ""),
+            str(item.importance_band or ""),
             float(item.info_weight or 0),
             str(item.info_weight_band or ""),
             str(item.info_weight_reason or ""),
@@ -242,16 +246,19 @@ class SQLiteStorage:
             return 0
 
     async def update_information_weights(self, items: List[NewsItem]) -> int:
-        """把 shadow/模型算出的 W 字段写回已入库记录（不改 importance）。"""
+        """把 W rubric 结果（importance/档位/W 三字段）写回已入库记录。"""
         if not items:
             return 0
         sql = """
             UPDATE news
-            SET info_weight = ?, info_weight_band = ?, info_weight_reason = ?
+            SET importance = ?, importance_reason = ?, importance_band = ?,
+                info_weight = ?, info_weight_band = ?, info_weight_reason = ?
             WHERE source = ? AND source_id = ?
         """
         params = [
-            (float(i.info_weight or 0), str(i.info_weight_band or ""),
+            (int(i.importance or 0), str(i.importance_reason or ""),
+             str(i.importance_band or ""), float(i.info_weight or 0),
+             str(i.info_weight_band or ""),
              str(i.info_weight_reason or ""), i.source, i.id)
             for i in items
         ]
@@ -276,11 +283,12 @@ class SQLiteStorage:
         sql = """
             SELECT source_id, source, source_name, title, content, url,
                    publish_time, fetch_time, category, channel, importance, importance_reason,
+                   importance_band,
                    info_weight, info_weight_band, info_weight_reason,
                    related_stocks, tags, is_breaking, content_hash,
                    folded_sources, folded_count, is_multi
             FROM news
-            WHERE publish_time > ? AND importance >= ?
+            WHERE publish_time > ? AND (importance >= ? OR importance_band = 'RED')
         """
         params = [since, min_importance]
 

@@ -90,6 +90,12 @@ class TestInformationWeightShadow(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(s2["cache_hits"], 2)
             self.assertEqual(s2["sent"], 0)
             self.assertEqual(cli.calls, 1)
+            # 缓存命中也要把 W 挂回 NewsItem（W-rubric 依赖它映射 importance）
+            cached_items = [_item(1, 4), _item(2, 4)]
+            s3 = await second.analyze_items(cached_items)
+            self.assertEqual(s3["sent"], 0)
+            self.assertEqual(cached_items[0].info_weight_band, "W3")
+            self.assertAlmostEqual(cached_items[0].info_weight, 57.5, places=1)
             rows = Path(s1["report_file"]).read_text(encoding="utf-8").splitlines()
             self.assertEqual(len(rows), 2)
 

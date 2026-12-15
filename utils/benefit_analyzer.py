@@ -20,6 +20,7 @@ from typing import Dict, List, Optional
 from loguru import logger
 
 from models import NewsItem
+from utils.importance_rubric import is_red_item
 from utils.llm_client import LLMClient
 
 
@@ -193,7 +194,8 @@ class BenefitAnalyzer:
             if content == title:
                 content = ""
             source = item.source_name or item.source
-            line = f"[{i}] {item.id}|{source}|{item.importance}|{title}"
+            imp = "RED" if is_red_item(item) else str(item.importance)
+            line = f"[{i}] {item.id}|{source}|{imp}|{title}"
             if content:
                 line += f"|{content}"
             lines.append(line)
@@ -202,7 +204,7 @@ class BenefitAnalyzer:
     def _clip_content(self, item: NewsItem) -> str:
         """按重要性自适应截断：高重要性保留更多，长文保留头+尾。"""
         content = (item.content or "").strip()
-        if item.importance >= 4:
+        if is_red_item(item) or item.importance >= 4:
             limit = self.content_high
         elif item.importance >= 3:
             limit = self.content_normal
@@ -264,7 +266,7 @@ class BenefitAnalyzer:
         cache_hits = 0
         for item in items:
             # 重要性过滤
-            if item.importance < self.min_importance:
+            if item.importance < self.min_importance and not is_red_item(item):
                 skipped_by_importance += 1
                 continue
             # 历史结果按 id 命中，跨运行不重复调用 LLM
@@ -293,7 +295,9 @@ class BenefitAnalyzer:
         # 控制最大分析数
         if self.max_analyze > 0 and len(to_analyze) > self.max_analyze:
             # 按重要性倒序取前 N 条
-            to_analyze.sort(key=lambda x: x[0].importance, reverse=True)
+            to_analyze.sort(
+                key=lambda x: (0 if is_red_item(x[0]) else 1, -int(x[0].importance or 0))
+            )
             truncated = len(to_analyze) - self.max_analyze
             to_analyze = to_analyze[: self.max_analyze]
             logger.warning(
@@ -520,6 +524,7 @@ class BenefitAnalyzer:
                 )
                 # 高重要性优先，其次高评分，再次早发布
                 return (
+                    0 if is_red_item(item) else 1,
                     -int(getattr(item, "importance", 0) or 0),
                     -max_score,
                     float(getattr(item, "publish_time", 0) or 0),

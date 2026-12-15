@@ -1,11 +1,11 @@
 # 信息权重体系 v0.2：政治经济学主干 × 长期价值四镜
 
-> 状态：**设计稿 v0.2（2026-12-15）**。v0.1 的 60 条打样暴露“E×K 双乘数把
-> 54/60 条压成 W0”，已改为“E 只做闸门/置信标签、能力圈移出通用 W”，见 §12。
-> 不改现有 `importance` 打分，也不是买卖信号。
-> 上游：`docs/importance-rubric.md`（v2.0：事实闸门 + 影响范围）。
-> 关联：`docs/rubric-review-20261215.md`。本文回答的是另一个问题：
-> **一条新信息，应当以多大权重进入一个 3–10 年的价值投资判断？**
+> 状态：**v0.2 已生效（2026-12-15）**。自 **Rubric v3.0（发布 v0.14.0）** 起，
+> **W 就是 `importance` 的唯一主判定**：W0→1星、W1→2星、W2→3星、W3→4星、W4→5星；
+> RED 是独立红旗。旧 importance v2.0/v1.5 归档为历史/失败 fallback。
+> 本文 §1–§22 保留设计/验证过程的历史表述（其中“W 不改 importance / 两轴独立”等
+> 是 v0.12.19 时的状态），当前口径以 **§23 与 `docs/importance-rubric.md` v3.0** 为准。
+> 仍不是买卖信号；上游旧标准已归档为 `docs/importance-rubric-v2.0.md`。
 
 ## 0. 一句话
 
@@ -539,3 +539,28 @@ W2 16条 vs 用户12条、W3 1条 vs 用户6条、W0 11条 vs 用户8条——�
 - 本地 `config.yaml` 已 `information_weight.enabled: true`；示例配置仍默认关闭。
 - 回归：**95 tests OK**（新增5项对接测试：字段roundtrip、SQLite写回、JSONL写回、
   raw/processed Excel W列）。
+
+## 23. W 成为唯一重要性 Rubric v3.0（2026-12-15，v0.14.0）
+
+用户确认最初意图：**W 不是 importance 的旁路第二轴，而是新的重要性 rubric 本身**。
+v0.12.19 的“两轴独立/不改 importance”只完成了数据对接，本版纠正主判定：
+
+- **映射**：W0→1 / W1→2 / W2→3 / W3→4 / W4→5，写入 `importance`；
+  `importance_band` 保留 W 档原值。RED→`importance=0`、`importance_band="RED"`，
+  标签为“红旗”，排序单独置前；不压成普通星级，`importance_floor`/significant 过滤豁免。
+- **运行顺序**：批量 run 在抓取、语言过滤、去重后，先对所有新 canonical 评 W
+  （`all_items=True`，不再按旧 importance 或 max_items 截断），再回填 importance，
+  然后才做利好分析、Excel/JSONL 输出。实时模式在入库前逐条评 W。
+- **持久化/输出**：同一 item 的 `importance`、`importance_reason`、`importance_band`、
+  `info_weight`、`info_weight_band`、`info_weight_reason` 一起写回 SQLite/JSONL/Excel；
+  raw/processed/JSONL转换的“信息权重”列与“重要性”列同时存在。
+- **旧规则**：`utils/rubric_v1.py` 只在 W 未启用/缺 key/全部失败时 fallback，标
+  `importance_band="LEGACY"`；`utils/rubric_semantic.py` 不再被 scheduler 加载。
+  旧 v2.0 标准文本归档 `docs/importance-rubric-v2.0.md`，v1.1 归档为既有文件。
+- **配置**：`information_weight.enabled=true`（本地/示例）；`min_importance`/`max_items`
+  仅旧 shadow 模式兼容，Rubric 模式全量。
+- **测试**：新增 W 映射、RED 排序/单列、批量与实时 W 链路、W 失败 fallback、
+  字段/Persistence/Excel 对接等；见 `test_importance_rubric.py`、
+  `test_scheduler_integration.py`、`test_information_weight*.py`。
+- **限制**：W 仍是 qwen4-max 按 v0.2 prompt 打分（语义学生未过门槛）；
+  60条人工完全一致 37/60、±1档57/60，W4 未在样本中出现，不能当直接买卖信号。

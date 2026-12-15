@@ -4,6 +4,8 @@
 > `docs/importance-rubric.md`（v2.0）；v1.1 原文归档为
 > `docs/importance-rubric-v1.1.md`。本文是改革审议与决策记录，不是现行标准文本。
 > 代码侧：线上仍是 `type5-v1.5` 规则 + 语义校准，迁移另起实现版本。
+> **后续（同日 v0.14.0）**：Rubric v3.0 已改为以信息权重 W 为唯一主判定，
+> 见 `docs/importance-rubric.md`；本文保留为 v2.0 决策记录。
 
 ## 0. 结论先说
 

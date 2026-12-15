@@ -1,6 +1,6 @@
 # 核心圣经（CORE BIBLE）
 
-> 最后校准：2026-12-15 · **v0.13.0** · 见 git log `v0.13.0`
+> 最后校准：2026-12-15 · **v0.14.0** · 见 git log `v0.14.0`
 > 读法：先看 §1 铁律；改代码前看 §3、§4；去重调参看 §5；发布看 §8。
 > 本文件只记**结论**，推导与实测过程在 `CHANGELOG.md` 里按版本可查。
 
@@ -8,7 +8,7 @@
 
 ## 1. 铁律（违反会出事）
 
-1. **先测再改**。`python -m unittest discover` 95 项，全绿才能提交。
+1. **先测再改**。`python -m unittest discover` 99 项，全绿才能提交。
    改代码前先 read 文件，不要凭记忆写。
 2. **发布 = 五件事**：CHANGELOG（顶部版本行 + 总览表 + 详细段）、README 版本行、
    commit、push、tag + GitHub Release。缺一不算发布。
@@ -54,7 +54,7 @@
 | 版本 | **v0.12.18**（2026-12-15） |
 | 入口 | `run_complete.py`（抓取+LLM+导出）、`run_incomplete.py`、`run_significant.py` |
 | 自定义窗口 | `run_today_window.py`（今日 00:00 → now） |
-| 测试 | `python -m unittest discover`（90 项） |
+| 测试 | `python -m unittest discover`（99 项） |
 | 评测集 | `analysis/`（336 对 LLM 标注，见 `analysis/README.md`） |
 | 本地 embedding 模型 | fastembed 缓存 + 可选 `%FIN_WORKSPACE%\models\Qwen3-Embedding-0.6B-onnx` |
 
@@ -271,7 +271,7 @@ python run_complete.py                        # 默认窗口
 python run_complete.py --reanalyze-hours 24   # 从 DB 回填 N 小时（不抓取）
 python run_today_window.py                    # 今日 00:00 → now
 python -m utils.cleanup_artifacts --dir output --days 7 --apply
-python -m unittest discover -q                # 95 tests
+python -m unittest discover -q                # 99 tests
 ```
 
 ---
@@ -310,7 +310,7 @@ python -m unittest discover -q                # 95 tests
 
 ```powershell
 # 1) 测试
-python -m unittest discover -q          # 95 tests OK
+python -m unittest discover -q          # 99 tests OK
 # 2) 文档：CHANGELOG 顶部版本行 + 总览表 + 详细段；README 版本行
 # 3) 提交并 push（失败重试，GitHub 会抽风）
 git add -A
@@ -350,6 +350,7 @@ git push origin vX.Y.Z
 | v0.12.18 | **重要性 Rubric v1.5**：4×300 独立 LLM 评测；最终盲测 55.7%→62.7%→76.0%（未加权）；90 tests |
 | v0.12.19 | **信息权重 W v0.2 接入 importance 数据管线**：60条人工37/60；300教师语义学生否决；W落库/入表不改importance；95 tests |
 | v0.13.0 | **重要性 Rubric v2.0 定稿+版本基线**：影响范围优先；v1.1归档、confirm2按v2.0重标；代码迁移另起版本 |
+| v0.14.0 | **Rubric v3.0：信息权重 W 唯一主判定**：W0→1…W4→5；RED独立置前；全量新canonical先评W再定importance；旧v2.0/v1.5仅fallback；99 tests |
 
 ---
 
@@ -397,11 +398,12 @@ git push origin vX.Y.Z
 
 ---
 
-## 12. 重要性 Rubric v2.0（2026-12-15 已批准，迁移中）
+## 12. 重要性 Rubric v2.0（2026-12-15 已批准；v0.14.0 起归档，被 v3.0 取代）
 
 详见 `docs/rubric-review-20261215.md`；新标准是 `docs/importance-rubric.md`（v2.0），
 原 v1.1 在 `docs/importance-rubric-v1.1.md`。
 版本基线：**v0.13.0**（定稿内容 commit `8787604`；代码迁移另起实现版本）。
+**当前状态：v2.0 已归档为 `docs/importance-rubric-v2.0.md`；2026-12-15 晚 v3.0 以 W 为唯一主判定。**
 
 - 已拍板 D1/D2/D3：**影响范围优先**（新增可验证事实 × 能直接重定价的资产范围）；
   **国家部委单一行业全国性政策 5→4**；主 KPI=加权 F1@≥3，护栏=加权 recall@≥4。
@@ -412,11 +414,20 @@ git push origin vX.Y.Z
 - **现行 type5-v1.5 按 v1.1 实现，尚未迁移**；用 v2 标签重评旧模型明显掉分
   （规则+语义 未加权 62.0% / 加权 71.5%），不能把旧标签当 v2 gold。
 - 下一步：其余 900 条按 v2 重标 → 用 v2 标签重训/重评规则与语义校准 → 新盲测过线才切线上；
-在切换前线上仍是 `type5-v1.5 + 语义校准`。测试 95 tests OK。
+在切换前线上仍是 `type5-v1.5 + 语义校准`。测试 99 tests OK。
 
 ---
 
-## 13. 信息权重体系 v0.2（2026-12-15，已接入 importance 数据管线）
+## 13. 信息权重 Rubric v3.0（2026-12-15，W 唯一主判定）
+
+**v0.14.0 起：W 就是 `importance` 的唯一主判定**（不再是第二轴/仅次级排序）：
+W0→1 / W1→2 / W2→3 / W3→4 / W4→5；RED→`importance=0` 单列置前、过滤豁免；
+批量 run 去重后对所有新 canonical 全量评 W（不按旧 importance/上限截断），再
+映射 importance、利好分析与报表；实时模式入库前逐条评 W。旧 `type5-v1.5` 仅 W
+不可用/失败时 fallback（`importance_band=LEGACY`）；旧语义校准不再加载。
+标准 `docs/importance-rubric.md`（v3.0），v2.0 归档 `docs/importance-rubric-v2.0.md`；
+实现细节见 §23 of `docs/information-weight-system.md`。**99 tests OK**。
+以下为 W 形成过程的历史记录（当时“不改 importance”等表述已被本段取代）：
 
 目标：在 v2.0 importance 之外，再建一把长期价值投资者的“信息权重”尺：
 政治经济学主干 + 巴菲特（所有权/护城河/所有者盈余）、芒格（反证/生存/机会成本）、
@@ -475,9 +486,9 @@ git push origin vX.Y.Z
 - **importance 数据对接完成**：`NewsItem` 新增 `info_weight/info_weight_band/
   info_weight_reason`；scheduler 在 benefits 后、Excel 前跑 W shadow 并写回 SQLite
   三列（自动迁移）+ JSONL；raw/processed/JSONL转换报表在存在W时输出“信息权重”列；
-  排序 `importance → info_weight → publish_time`（W 只做次级键）。**importance 数值
-  与筛选逻辑不变**；缺 key/shadow失败时字段为空、不阻断主流程。
-- `utils/information_weight.py` 共享核心 + 8 core 单测；4 shadow 单测 + 5 对接单测；
-  **95 tests OK**。scheduler 开关 `information_weight.enabled`（example 默认 false、
-  本地已 true）；`output/information_weight/weights_YYYYMMDD.jsonl` 仍保留为 W 独立审计。
+  排序 `importance → info_weight → publish_time`（v0.12.19 时 W 只做次级键；
+  **此口径已被 v0.14.0 的 W 主判定取代**）；缺 key/shadow失败时字段为空、不阻断主流程。
+- `utils/information_weight.py` 共享核心 + 8 core 单测；4 评分器单测 + 5 对接单测
+  + W映射/scheduler批量实时/fallback 测试，**99 tests OK**。`information_weight.enabled`
+  在本地与 example 均 true、min/max=0；`weights_YYYYMMDD.jsonl` 保留为 W 审计。
   仍无行情验证/多评审一致；`analysis/info_weight/` 有全部产物。

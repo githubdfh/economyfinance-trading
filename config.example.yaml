@@ -65,7 +65,7 @@ dedup:
     # 单条报道最多挂多少条重复来源
     max_folded: 12
 
-# 重要性 Rubric（可选。默认关闭；失败/缺模型自动退回规则 rubric_v1）
+# [归档] 旧 v1.5/v2.0 语义校准：W-rubric 已取代它，配置保留仅兼容旧文件
 importance_rubric:
   semantic:
     enabled: false
@@ -78,14 +78,13 @@ importance_rubric:
     # 语义 prob 上给规则命中档 +0.2（两折交叉验证；0=纯语义）
     rule_weight: 0.2
 
-# 信息权重 v0.2（写独立报告 + W 三字段随 importance 管线落库/入表；不改 importance 数值/筛选；默认关闭）
-# 开启后 Excel 排序为 importance → info_weight → publish_time（W 仅同重要性内次级键）
+# 信息权重 Rubric v3.0（W 是唯一主判定：W0→1/W1→2/W2→3/W3→4/W4→5；RED 单列）
+# W 不可用/缺 key 时旧规则 fallback；旧 importance v1.5/v2.0 仅作兜底
 information_weight:
-  enabled: false
-  # 0/1 不限；默认只评重要性 >=1
-  min_importance: 1
-  # 0=不限；默认每次最多 50 条（约 ¥0.8）
-  max_items: 50
+  enabled: true
+  # Rubric 模式全量评所有新 canonical；min/max 仅旧 shadow 模式兼容保留
+  min_importance: 0
+  max_items: 0
   batch_size: 5
   concurrency: 2
   max_tokens: 4000

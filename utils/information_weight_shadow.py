@@ -1,8 +1,11 @@
-"""信息权重 v0.2 的 shadow 分析器（不修改任何 importance / 筛选 / 排序）。
+"""信息权重 W v0.2 评分器（Rubric v3.0 的主判定源）。
 
-接入点：scheduler 在利好分析之后可调用；只写 `output/information_weight/weights_YYYYMMDD.jsonl`。
-- 配置：`information_weight`（disabled by default）；
-- 失败只记录日志，不影响主流程；不会修改 NewsItem.importance / benefit_stocks；
+接入点：scheduler 在抓取/去重之后、利好分析与报表之前调用。
+- 当 `all_items=True`（Rubric 模式）时，对所有新 canonical 资讯评分，不受
+  min_importance/max_items 截断；结果挂回 NewsItem 的 W 字段，由 scheduler 映射为
+  importance（W0→1…W4→5；RED 单列）。
+- 仍保留 `InformationWeightShadow` 旧类名/旧 shadow 调用方式（默认 all_items=False），
+  便于历史单测与离线对照；失败只记录日志，不阻断主流程。
 - 评分 prompt 来自 `utils.information_weight`，只取文档 §0–§10，防示例泄漏。
 """
 from __future__ import annotations
@@ -84,15 +87,17 @@ class InformationWeightShadow:
         )
         return extract_records(raw, uids)
 
-    async def analyze_items(self, items: List[NewsItem]) -> dict:
+    async def analyze_items(self, items: List[NewsItem], all_items: bool = False) -> dict:
         self.last_stats = {"candidates": len(items or []), "sent": 0, "matched": 0, "missing": 0}
         if not items:
             return self.last_stats
 
-        # 只做影子：不改 item 的任何字段。按 uid 去重 + 重要性倒序截断。
+        # 按 uid 去重；Rubric 模式全量评分，旧 shadow 模式按重要性门槛/上限截断。
+        min_importance = 0 if all_items else self.min_importance
+        max_items = 0 if all_items else self.max_items
         seen, candidates = set(), []
         for item in items:
-            if int(getattr(item, "importance", 0) or 0) < self.min_importance:
+            if int(getattr(item, "importance", 0) or 0) < min_importance:
                 continue
             uid = self._uid(item)
             if uid in seen:
@@ -101,8 +106,8 @@ class InformationWeightShadow:
             candidates.append((uid, item, self._cache_key(item)))
         candidates.sort(key=lambda x: -int(getattr(x[1], "importance", 0) or 0))
         eligible = len(candidates)
-        if self.max_items > 0:
-            candidates = candidates[: self.max_items]
+        if max_items > 0:
+            candidates = candidates[:max_items]
 
         self.last_stats.update({"eligible": eligible})
         if not candidates:
@@ -111,36 +116,37 @@ class InformationWeightShadow:
         cache_hits = sum(1 for _, _, key in candidates if key in self._cache)
         to_analyze = [c for c in candidates if c[2] not in self._cache]
         self.last_stats.update({"cache_hits": cache_hits})
-        if not to_analyze:
-            return self.last_stats
-
-        batches = [to_analyze[i:i + self.batch_size] for i in range(0, len(to_analyze), self.batch_size)]
-        sem = asyncio.Semaphore(self.concurrency)
-        results: dict[str, dict] = {}
-
-        async def run(batch):
-            async with sem:
-                try:
-                    return await self._analyze_batch([x[1] for x in batch])
-                except Exception as e:  # noqa: BLE001 - shadow must never break main pipeline
-                    logger.warning(f"[信息权重] shadow batch 失败（跳过）: {type(e).__name__}: {e}")
-                    return {}
-
-        got = await asyncio.gather(*(run(b) for b in batches))
-        for mapping in got:
-            results.update(mapping)
-
         out = []
-        for uid, item, cache_key in to_analyze:
-            rec = results.get(uid)
-            if rec is None:
-                continue
-            row = make_result_record(uid, item, rec)
-            row["cache_key"] = cache_key
-            row["prompt_sha"] = PROMPT_SHA
-            row["model"] = getattr(self.client, "model", "")
-            row["scored_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
-            out.append(row)
+        if to_analyze:
+            batches = [to_analyze[i:i + self.batch_size]
+                       for i in range(0, len(to_analyze), self.batch_size)]
+            sem = asyncio.Semaphore(self.concurrency)
+            results: dict[str, dict] = {}
+
+            async def run(batch):
+                async with sem:
+                    try:
+                        return await self._analyze_batch([x[1] for x in batch])
+                    except Exception as e:  # noqa: BLE001 - scoring must not break main pipeline
+                        logger.warning(
+                            f"[信息权重] batch 失败（跳过）: {type(e).__name__}: {e}"
+                        )
+                        return {}
+
+            got = await asyncio.gather(*(run(b) for b in batches))
+            for mapping in got:
+                results.update(mapping)
+
+            for uid, item, cache_key in to_analyze:
+                rec = results.get(uid)
+                if rec is None:
+                    continue
+                row = make_result_record(uid, item, rec)
+                row["cache_key"] = cache_key
+                row["prompt_sha"] = PROMPT_SHA
+                row["model"] = getattr(self.client, "model", "")
+                row["scored_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+                out.append(row)
 
         if out:
             self.results_dir.mkdir(parents=True, exist_ok=True)
@@ -152,7 +158,8 @@ class InformationWeightShadow:
                 self._cache[row["cache_key"]] = row
             self.last_stats["report_file"] = str(path)
 
-        # 把 W 挂回 NewsItem，供 importance 管线落库/报表使用（不改 importance 数值）
+        # 把 W 挂回 NewsItem（缓存命中同样挂回，供 scheduler 映射 importance 并入库）
+        matched = 0
         for _uid, item, key in candidates:
             row = self._cache.get(key)
             if not row or not row.get("weight"):
@@ -161,11 +168,11 @@ class InformationWeightShadow:
             item.info_weight = float(w.get("raw_w", w.get("base", 0)) or 0)
             item.info_weight_band = str(w.get("band") or "")
             item.info_weight_reason = str(row.get("why") or "")[:300]
-        self._cache.update({r["cache_key"]: r for r in out})
+            matched += 1
 
         self.last_stats.update({
             "sent": len(to_analyze),
-            "matched": len(out),
+            "matched": matched,
             "missing": len(to_analyze) - len(out),
             "usage": self.client.usage_summary() if hasattr(self.client, "usage_summary") else {},
         })

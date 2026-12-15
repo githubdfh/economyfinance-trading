@@ -7,9 +7,9 @@
   （写进 NewsItem.importance_reason / JSONL），方便回溯“为什么是 N 星”；
 - 关键词只做有限加权，不把“最新/刚刚”这类时效词当成重大性。
 
-注意：这里只是“源字段映射 + 有限关键词”的兼容层。
-最终入库时 `scheduler.handle_message()` 会用 `utils/rubric_v1.py`（Rubric v1.0）重算，
-标准见 docs/importance-rubric.md。
+注意：这里只是“源字段映射 + 有限关键词”的兼容层与标签/颜色表。
+当前重要性主判定已是 **Rubric v3.0（信息权重 W）**，见 `utils/importance_rubric.py`
+与 `docs/importance-rubric.md`；`utils/rubric_v1.py` 只在 W 不可用时 fallback。
 """
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from models import Importance
 
 # 统一标签与颜色（1 最低，5 最高）
 LABELS = {
+    0: "红旗",
     1: "普通",
     2: "一般",
     3: "重要",
@@ -30,6 +31,7 @@ LABELS = {
 
 # Excel 填充色：低等级偏绿，高等级偏红
 COLORS = {
+    0: "FF9999",
     1: "E2EFDA",
     2: "FFF2CC",
     3: "FFE699",

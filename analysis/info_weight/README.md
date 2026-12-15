@@ -1,6 +1,6 @@
 # 信息权重体系打样与验证（2026-12-15）
 
-设计文档：`docs/information-weight-system.md`（v0.2；W 已接入 importance 数据管线，不改 importance 数值/筛选）。
+设计文档：`docs/information-weight-system.md`（v0.2 → **Rubric v3.0：W 是 importance 唯一主判定**，W0→1…W4→5；RED 单列；旧 v2.0/v1.5 仅 fallback）。
 
 ## 文件
 
@@ -99,13 +99,13 @@ Spearman(v2)=0.66；与上一版清洁结果相比 W 带 51/60 一致、Spearman
   holdout 只改了3条带（R133/R289/R270）且**全部改错**，修复 dev 分歧 0/7。
   **决定：废弃 v0.3，不切 shadow/生产；保持 v0.2。** 详见 `holdout_summary.md`。
 - `utils/information_weight.py` 已抽出共享核心（prompt/解析/公式/闸门），8 个 core
-  单测通过；`utils/information_weight_shadow.py` + scheduler 钩子已实现（默认
-  `information_weight.enabled: false`），4 个 shadow 单测 + 5 个对接单测通过；
-  **总计 95 tests OK**。**本地 config.yaml 已开启**（max_items=50），example 默认 false。
-  跨运行缓存 `use_cache: true` 按 `title+content[:500]` 复用；重跑不重复计费。
-  shadow 写 `output/information_weight/weights_YYYYMMDD.jsonl`，并把 W 挂到同一条
-  `NewsItem` / SQLite / JSONL / Excel；`importance` 数值和筛选不变，W 仅作为同重要性内
-  排序次级键。缺 key / 失败时 W 为空，不阻断主流程。
+  单测通过；`utils/information_weight_shadow.py`（类名沿用旧名，现为 Rubric 评分器）+
+  scheduler 已接入 **Rubric v3.0**（本地与 example 均 `enabled: true`, min/max=0）。
+  4 个评分器单测 + 5 个字段/存储/Excel 对接单测 + 映射/scheduler/W-fallback 测试通过；
+  **总计 99 tests OK**。跨运行缓存 `use_cache: true` 按 `title+content[:500]` 复用。
+  W 写 `output/information_weight/weights_YYYYMMDD.jsonl`，并挂到同一 `NewsItem` /
+  SQLite / JSONL / Excel；**W 即 importance 主判定**（W0→1…W4→5，RED 单列置前）。
+  W 不可用/失败时旧规则 fallback（`importance_band=LEGACY`），不阻断主流程。
 - v0.2 两次人工复核（dev 15/20、holdout 13/20）合计 28/40=70%，±1 档 39/40；
   **W带精确一致仍不稳，只能 shadow 参考**。不再据这20条 holdout 调参；若继续，
   需另取新样本并重新检验。
@@ -131,9 +131,10 @@ v0.2/v0.4 精确均37/60=61.7%，±1 57/60 vs 59/60。详见 `holdout2_summary.m
   一致67.6%，但人工59条仅20/59（v0.2 36/59）→ 否决；五维calibrator、权重网格、阈值
   搜索最高也只到约37/59，无稳定提升。**结论：线上W仍用v0.2 clean prompt+规则；训练
   产物留档在 `semantic/`。**
-- **importance 数据对接完成**：`NewsItem.info_weight/info_weight_band/info_weight_reason`；
-  SQLite `news` 三列自动迁移；JSONL/Excel（raw/processed/JSONL转换）同步输出
-  “信息权重”列；排序 `importance → info_weight → publish_time`。详见设计文档 §22。
+- **importance 主判定切换（Rubric v3.0）**：`NewsItem` 新增 `importance_band` 与
+  `info_weight/info_weight_band/info_weight_reason`；批量 run 先去重、再全量评 W、再映射
+  `importance`，实时模式入库前逐条评 W；SQLite/JSONL/Excel 同步；排序 RED 单独置前 →
+  `importance` → `info_weight` → 时间。详见设计文档 §23 与 `docs/importance-rubric.md`。
 
 ## 复现
 
