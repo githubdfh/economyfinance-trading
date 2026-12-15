@@ -61,6 +61,27 @@ def _bigrams(text: str) -> frozenset:
     return frozenset(text[i:i + 2] for i in range(len(text) - 1))
 
 
+_ASCII_TOKEN_RE = re.compile(r"[A-Za-z][A-Za-z0-9\-]{2,}")
+
+
+def _doc_gram_counts(text: str) -> dict:
+    """整篇（标题+正文）的字符二元组计数，给 TF-IDF 余弦用。"""
+    s = normalize_text(text)
+    counts: dict = {}
+    for i in range(len(s) - 1):
+        g = s[i:i + 2]
+        counts[g] = counts.get(g, 0) + 1
+    return counts
+
+
+def _ascii_tokens(text: str) -> frozenset:
+    """英文/数字专有词（小写）：OpenAI、Skydive 这种事件指纹。"""
+    return frozenset(
+        m.group(0).lower() for m in _ASCII_TOKEN_RE.finditer(text or "")
+        if len(m.group(0)) >= 4
+    )
+
+
 def _normalize_number(raw: str) -> str:
     """数字归一：去前导零、去小数末尾的 0（13.680 -> 13.68，80.0 -> 80）"""
     if "." in raw:
@@ -116,6 +137,9 @@ class _Record:
     numbers: frozenset
     ts: float
     order: int = 0
+    doc_tf: dict = None
+    doc_grams: frozenset = frozenset()
+    tokens: frozenset = frozenset()
 
 
 class DedupEngine:
@@ -133,12 +157,14 @@ class DedupEngine:
         title_threshold: float = 0.85,
         content_threshold: float = 0.80,
         fuzzy: bool = True,
+        topic_threshold: float = 0.22,
     ):
         self.max_size = max_size
         self.window = float(window_hours) * 3600
         self.title_threshold = title_threshold
         self.content_threshold = content_threshold
         self.fuzzy = fuzzy
+        self.topic_threshold = topic_threshold
 
         self._recent: Deque[_Record] = deque()
         self._hash_map: Dict[str, _Record] = {}
@@ -150,6 +176,10 @@ class DedupEngine:
         # 标题 bigram -> 记录集合 的倒排索引，供近似匹配先筛候选
         self._title_index: Dict[str, Set[_Record]] = {}
         self._seq = 0
+        # 全文 TF-IDF（找「同一事件、不同措辞」的重复）：df 与英文词倒排
+        self._df: Dict[str, int] = {}
+        self._token_index: Dict[str, Set[_Record]] = {}
+        self._doc_count = 0
         # 本次 check 的结果是否只是"已处理过的同一份稿"（轮询重复）
         self.last_repeat = False
 
@@ -186,6 +216,9 @@ class DedupEngine:
         # 第 3 层：近似匹配
         if rec is None and self.fuzzy and norm_title:
             rec = self._find_similar(item, norm_title)
+        # 第 4 层：同一事件、措辞完全不同的重复（罕见英文词 + TF-IDF 余弦）
+        if rec is None and self.fuzzy and norm_title:
+            rec = self._find_topic_similar(item)
 
         if rec is not None:
             self._mark_duplicate(item, norm_title, key, rec)
@@ -201,6 +234,56 @@ class DedupEngine:
             self._seen_keys.add(key)
             self._key_map.setdefault(key, rec)
         self._add_alias(item, norm_title, rec)
+        toks = _ascii_tokens((item.title or "") + " " + (item.content or ""))
+        if toks:
+            rec.tokens = rec.tokens | toks
+            for tok in toks:
+                self._token_index.setdefault(tok, set()).add(rec)
+
+    def _find_topic_similar(self, item: NewsItem) -> Optional[_Record]:
+        """同一事件、措辞完全不同的重复：罕见英文词做候选 + 全文 TF-IDF 余弦。
+
+        例：8 家媒体写 OpenAI 的 Skydive，标题 bigram Jaccard 只有 0.07~0.39，
+        但正文共享大量低频二元组 → TF-IDF 余弦 0.25~0.94（无关的 OpenAI 新闻
+        最高 0.19）。阈值 0.22 能把这一组收成一个 cluster、不误伤其它。
+        """
+        text = (item.title or "") + " " + (item.content or "")
+        tokens = _ascii_tokens(text)
+        if not tokens:
+            return None
+
+        candidates: Set[_Record] = set()
+        for tok in tokens:
+            bucket = self._token_index.get(tok)
+            if bucket and len(bucket) <= 12:
+                candidates.update(bucket)
+        if not candidates:
+            return None
+
+        n = self._doc_count or 1
+        df = self._df
+        counts = _doc_gram_counts(text)
+        item_vec = {g: c * math.log((n + 1) / (df.get(g, 0) + 1)) for g, c in counts.items()}
+        item_norm = math.sqrt(sum(v * v for v in item_vec.values()))
+        if item_norm == 0:
+            return None
+        ts = item.publish_time or item.fetch_time or time.time()
+
+        for rec in sorted(candidates, key=lambda r: r.order, reverse=True):
+            if abs(rec.ts - ts) > self.window or not rec.doc_tf:
+                continue
+            dot = 0.0
+            rec_norm_sq = 0.0
+            for g, c in rec.doc_tf.items():
+                w = c * math.log((n + 1) / (df.get(g, 0) + 1))
+                rec_norm_sq += w * w
+                if g in item_vec:
+                    dot += item_vec[g] * w
+            if rec_norm_sq <= 0:
+                continue
+            if dot / (item_norm * math.sqrt(rec_norm_sq)) >= self.topic_threshold:
+                return rec
+        return None
 
     def _find_similar(self, item: NewsItem, norm_title: str) -> Optional[_Record]:
         if len(norm_title) < 6:
@@ -274,6 +357,16 @@ class DedupEngine:
         self._recent.append(rec)
         self._seq += 1
         rec.order = self._seq
+        text = (item.title or "") + " " + (item.content or "")
+        counts = _doc_gram_counts(text)
+        rec.doc_tf = counts
+        rec.doc_grams = frozenset(counts)
+        rec.tokens = _ascii_tokens(text)
+        for g in rec.doc_grams:
+            self._df[g] = self._df.get(g, 0) + 1
+        for tok in rec.tokens:
+            self._token_index.setdefault(tok, set()).add(rec)
+        self._doc_count += 1
         for gram in rec.title_bigrams:
             self._title_index.setdefault(gram, set()).add(rec)
         if item.content_hash:
@@ -308,6 +401,19 @@ class DedupEngine:
                     bucket.discard(old)
                     if not bucket:
                         self._title_index.pop(gram, None)
+            for g in old.doc_grams:
+                c = self._df.get(g, 0) - 1
+                if c > 0:
+                    self._df[g] = c
+                else:
+                    self._df.pop(g, None)
+            for tok in old.tokens:
+                bucket = self._token_index.get(tok)
+                if bucket is not None:
+                    bucket.discard(old)
+                    if not bucket:
+                        self._token_index.pop(tok, None)
+            self._doc_count = max(0, self._doc_count - 1)
 
     def _add_alias(self, item: NewsItem, norm_title: str, rec: _Record):
         """记录重复项的哈希/标题别名，后续同稿可直达 canonical"""
@@ -333,6 +439,9 @@ class DedupEngine:
         self._seen_keys.clear()
         self._alias_keys.clear()
         self._title_index.clear()
+        self._df.clear()
+        self._token_index.clear()
+        self._doc_count = 0
         self.last_repeat = False
 
     def __len__(self) -> int:

@@ -62,6 +62,7 @@ class SignalCollector:
             title_threshold=fold_cfg.get("title_threshold", 0.85),
             content_threshold=fold_cfg.get("content_threshold", 0.80),
             fuzzy=fold_cfg.get("fuzzy", True),
+            topic_threshold=float(fold_cfg.get("topic_threshold", 0.22)),
         )
 
         # 存储
@@ -597,36 +598,30 @@ class SignalCollector:
             return_exceptions=True,
         )
 
+        # 全源汇总后按「内容完整度」降序处理：同一事件的重复里最完整的那篇先登记，
+        # 它就是 canonical（折叠时被保留的那篇）。旧逻辑按源顺序 + 时间正序，
+        # 谁先被扫到谁当 canonical——往往是最短的一条（如 43 字的快讯）。
+        entries: list = []
         for source_id, outcome in zip(source_ids, fetched):
             spider = self.spiders[source_id]
             if isinstance(outcome, BaseException):
                 logger.error(f"[{spider.source_name}] 批量抓取失败: {outcome}")
                 continue
-            try:
-                before_new = self.stats["total_new"]
-                before_stored = self.stats["total_stored"]
-
-                # 按时间正序回调（与实时模式保持一致的处理顺序）
-                in_range = sorted(outcome, key=lambda x: x.publish_time)
-                for item in in_range:
-                    await self.handle_message(item)
-
-                passed_count = self.stats["total_new"] - before_new
-                stored_count = self.stats["total_stored"] - before_stored
-                if in_range:
-                    span = (
-                        f"{format_ts(in_range[0].publish_time)} ~ "
-                        f"{format_ts(in_range[-1].publish_time)}"
-                    )
-                else:
-                    span = "无"
-                logger.info(
-                    f"[{spider.source_name}] 抓取完成：抓取到 {len(in_range)} 条"
-                    f"（{span}），通过去重 {passed_count} 条，"
-                    f"实际新入库 {stored_count} 条"
+            if outcome:
+                times = [i.publish_time for i in outcome if i.publish_time]
+                span = (
+                    f"{format_ts(min(times))} ~ {format_ts(max(times))}" if times else "无"
                 )
-            except Exception as e:
-                logger.error(f"[{spider.source_name}] 批量抓取失败: {e}")
+            else:
+                span = "无"
+            logger.info(
+                f"[{spider.source_name}] 抓取完成：抓取到 {len(outcome)} 条（{span}）"
+            )
+            entries.extend(outcome)
+
+        entries.sort(key=lambda it: -(len(it.content or "") + len(it.title or "")))
+        for item in entries:
+            await self.handle_message(item)
 
         # 折叠结果一次性落盘：1699 次折叠 → 1 次整文件重写
         await self._flush_folds()
