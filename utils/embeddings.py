@@ -33,10 +33,12 @@ class EmbeddingStore:
         model_name: str = _DEFAULT_MODEL,
         cache_path: str = _DEFAULT_CACHE,
         threshold: float = 0.82,
+        model_path: str = "",
     ):
         self.model_name = model_name
         self.cache_path = Path(cache_path)
         self.threshold = float(threshold)
+        self.model_path = model_path or ""
         self.available = False
         self._model = None
         self._mem: dict = {}
@@ -104,7 +106,14 @@ class EmbeddingStore:
             try:
                 from fastembed import TextEmbedding
 
-                self._model = TextEmbedding(model_name=self.model_name)
+                if self.model_path:
+                    # 本地目录（含 config/tokenizer/onnx），用于 Qwen3-Embedding 这类
+                    # fastembed 没有内置下载布局的模型
+                    self._model = TextEmbedding(
+                        model_name=self.model_name, specific_model_path=self.model_path
+                    )
+                else:
+                    self._model = TextEmbedding(model_name=self.model_name)
             except Exception:
                 self._model = False
         return self._model

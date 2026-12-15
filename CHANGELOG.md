@@ -1,7 +1,7 @@
 # 版本记录（CHANGELOG）
 
 > 项目：股票交易信号捕捉系统 / 财经讯息收集模块
-> 当前版本：**v0.12.16**（2026-12-15）
+> 当前版本：**v0.12.17**（2026-12-15）
 
 ## 关于版本号
 
@@ -26,6 +26,7 @@
 
 | 版本 | 日期 | 类型 | 主题 | 关键结果 |
 |------|------|------|------|----------|
+| **v0.12.17** | 2026-12-15 | 去重 | Qwen3-Embedding-0.6B 评测 | F1 .922→.933，但 30x 慢 |
 | **v0.12.16** | 2026-12-15 | 实验 | cross-encoder reranker 评测 | 未超过 embedding 方案 → 不采用 |
 | **v0.12.15** | 2026-12-15 | 去重 | 本地 embedding 接入 topic 层 | 召回 .853→.895（精度 .939） |
 | **v0.12.14** | 2026-12-15 | 去重 | LLM 标注集校准 边界规则 | 精度 .87→.985 / .71→.887 |
@@ -164,6 +165,30 @@
 ---
 
 ## 三、详细版本记录
+
+### v0.12.17（2026-12-15）— Qwen3-Embedding-0.6B 评测 + embedding 支持本地 model_path
+
+reranker 没带来提升，换更强的 embedding 模型试：从 ModelScope 下
+`Qdrant/Qwen3-Embedding-0.6B-onnx`（ONNX int8，1024 维，1.12GB）到
+`%FIN_WORKSPACE%\models\Qwen3-Embedding-0.6B-onnx`（repo 外目录）。
+
+**结果（336 对标注）**
+
+| 规则 | 精度 | 召回 | F1 |
+|---|---|---|---|
+| 当前默认 lex OR bge≥.82 | .922 | .922 | .922 |
+| **lex OR qwen≥.82** | **.927** | **.938** | **.933** |
+| qwen 单独 ≥.78 | .944 | .915 | — |
+| qwen 单独 ≥.80 | .955 | .895 | — |
+
+**代价**：563 条文本 embedding 228.5s（0.41s/条）vs bge-small-zh 7.2s（13ms/条）≈ 30x。
+→ 默认仍用 bge-small-zh；Qwen 作为可选升级：
+`embedding.model: "Qwen/Qwen3-Embedding-0.6B-Q"` + `embedding.model_path`。
+`EmbeddingStore` 新增 `model_path`（走 fastembed `specific_model_path`）。
+
+- 66 tests OK；`analysis/dedupe_pairs_qwen_emb.json` 留档
+
+---
 
 ### v0.12.16（2026-12-15）— cross-encoder reranker 评测（未采用）
 

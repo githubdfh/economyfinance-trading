@@ -66,6 +66,7 @@ class SignalCollector:
                 self.embedder = EmbeddingStore(
                     model_name=embed_cfg.get("model", "BAAI/bge-small-zh-v1.5"),
                     cache_path=embed_cfg.get("cache_path", "./data/embedding_cache.db"),
+                    model_path=embed_cfg.get("model_path", ""),
                 )
                 logger.info(
                     f"[去重] embedding 已启用: {self.embedder.model_name}"

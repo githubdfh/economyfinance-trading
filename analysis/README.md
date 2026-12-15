@@ -57,3 +57,22 @@
 | base OR rerank ≥ 4 | .890 | .942 |
 
 → 不接入生产（多 570MB 模型 + 每组 ~150ms，换不来精度）。
+
+## Qwen3-Embedding-0.6B 评测（v0.12.17）
+
+`Qwen/Qwen3-Embedding-0.6B-Q`（ONNX int8，1024 维，1.12GB，取自 ModelScope
+`Qdrant/Qwen3-Embedding-0.6B-onnx`）在 336 对上的余弦（`esim_qwen` 字段，
+见 `dedupe_pairs_qwen_emb.json`）：
+
+| 阈值 | 精度 | 召回 |
+|---|---|---|
+| qwen ≥ .76 | .924 | .942 |
+| qwen ≥ .78 | .944 | .915 |
+| qwen ≥ .80 | .955 | .895 |
+| qwen ≥ .82 | .961 | .868 |
+
+组合：`lex OR qwen>=.82` → **P .927 / R .938 / F1 .933**
+（当前默认 `lex OR bge>=.82` → P .922 / R .922 / F1 .922）。
+
+代价：563 条文本 228.5s（0.41s/条）vs bge-small-zh 7.2s（13ms/条）≈ 30x。
+→ 默认仍用 bge-small-zh；Qwen 作为可选升级（`embedding.model` + `embedding.model_path`）。
