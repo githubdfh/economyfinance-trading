@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.12.18**（2026-12-15）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.1 补充），复验说明见 [annotation/README.md](annotation/README.md)，重要性 Rubric 离线评测见 [analysis/rubric_eval/README.md](analysis/rubric_eval/README.md)。
+> 当前版本：**v0.12.18**（2026-12-15）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v2.0，2026-12-15 改革），复验说明见 [annotation/README.md](annotation/README.md)，重要性 Rubric 离线评测见 [analysis/rubric_eval/README.md](analysis/rubric_eval/README.md)。
 
 > 长期维护先读 [docs/core-bible.md](docs/core-bible.md)：铁律、坑位清单、性能账本、发布流程。
 
@@ -18,7 +18,7 @@
 - **交易所休市日历**：按上交所/国务院官方安排处理法定节假日，批量窗口自动跨过长假
 - **Qwen 财经分析**：run_complete 使用 Qwen4-35B-A3B + 财经分析 prompt overlay（可关闭 thinking、并行批处理）
 - **双报表输出**：同时保留 LLM 未处理原始结果与规则过滤后的报表
-- **重要性分级**：按信息类型分 5 档（国家政策/行业/公司/新内容/低信息），入库时由 Rubric v1.0 统一重算
+- **重要性分级**：v2.0 按“新增可验证事实 × 影响范围”分 5 档（全局/行业/公司/观察/无新增）；v2 代码迁移进行中，当前线上仍是按 v1.1 实现的 `type5-v1.5 + 语义校准`
 - **重要性可审计**：每条记录带 `importance_reason`，记录 Rubric 命中的主体、规则和判定理由
 - **重要性 Rubric**：五档定义、优先级和边界规则见 `docs/importance-rubric.md`
 - **重要性语义校准（可选）**：`importance_rubric.semantic.enabled` 开启 bge + Qwen3 embedding 逻辑回归；缺模型/失败自动回退规则。评测见 `analysis/rubric_eval/README.md`
@@ -604,13 +604,13 @@ python -m utils.dedupe_jsonl --apply    # 执行（按 source+id 只保留一条
 
 | 等级 | 判定标准 | 典型内容 |
 |---|---|---|
-| **5 国家政策** | 中国国家级政策、国家级部委全国性行业政策、制度、监管、重大会议决定 | 国务院、央行、证监会、财政部、发改委、工信部等全国性政策 |
-| **4 行业相关** | 行业政策、规则、供需/价格变化、地方行业政策；龙头明确改变行业 | 行业补贴、准入、地方产业政策、龙头价格变化 |
-| **3 单个公司公告** | 单个公司公告、重大事件、监管处罚；非龙头行业事件 | 回购、派息、合同、业绩、立案、问询 |
-| **2 稍微有新内容** | 有新增、可验证事实，但不属于 3/4/5 | 例行数据、项目进展、央行日常操作、局部小型冲突 |
-| **1 废话/汇总/外国大部分/假设** | 无新增事实、汇总、外国普通消息、预测/假设、纯行情、广告、传闻 | 收盘行情、早报汇总、券商预测、外国普通表态 |
+| **5 全局级** | 改变全国/跨市场资产的贴现率、税负、制度、风险偏好；或全球系统性事件 | 政策利率/降准降息、重大财政税制、全国性资本市场制度、跨行业监管 |
+| **4 行业/资产类级** | 只改变一个行业或一类资产的供需、价格、规则、成本 | 国家部委单一行业政策、地方行业政策、行业协会规则、行业级价格变化 |
+| **3 单一发行人级** | 只改变一家公司的现金流、估值、治理或经营 | 业绩、合同、回购、分红、产品、项目、单公司处罚/立案 |
+| **2 观察级** | 有新增、可验证的事实，但指不出直接定价路径 | 例行宏观数据、项目进展、行业统计/综述、局部事故 |
+| **1 无可交易新增信息** | 没有新增、可验证的事实 | 纯行情、汇总复述、预测/假设、评论/表态、传闻 |
 
-优先级：**5 > 4 > 3 > 2 > 1**，重叠取最高。完整规则见 [docs/importance-rubric.md](docs/importance-rubric.md)（v1.0 定稿）。
+优先级：**5 > 4 > 3 > 2 > 1**，先过事实闸门，再按影响范围取最高。完整规则见 [docs/importance-rubric.md](docs/importance-rubric.md)（v2.0，2026-12-15 批准）；历史版本见 [docs/importance-rubric-v1.1.md](docs/importance-rubric-v1.1.md)。
 
 ## 后续模块规划
 
