@@ -180,8 +180,10 @@ class DedupEngine:
         self._df: Dict[str, int] = {}
         self._token_index: Dict[str, Set[_Record]] = {}
         self._doc_count = 0
+        self.last_topic_cos = 0.0
         # 本次 check 的结果是否只是"已处理过的同一份稿"（轮询重复）
         self.last_repeat = False
+        self.last_topic_cos = 0.0
 
     # ------------------------------------------------------------------ API
     def check(self, item: NewsItem) -> Optional[NewsItem]:
@@ -194,6 +196,7 @@ class DedupEngine:
         调用方应直接跳过（不重复折叠、不重复计数）。
         """
         self.last_repeat = False
+        self.last_topic_cos = 0.0
 
         if not item.content_hash and (item.title or item.content):
             item.content_hash = item._calc_hash()
@@ -268,9 +271,12 @@ class DedupEngine:
         if item_norm == 0:
             return None
         ts = item.publish_time or item.fetch_time or time.time()
+        numbers = extract_numbers(item.title)
 
         for rec in sorted(candidates, key=lambda r: r.order, reverse=True):
             if abs(rec.ts - ts) > self.window or not rec.doc_tf:
+                continue
+            if not numbers_compatible(numbers, rec.numbers):
                 continue
             dot = 0.0
             rec_norm_sq = 0.0
@@ -281,7 +287,9 @@ class DedupEngine:
                     dot += item_vec[g] * w
             if rec_norm_sq <= 0:
                 continue
-            if dot / (item_norm * math.sqrt(rec_norm_sq)) >= self.topic_threshold:
+            cos = dot / (item_norm * math.sqrt(rec_norm_sq))
+            if cos >= self.topic_threshold:
+                self.last_topic_cos = cos
                 return rec
         return None
 
