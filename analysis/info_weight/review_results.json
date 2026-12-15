@@ -1,0 +1,240 @@
+{
+  "reviewed": 19,
+  "blank": [
+    "R291"
+  ],
+  "exact": 14,
+  "exact_rate": 73.7,
+  "within1": 18,
+  "quadratic_kappa": 0.764,
+  "unweighted_kappa": 0.627,
+  "disagreements": [
+    {
+      "uid": "R068",
+      "priority": "先看",
+      "model": "W2",
+      "base": 40,
+      "agree": "不同意",
+      "user_band": "W3",
+      "note": "明确指明接下来长期的宏观经济政策以及战略优先级，业态，制度等均有重大改革"
+    },
+    {
+      "uid": "R162",
+      "priority": "先看",
+      "model": "W2",
+      "base": 36.2,
+      "agree": "不同意",
+      "user_band": "W1",
+      "note": "主要篇幅集中于单纯行情数据"
+    },
+    {
+      "uid": "R230",
+      "priority": "先看",
+      "model": "W2",
+      "base": 36.2,
+      "agree": "不同意",
+      "user_band": "W3",
+      "note": "对于维持市场稳定运行，保护中小投资者有长期影响"
+    },
+    {
+      "uid": "R192",
+      "priority": "后看",
+      "model": "W1",
+      "base": 32.5,
+      "agree": "不同意",
+      "user_band": "W3",
+      "note": "能体现政府对金融系统性风险的重要指导思想"
+    },
+    {
+      "uid": "R096",
+      "priority": "后看",
+      "model": "W0",
+      "base": 0,
+      "agree": "不同意",
+      "user_band": "W1",
+      "note": "明确了政府对于某些高新技术产业的维护态度"
+    }
+  ],
+  "rows": [
+    {
+      "uid": "R299",
+      "priority": "先看",
+      "model": "W3",
+      "base": 61.3,
+      "agree": "同意",
+      "user_band": "W3",
+      "note": ""
+    },
+    {
+      "uid": "R264",
+      "priority": "先看",
+      "model": "W2",
+      "base": 50,
+      "agree": "同意",
+      "user_band": "W2",
+      "note": ""
+    },
+    {
+      "uid": "R088",
+      "priority": "先看",
+      "model": "W2",
+      "base": 46.2,
+      "agree": "同意",
+      "user_band": "W2",
+      "note": ""
+    },
+    {
+      "uid": "R263",
+      "priority": "先看",
+      "model": "W2",
+      "base": 43.8,
+      "agree": "同意",
+      "user_band": "W2",
+      "note": ""
+    },
+    {
+      "uid": "R068",
+      "priority": "先看",
+      "model": "W2",
+      "base": 40,
+      "agree": "不同意",
+      "user_band": "W3",
+      "note": "明确指明接下来长期的宏观经济政策以及战略优先级，业态，制度等均有重大改革"
+    },
+    {
+      "uid": "R291",
+      "priority": "先看",
+      "model": "W2",
+      "base": 38.8,
+      "agree": null,
+      "user_band": null,
+      "note": ""
+    },
+    {
+      "uid": "R140",
+      "priority": "先看",
+      "model": "W2",
+      "base": 38.7,
+      "agree": "同意",
+      "user_band": "W2",
+      "note": ""
+    },
+    {
+      "uid": "R113",
+      "priority": "先看",
+      "model": "W2",
+      "base": 37.5,
+      "agree": "同意",
+      "user_band": "W2",
+      "note": ""
+    },
+    {
+      "uid": "R160",
+      "priority": "先看",
+      "model": "W2",
+      "base": 36.2,
+      "agree": "同意",
+      "user_band": "W2",
+      "note": ""
+    },
+    {
+      "uid": "R167",
+      "priority": "先看",
+      "model": "W2",
+      "base": 36.2,
+      "agree": "同意",
+      "user_band": "W2",
+      "note": ""
+    },
+    {
+      "uid": "R162",
+      "priority": "先看",
+      "model": "W2",
+      "base": 36.2,
+      "agree": "不同意",
+      "user_band": "W1",
+      "note": "主要篇幅集中于单纯行情数据"
+    },
+    {
+      "uid": "R230",
+      "priority": "先看",
+      "model": "W2",
+      "base": 36.2,
+      "agree": "不同意",
+      "user_band": "W3",
+      "note": "对于维持市场稳定运行，保护中小投资者有长期影响"
+    },
+    {
+      "uid": "R161",
+      "priority": "后看",
+      "model": "W1",
+      "base": 36.2,
+      "agree": "同意",
+      "user_band": "W1",
+      "note": ""
+    },
+    {
+      "uid": "R192",
+      "priority": "后看",
+      "model": "W1",
+      "base": 32.5,
+      "agree": "不同意",
+      "user_band": "W3",
+      "note": "能体现政府对金融系统性风险的重要指导思想"
+    },
+    {
+      "uid": "R269",
+      "priority": "后看",
+      "model": "W1",
+      "base": 31.2,
+      "agree": "同意",
+      "user_band": "W1",
+      "note": ""
+    },
+    {
+      "uid": "R105",
+      "priority": "后看",
+      "model": "W1",
+      "base": 20,
+      "agree": "同意",
+      "user_band": "W1",
+      "note": ""
+    },
+    {
+      "uid": "R279",
+      "priority": "后看",
+      "model": "W0",
+      "base": 10,
+      "agree": "同意",
+      "user_band": "W0",
+      "note": ""
+    },
+    {
+      "uid": "R200",
+      "priority": "后看",
+      "model": "W0",
+      "base": 0,
+      "agree": "同意",
+      "user_band": "W0",
+      "note": ""
+    },
+    {
+      "uid": "R284",
+      "priority": "后看",
+      "model": "W0",
+      "base": 0,
+      "agree": "同意",
+      "user_band": "W0",
+      "note": ""
+    },
+    {
+      "uid": "R096",
+      "priority": "后看",
+      "model": "W0",
+      "base": 0,
+      "agree": "不同意",
+      "user_band": "W1",
+      "note": "明确了政府对于某些高新技术产业的维护态度"
+    }
+  ]
+}

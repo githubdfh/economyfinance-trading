@@ -14,7 +14,10 @@
 | `scores_pilot_v02_clean.json` / `_clean_repeat.json` | 去掉示例后的正式清洁 prompt；同 prompt 两次 |
 | `scores_pilot_v02_clean_independent.json` | 再补“每条独立，不参考同批”指令后的最新一轮 |
 | `report_pilot.py` | 复算分布、v2 交叉表、Spearman、一致性和权重敏感性 |
-| `review_pack_20.xlsx` | **20 条人工复核主表**（格式好：换行/列宽/行高/下拉/冻结）；全部 W2/W3 + 4条W1 +4条W0 |
+| `review_pack_20.xlsx` | **空白复核模板**（换行/列宽/行高/下拉/冻结）；全部 W2/W3 + 4条W1 +4条W0 |
+| `review_pack_20_reviewed.xlsx` | 用户已填的复核表（19/20，R291 未填）；2026-12-15 |
+| `review_summary.md` / `review_results.json` | 复核一致率、5条分歧、信号与下一步 |
+| `analyze_review.py` | 从已填复核表复算汇总 |
 | `review_pack_20.csv` / `.md` | 同一份数据的机器版 / 卡片式阅读版 |
 | `build_review_pack.py` | 从 pilot 与 clean_independent 分数重建 xlsx/csv/md 复核包 |
 
@@ -63,16 +66,17 @@ Spearman(v2)=0.66；与上一版清洁结果相比 W 带 51/60 一致、Spearman
 
 ## 尚未做 / 接入状态
 
-- 尚无人工作为 gold、无第二模型、无行情结果前向验证；**n=60 单个 qwen4-max 多遍，不能宣称已验证**。
-20 条复核包已生成（主表 `review_pack_20.xlsx`，另有 csv/md），但还没填——
-**尚未有独立人工结论**。
+- **用户人工复核回收 19/20（R291 未填）**：完全一致 14/19=73.7%，±1档内 18/19=94.7%，
+  二次加权 kappa .764；5条不同意（4条用户上调、1条下调）。仅一位复核人、n=19，
+  不是独立多评审 gold；仍无第二模型/行情结果验证。详见 `review_summary.md`。
 - `utils/information_weight.py` 已抽出共享核心（prompt/解析/公式/闸门），8 个 core
   单测通过；`utils/information_weight_shadow.py` + scheduler 钩子已实现（默认
   `information_weight.enabled: false`），4 个 shadow 单测通过；总计 90 tests OK。
   shadow 只写 `output/information_weight/weights_YYYYMMDD.jsonl`，完全不改
   importance/筛选/排序；**本地 config.yaml 已开启**（max_items=50），example 默认 false。
   跨运行缓存 `use_cache: true` 按 `title+content[:500]` 复用；重跑不重复计费。
-- 下一步：填 20 条人工复核；对边缘 case 做多次评分取均值/中位；确认后再谈回写。
+- 下一步：补 R291；按复核信号只改 prompt 锚点做 v0.3 对照（不据 n=19 拟合权重）；
+  重跑 60 条 clean pilot 后再谈是否回写。
 
 ## 复现
 
