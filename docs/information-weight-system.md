@@ -390,5 +390,6 @@ W带一致51/60、Spearman .88（即单遍W带会跳动9/60）。**单遍 W 带�
   `information_weight.enabled=true` 时才发 LLM 请求。失败只 warning，不影响主流程。
 - 报告每行含 `uid/source/id/title/importance`、连续分 `weight.base/raw_w`、W带、
   P/M/I/F/D/E/K、has_new_fact/micro_anchor/red_flag、why、prompt_sha、model。
-- 本轮未做跨运行缓存：重跑同一批会再次调用 LLM；上线前应加按内容 hash 的缓存。
+- 跨运行缓存：`use_cache: true`（默认），按 `title+content[:500]` 的 `cache_key`
+  读取历史 `weights_*.jsonl`；重跑命中缓存不再调 LLM（单测已覆盖）。
 - 目前只是 shadow 机制；验证仍有 §14 的噪声问题，**不得据此改变 importance**。

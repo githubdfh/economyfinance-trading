@@ -72,6 +72,24 @@ class TestInformationWeightShadow(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(stats["sent"], 0)
             self.assertEqual(cli.calls, 0)
 
+    async def test_second_run_hits_cache_and_does_not_call_llm_again(self):
+        with tempfile.TemporaryDirectory() as d:
+            cli = FakeLLM()
+            items = [_item(1, 4), _item(2, 4)]
+            first = InformationWeightShadow(cli, {"results_dir": d})
+            s1 = await first.analyze_items(items)
+            self.assertEqual(s1["sent"], 2)
+            self.assertEqual(cli.calls, 1)
+
+            # 新 run 新建 analyzer（模拟 scheduler 下一次运行）应读回缓存
+            second = InformationWeightShadow(cli, {"results_dir": d})
+            s2 = await second.analyze_items(items)
+            self.assertEqual(s2["cache_hits"], 2)
+            self.assertEqual(s2["sent"], 0)
+            self.assertEqual(cli.calls, 1)
+            rows = Path(s1["report_file"]).read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(rows), 2)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

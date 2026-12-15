@@ -34,8 +34,10 @@ class InformationWeightShadow:
         self.concurrency = max(1, int(config.get("concurrency", 2)))
         self.min_importance = int(config.get("min_importance", 1))
         self.max_items = int(config.get("max_items", 50))
+        self.use_cache = bool(config.get("use_cache", True))
         self.results_dir = Path(config.get("results_dir") or "./output/information_weight")
         self.last_stats: dict = {}
+        self._cache: dict[str, dict] = self._load_cache() if self.use_cache else {}
 
     @staticmethod
     def _uid(item: NewsItem) -> str:
@@ -43,6 +45,31 @@ class InformationWeightShadow:
             return f"{item.source}:{item.id}"
         raw = f"{item.title}\n{(item.content or '')[:200]}"
         return "hash:" + hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
+
+    @staticmethod
+    def _cache_key(item: NewsItem) -> str:
+        raw = f"{item.title}\n{(item.content or '')[:500]}"
+        return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
+
+    def _load_cache(self) -> dict[str, dict]:
+        """跨运行按 title+content[:500] 复用已评过的 W，避免重跑重复计费。"""
+        cache: dict[str, dict] = {}
+        if not self.results_dir.exists():
+            return cache
+        for path in sorted(self.results_dir.glob("weights_*.jsonl")):
+            try:
+                with path.open(encoding="utf-8") as f:
+                    for line in f:
+                        try:
+                            row = json.loads(line)
+                        except json.JSONDecodeError:
+                            continue
+                        key = row.get("cache_key")
+                        if key and row.get("weight"):
+                            cache[key] = row
+            except OSError:
+                continue
+        return cache
 
     async def _analyze_batch(self, batch: List[NewsItem]) -> dict:
         uids = [self._uid(x) for x in batch]
@@ -71,7 +98,7 @@ class InformationWeightShadow:
             if uid in seen:
                 continue
             seen.add(uid)
-            candidates.append((uid, item))
+            candidates.append((uid, item, self._cache_key(item)))
         candidates.sort(key=lambda x: -int(getattr(x[1], "importance", 0) or 0))
         eligible = len(candidates)
         if self.max_items > 0:
@@ -81,7 +108,13 @@ class InformationWeightShadow:
         if not candidates:
             return self.last_stats
 
-        batches = [candidates[i:i + self.batch_size] for i in range(0, len(candidates), self.batch_size)]
+        cache_hits = sum(1 for _, _, key in candidates if key in self._cache)
+        to_analyze = [c for c in candidates if c[2] not in self._cache]
+        self.last_stats.update({"cache_hits": cache_hits})
+        if not to_analyze:
+            return self.last_stats
+
+        batches = [to_analyze[i:i + self.batch_size] for i in range(0, len(to_analyze), self.batch_size)]
         sem = asyncio.Semaphore(self.concurrency)
         results: dict[str, dict] = {}
 
@@ -98,11 +131,12 @@ class InformationWeightShadow:
             results.update(mapping)
 
         out = []
-        for uid, item in candidates:
+        for uid, item, cache_key in to_analyze:
             rec = results.get(uid)
             if rec is None:
                 continue
             row = make_result_record(uid, item, rec)
+            row["cache_key"] = cache_key
             row["prompt_sha"] = PROMPT_SHA
             row["model"] = getattr(self.client, "model", "")
             row["scored_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -114,12 +148,14 @@ class InformationWeightShadow:
             with path.open("a", encoding="utf-8") as f:
                 for row in out:
                     f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            for row in out:
+                self._cache[row["cache_key"]] = row
             self.last_stats["report_file"] = str(path)
 
         self.last_stats.update({
-            "sent": len(candidates),
+            "sent": len(to_analyze),
             "matched": len(out),
-            "missing": len(candidates) - len(out),
+            "missing": len(to_analyze) - len(out),
             "usage": self.client.usage_summary() if hasattr(self.client, "usage_summary") else {},
         })
         return self.last_stats
