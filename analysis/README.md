@@ -40,3 +40,20 @@
 | + embedding ≥ 0.82 | .939 | .895 |
 | + embedding ≥ 0.80 | .932 | .899 |
 | + embedding ≥ 0.76 | .908 | .922 |
+
+## cross-encoder reranker 评测（v0.12.16）— 未采用
+
+`BAAI/bge-reranker-v2-m3-int8`（fastembed `TextCrossEncoder`，ONNX int8，570MB）
+对 336 对逐对打分（正向 + 反向都跑，`rerank` / `rerank_rev` 字段），结果**没有超过**
+「词面 + embedding」的 base 规则：
+
+| 规则 | 精度 | 召回 |
+|---|---|---|
+| rerank ≥ 0 | .795 | .915 |
+| rerank ≥ 2 | .836 | .752 |
+| 双向 max ≥ 2 | .815 | .953 |
+| base（lex + esim ≥ .82） | **.922** | **.922** |
+| base AND rerank ≥ -2 | .924 | .899 |
+| base OR rerank ≥ 4 | .890 | .942 |
+
+→ 不接入生产（多 570MB 模型 + 每组 ~150ms，换不来精度）。
