@@ -442,6 +442,9 @@ git push origin vX.Y.Z
   R096→W1）、下调1条（R162→W1）。信号是高层战略/系统性风险被模型低估、官方新
   表态闸门可能过严、行情综述不应因顺带提及Fed决议升W2。细节见
   `analysis/info_weight/review_summary.md`；下一步只改prompt锚点做v0.3对照。
+- **v0.3 prompt-only 候选已跑（未上线）**：人工20条完全一致 15→18/20，
+  ±1档内 19→20/20；60条 W0 13/W1 31/W2 13/W3 3（改带11/60）；残余 R230 W2(用户W3)、
+  R162 W0(用户W1)。候选是看这20条 dev 写的，不能当泛化；下一步做未见过的 holdout。
 - 仍未上线：`utils/information_weight.py` 已抽出共享核心 + 8 个 core 单测 +
   4 个 shadow 单测（90 tests OK），
   scheduler 已可 shadow 调用（`information_weight.enabled` 默认 false；只写

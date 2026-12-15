@@ -13,6 +13,9 @@
 | `scores_pilot_v02.json` / `_pass2.json` | v0.2 首轮（**含示例泄漏，仅作开发记录**） |
 | `scores_pilot_v02_clean.json` / `_clean_repeat.json` | 去掉示例后的正式清洁 prompt；同 prompt 两次 |
 | `scores_pilot_v02_clean_independent.json` | 再补“每条独立，不参考同批”指令后的最新一轮 |
+| `prompt_v03_addendum.txt` | v0.3 候选锚点（只改 A 新闻主体/B 中央战略/C 官方回应；不改权重/阈值） |
+| `scores_pilot_v03_candidate.json` | v0.3 候选在 60 条 clean pilot 上的评分；**未上线** |
+| `v03_candidate_report.md` | v0.3 对照：人工一致率、改带清单、残差与漂移 |
 | `report_pilot.py` | 复算分布、v2 交叉表、Spearman、一致性和权重敏感性 |
 | `review_pack_20.xlsx` | **空白复核模板**（换行/列宽/行高/下拉/冻结）；全部 W2/W3 + 4条W1 +4条W0 |
 | `review_pack_20_reviewed.xlsx` | 用户已填的复核表（20/20，已补 R291）；2026-12-15 |
@@ -69,14 +72,19 @@ Spearman(v2)=0.66；与上一版清洁结果相比 W 带 51/60 一致、Spearman
 - **用户人工复核回收 20/20**：完全一致 15/20=75.0%，±1档内 19/20=95.0%，
   二次加权 kappa .767；5条不同意（4条用户上调、1条下调）。仅一位复核人、n=20，
   不是独立多评审 gold；仍无第二模型/行情结果验证。详见 `review_summary.md`。
+- **v0.3 prompt-only 候选已跑**（`prompt_v03_addendum.txt`）：人工 20 条完全一致
+  15/20→**18/20**，±1 档内 19/20→**20/20**；60 条 W0 13/W1 31/W2 13/W3 3，
+  11/60 改带；残余 2 条是 R230（W2 vs 用户 W3）和 R162（W0 vs 用户 W1）。
+  候选基于这 20 条 dev 集写成，**不能当泛化验证**，未切 shadow/生产。详见
+  `v03_candidate_report.md`。
 - `utils/information_weight.py` 已抽出共享核心（prompt/解析/公式/闸门），8 个 core
   单测通过；`utils/information_weight_shadow.py` + scheduler 钩子已实现（默认
   `information_weight.enabled: false`），4 个 shadow 单测通过；总计 90 tests OK。
   shadow 只写 `output/information_weight/weights_YYYYMMDD.jsonl`，完全不改
   importance/筛选/排序；**本地 config.yaml 已开启**（max_items=50），example 默认 false。
   跨运行缓存 `use_cache: true` 按 `title+content[:500]` 复用；重跑不重复计费。
-- 下一步：按复核信号只改 prompt 锚点做 v0.3 对照（不据 n=20 拟合权重）；
-  重跑 60 条 clean pilot 后再谈是否回写。
+- 下一步：冻结 v0.3 候选，从**未看的剩余 40 条**中抽 20 条做 holdout 人工复核，
+  比较 v0.2/v0.3；通过后才谈是否切 shadow。不据 n=20 拟合权重。
 
 ## 复现
 
@@ -84,5 +92,8 @@ Spearman(v2)=0.66；与上一版清洁结果相比 W 带 51/60 一致、Spearman
 python analysis/info_weight/build_pilot.py
 python analysis/info_weight/score_weight.py --in analysis/info_weight/weight_pilot_60.json \
   --out analysis/info_weight/scores_pilot_v02_clean_independent.json
+python analysis/info_weight/score_weight.py --in analysis/info_weight/weight_pilot_60.json \
+  --out analysis/info_weight/scores_pilot_v03_candidate.json \
+  --addendum analysis/info_weight/prompt_v03_addendum.txt --rubric-version v0.3-candidate
 python analysis/info_weight/report_pilot.py
 ```

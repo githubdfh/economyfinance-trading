@@ -409,3 +409,21 @@ W带一致51/60、Spearman .88（即单遍W带会跳动9/60）。**单遍 W 带�
 **下一步只做 prompt 锚点对照（候选 v0.3），不动 30/15/20/25/10 权重**：
 n=20 单复核人不足以拟合权重；这 20 条作为 dev 集，不能当 holdout 验收。
 细节见 `analysis/info_weight/review_summary.md`。
+
+## 17. v0.3 候选 prompt 对照（未上线）
+
+按 §16 信号只改锚点（`analysis/info_weight/prompt_v03_addendum.txt`），不改
+权重/阈值/闸门公式：A 先判新闻主体（行情综述不按背景 Fed 升档）；B 中央级战略/
+系统性风险与全国性基础市场制度给 P4/I2-3/D3；C 官方首次明确回应可
+`has_new_fact=true` 但 D≤1，最多 W1。
+
+- 60 条 clean pilot，qwen4-max，prompt_sha `70f5c6560150892f`，成本约 ¥1.20。
+- 人工 20 条：完全一致 **15/20→18/20 (90%)**；±1 档内 **19/20→20/20**。
+  解决 R068(W2→W3)、R192(W1→W3)、R096(W0→W1)；残余 R230(W2 vs 用户W3，
+  base52.5 差2.5分) 和 R162(W2→W0 vs 用户W1)。
+- 60 条带分布 W0 13/W1 31/W2 13/W3 3（v0.2: 12/36/11/1）；11/60 改带，
+  其中 7 条未复核（R190/R178/R194/R195 上调，R298 上调，R016/R152 下调），
+  需防漂移。与 v2 importance 的 Spearman .65（v0.2 .66）。
+- **结论：候选未切 shadow/生产。** 这 20 条是 dev 集（锚点是看它写的），
+  下一步必须在未看过的剩余 40 条里抽 20 条做 holdout 人工复核；细节见
+  `analysis/info_weight/v03_candidate_report.md`。

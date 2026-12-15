@@ -34,7 +34,7 @@ def _sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
-def _call(batch, llm_cfg, api_key, temperature, max_tokens):
+def _call(batch, llm_cfg, api_key, temperature, max_tokens, system_prompt=SYSTEM_PROMPT):
     client = LLMClient(
         api_key=api_key, base_url=llm_cfg.get("base_url", ""),
         model=llm_cfg.get("model", "qwen4-max"), provider=llm_cfg.get("provider", "openai"),
@@ -43,11 +43,12 @@ def _call(batch, llm_cfg, api_key, temperature, max_tokens):
     )
     payload = [{"i": i, "title": x["title"], "content": x["content"]}
                for i, x in enumerate(batch, 1)]
-    raw = client.chat(json.dumps(payload, ensure_ascii=False), system=SYSTEM_PROMPT)
+    raw = client.chat(json.dumps(payload, ensure_ascii=False), system=system_prompt)
     return extract_records(raw, [x["uid"] for x in batch]), client.usage_summary(), raw
 
 
-def score_batch(batch, llm_cfg, api_key, temperature, max_tokens, retries=3):
+def score_batch(batch, llm_cfg, api_key, temperature, max_tokens, retries=3,
+                system_prompt=SYSTEM_PROMPT):
     got, usage, raw = {}, {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
                            "estimated_cost": 0.0}, ""
     remaining = list(batch)
@@ -55,7 +56,8 @@ def score_batch(batch, llm_cfg, api_key, temperature, max_tokens, retries=3):
         if not remaining:
             break
         try:
-            one, u, raw = _call(remaining, llm_cfg, api_key, temperature, max_tokens)
+            one, u, raw = _call(remaining, llm_cfg, api_key, temperature, max_tokens,
+                                system_prompt=system_prompt)
         except Exception as exc:  # noqa: BLE001
             print(f"  [retry {attempt+1}] {type(exc).__name__}: {str(exc)[:160]}", flush=True)
             time.sleep(min(2 ** attempt * 2, 12))
@@ -86,6 +88,8 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=4000)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--pass-name", default="weight_v01_pass1")
+    ap.add_argument("--addendum", default="", help="可选：追加到 prompt 的 v0.3 锚点补充文件")
+    ap.add_argument("--rubric-version", default="v0.2")
     args = ap.parse_args()
 
     inp = Path(args.inp).resolve(); outp = Path(args.out).resolve()
@@ -95,12 +99,23 @@ def main():
     if not api_key:
         raise SystemExit("no API key")
 
+    system_prompt = SYSTEM_PROMPT
+    prompt_sha = PROMPT_SHA
+    addendum_path = ""
+    if args.addendum:
+        addendum_path = Path(args.addendum).resolve()
+        addendum = addendum_path.read_text(encoding="utf-8")
+        system_prompt = SYSTEM_PROMPT + "\n\n" + addendum
+        prompt_sha = _sha(system_prompt + "\n--user--\n" + "json title/content")
+
     doc = {"meta": {}, "scores": {}}
     if outp.exists():
         doc = json.loads(outp.read_text(encoding="utf-8"))
     scores = doc.setdefault("scores", {}); meta = doc.setdefault("meta", {})
     meta.update({"pass": args.pass_name, "model": cfg.get("model"),
-                 "temperature": args.temperature, "prompt_sha": PROMPT_SHA,
+                 "temperature": args.temperature, "prompt_sha": prompt_sha,
+                 "rubric_version": args.rubric_version,
+                 "addendum_file": str(addendum_path.relative_to(ROOT)).replace("\\", "/") if addendum_path else "",
                  "input_file": str(inp.relative_to(ROOT)).replace("\\", "/"),
                  "key_source": key_source})
 
@@ -116,7 +131,8 @@ def main():
     start = time.time()
 
     def worker(b):
-        return score_batch(b, cfg, api_key, args.temperature, args.max_tokens)
+        return score_batch(b, cfg, api_key, args.temperature, args.max_tokens,
+                           system_prompt=system_prompt)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
         futs = {pool.submit(worker, b): b for b in batches}
