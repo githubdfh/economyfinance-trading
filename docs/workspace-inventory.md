@@ -1,4 +1,4 @@
-# 工作区清单与整理记录（2026-12-15，v0.14.1）
+# 工作区清单与整理记录（2026-12-15，v0.14.2）
 
 本页回答三个问题：**哪些文件应纳入 git、哪些是运行数据、哪些已精简/归档。**
 
@@ -12,7 +12,7 @@
 | 重要性历史评测 | `analysis/rubric_eval/` | v1.5 规则/语义、v2.0 同题重标 |
 | 早期人工复验 | `annotation/` | 2026-12-06 v1.1 标注入库资料；14 个原被 `*.xlsx`/`*.zip`/`*.csv` 忽略的成果已 `git add -f` |
 | 复现脚本 | `analysis/info_weight/*.py`、`analysis/rubric_eval/*.py` | 仅保留当前有效脚本；已删除过时根目录 Excel 修理脚本与中间训练文件 |
-| 代码/测试 | `*.py`、`test_*.py` | `python -m unittest discover -q`：**99 tests OK** |
+| 代码/测试 | `*.py`、`test_*.py` | `python -m unittest discover -q`：**100 tests OK** |
 | 运维脚本 | `scripts/install_cleanup_task.ps1`、`scripts/run_cleanup.ps1` | 定时清理 |
 | 版本/运维文档 | `CHANGELOG.md`、`docs/core-bible.md`、`docs/output-layout.md`、本页 | 版本与维护入口 |
 
@@ -46,11 +46,15 @@
 - **旧 JSONL 备份压缩**：`archive/news_jsonl_bak_20261207/` 12 个文件 30.3MB →
   `news_jsonl_bak_20261207.zip` 4.7MB。
 - **Python 缓存**：清理 10 个 `__pycache__`/`.pytest_cache` 目录（可再生成）。
+- **文档精简（v0.14.2）**：README/core-bible/信息权重/analysis/annotation 等说明压缩；
+  CHANGELOG 保留总览表与近期详情，旧详细段可查 git 历史；W prompt 冻结进
+  `prompts/information_weight_v0.2.md`（SHA c846；修复 v0.14.0 文档改动造成的 prompt 漂移），
+  不再随设计文档变化。
 
 ## 4. 复现入口
 
 ```powershell
-# 全部测试（99）
+# 全部测试（100）
 python -m unittest discover -q
 # W 训练/评估
 python analysis/info_weight/semantic/train_semantic_weight.py

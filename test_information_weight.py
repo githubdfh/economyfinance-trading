@@ -1,6 +1,6 @@
 import unittest
 
-from utils.information_weight import SYSTEM_PROMPT, compute_weight
+from utils.information_weight import PROMPT_SHA, SYSTEM_PROMPT, compute_weight
 
 
 def _rec(**kw):
@@ -41,6 +41,10 @@ class TestInformationWeightV02(unittest.TestCase):
     def test_scoring_prompt_has_no_pilot_examples(self):
         for token in ("R068", "R088", "R160", "R299", "## 11."):
             self.assertNotIn(token, SYSTEM_PROMPT)
+
+    def test_scoring_prompt_hash_is_frozen_validated_v02(self):
+        # 文档可精简，但评分 prompt 必须保持 v0.2 验证时的 c8461f29934f61f1
+        self.assertEqual(PROMPT_SHA, "c8461f29934f61f1")
 
 
 if __name__ == "__main__":

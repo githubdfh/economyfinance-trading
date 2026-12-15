@@ -1,7 +1,7 @@
 """信息权重体系 v0.2 的纯函数核心（离线/影子用；不影响线上 importance）。
 
-- 设计文档：docs/information-weight-system.md（v0.2）
-- 评分规则 prompt 只取文档 §0–§10；§11 起的示例/校准记录不能进 prompt（防泄漏）。
+- 评分规则 prompt 冻结在 `prompts/information_weight_v0.2.md`（验证时的 §0–§10 原文）；
+  `docs/information-weight-system.md` 是可精简的设计说明，不再直接拼进 prompt。
 - W = 100×(0.30P+0.15M+0.20I+0.25F+0.10D)/4，E 只做闸门，K 是个人适配、不进通用 W。
 """
 from __future__ import annotations
@@ -10,7 +10,7 @@ import hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DESIGN_DOC = ROOT / "docs" / "information-weight-system.md"
+PROMPT_DOC = ROOT / "prompts" / "information_weight_v0.2.md"
 WEIGHT_VERSION = "v0.2"
 VALID_DIMENSIONS = "pmifdek"
 BANDS = ("W0", "W1", "W2", "W3", "W4")
@@ -21,9 +21,8 @@ def _sha(text: str) -> str:
 
 
 def build_system_prompt() -> str:
-    """生成评分 prompt；去掉含具体样例/校准分数的 §11 及以后。"""
-    doc = DESIGN_DOC.read_text(encoding="utf-8")
-    doc = doc.split("\n## 11. ", 1)[0].rstrip() + "\n"
+    """用冻结的 §0–§10 规则文件生成评分 prompt（防止文档精简改变已验证 prompt）。"""
+    doc = PROMPT_DOC.read_text(encoding="utf-8").rstrip() + "\n"
     preamble = """你是离线信息权重打样员。下面给出《信息权重体系 v0.2》的评分规则。请严格按该体系给每条资讯打分，不参考别的评分，也不要自行增加规则。
 
 必须先做闸门，再打分：
