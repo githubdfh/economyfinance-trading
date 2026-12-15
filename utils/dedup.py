@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from typing import Deque, Dict, List, Optional, Set
 
 from models import NewsItem
+from utils.embeddings import cosine as _embed_cosine
 
 
 # 各数据源常见的前缀：财联社11月23日电， / 金十数据11月23日讯， / 格隆汇11月23日丨 ...
@@ -149,6 +150,7 @@ class _Record:
     tokens: frozenset = frozenset()
     title_tokens: frozenset = frozenset()
     doc_norm: str = ""
+    embedding: object = None
 
 
 class DedupEngine:
@@ -171,6 +173,8 @@ class DedupEngine:
         topic_same_source_threshold: float = 0.50,
         topic_quad_threshold: float = 0.15,
         topic_quad_cos: float = 0.45,
+        embedder=None,
+        topic_embedding_threshold: float = 0.82,
     ):
         self.max_size = max_size
         self.window = float(window_hours) * 3600
@@ -182,6 +186,8 @@ class DedupEngine:
         self.topic_same_source_threshold = topic_same_source_threshold
         self.topic_quad_threshold = topic_quad_threshold
         self.topic_quad_cos = topic_quad_cos
+        self.embedder = embedder
+        self.topic_embedding_threshold = topic_embedding_threshold
 
         self._recent: Deque[_Record] = deque()
         self._hash_map: Dict[str, _Record] = {}
@@ -198,9 +204,11 @@ class DedupEngine:
         self._token_index: Dict[str, Set[_Record]] = {}
         self._doc_count = 0
         self.last_topic_cos = 0.0
+        self.last_topic_esim = 0.0
         # 本次 check 的结果是否只是"已处理过的同一份稿"（轮询重复）
         self.last_repeat = False
         self.last_topic_cos = 0.0
+        self.last_topic_esim = 0.0
 
     # ------------------------------------------------------------------ API
     def check(self, item: NewsItem) -> Optional[NewsItem]:
@@ -214,6 +222,7 @@ class DedupEngine:
         """
         self.last_repeat = False
         self.last_topic_cos = 0.0
+        self.last_topic_esim = 0.0
 
         if not item.content_hash and (item.title or item.content):
             item.content_hash = item._calc_hash()
@@ -294,6 +303,13 @@ class DedupEngine:
         ts = item.publish_time or item.fetch_time or time.time()
         numbers = extract_numbers(item.title)
         title_tokens = _ascii_tokens(item.title or "")
+        # 本地 embedding（可选）：词面规则过不了时，语义余弦兜底
+        item_emb = None
+        if self.embedder is not None and getattr(self.embedder, "available", False):
+            try:
+                item_emb = self.embedder.embed_one(text)
+            except Exception:
+                item_emb = None
 
         for rec in sorted(candidates, key=lambda r: r.order, reverse=True):
             if abs(rec.ts - ts) > self.window or not rec.doc_tf:
@@ -310,6 +326,9 @@ class DedupEngine:
             if rec_norm_sq <= 0:
                 continue
             cos = dot / (item_norm * math.sqrt(rec_norm_sq))
+            if cos < self.topic_title_threshold:
+                continue
+
             # 双阈值：余弦 >= topic_threshold 直接收；余弦落在
             # [topic_title_threshold, topic_threshold) 时，要求双方标题
             # 都含同一个罕见英文词（如 Skydive）才收 —— 短讯/改写标题的
@@ -318,25 +337,42 @@ class DedupEngine:
             threshold = (
                 self.topic_title_threshold if title_hit else self.topic_threshold
             )
-            if cos < threshold:
-                continue
+            lex_ok = cos >= threshold
 
             # 防「同话题不同事件」的两道闸门（LLM 标注回测得出）：
             # 1) 同源的多是同一栏目的不同期/不同更新，要求更高余弦；
             # 2) 4-gram 重叠太低 → 只是共享几个词，不是同一份内容。
-            same_src = rec.item.source == item.source
-            if same_src and cos < self.topic_same_source_threshold:
-                continue
-            if cos < self.topic_quad_cos:
+            if lex_ok:
+                same_src = rec.item.source == item.source
+                if same_src and cos < self.topic_same_source_threshold:
+                    lex_ok = False
+            if lex_ok and cos < self.topic_quad_cos:
                 q_item = _quads(norm_text)
                 q_rec = _quads(rec.doc_norm)
                 if q_item and q_rec:
                     g4 = len(q_item & q_rec) / min(len(q_item), len(q_rec))
                     if g4 < self.topic_quad_threshold:
-                        continue
+                        lex_ok = False
 
-            self.last_topic_cos = cos
-            return rec
+            if lex_ok:
+                self.last_topic_cos = cos
+                return rec
+
+            # 语义兜底：词面规则没过，但 embedding 余弦够高 → 同一事件
+            if item_emb is not None and self.embedder is not None:
+                rec_emb = rec.embedding
+                if rec_emb is None:
+                    try:
+                        rec_emb = self.embedder.embed_one(rec.doc_norm or "")
+                    except Exception:
+                        rec_emb = None
+                    rec.embedding = rec_emb
+                if rec_emb is not None:
+                    esim = _embed_cosine(item_emb, rec_emb)
+                    if esim is not None and esim >= self.topic_embedding_threshold:
+                        self.last_topic_cos = cos
+                        self.last_topic_esim = esim
+                        return rec
         return None
 
     def _find_similar(self, item: NewsItem, norm_title: str) -> Optional[_Record]:

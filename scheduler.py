@@ -56,6 +56,24 @@ class SignalCollector:
         fold_cfg = dedup_cfg.get("fold", {}) or {}
         self.fold_enabled = fold_cfg.get("enabled", True)
         self.max_folded = int(fold_cfg.get("max_folded", 12))
+        # 本地语义向量（bge-small-zh / fastembed，可选）：缺失时退回纯词面规则
+        embed_cfg = fold_cfg.get("embedding") or {}
+        self.embedder = None
+        if embed_cfg.get("enabled", True):
+            try:
+                from utils.embeddings import EmbeddingStore
+
+                self.embedder = EmbeddingStore(
+                    model_name=embed_cfg.get("model", "BAAI/bge-small-zh-v1.5"),
+                    cache_path=embed_cfg.get("cache_path", "./data/embedding_cache.db"),
+                )
+                logger.info(
+                    f"[去重] embedding 已启用: {self.embedder.model_name}"
+                    f"（阈值 {embed_cfg.get('threshold', 0.82)}）"
+                )
+            except Exception as e:
+                logger.warning(f"[去重] embedding 初始化失败，退回纯词面规则: {e}")
+                self.embedder = None
         self.dedup = DedupEngine(
             max_size=dedup_cfg.get("window_size", 20000),
             window_hours=fold_cfg.get("window_hours", dedup_cfg.get("window_hours", 48)),
@@ -69,6 +87,8 @@ class SignalCollector:
             ),
             topic_quad_threshold=float(fold_cfg.get("topic_quad_threshold", 0.15)),
             topic_quad_cos=float(fold_cfg.get("topic_quad_cos", 0.45)),
+            embedder=self.embedder,
+            topic_embedding_threshold=float(embed_cfg.get("threshold", 0.82)),
         )
 
         # 存储

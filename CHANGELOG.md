@@ -1,7 +1,7 @@
 # 版本记录（CHANGELOG）
 
 > 项目：股票交易信号捕捉系统 / 财经讯息收集模块
-> 当前版本：**v0.12.14**（2026-12-15）
+> 当前版本：**v0.12.15**（2026-12-15）
 
 ## 关于版本号
 
@@ -26,6 +26,7 @@
 
 | 版本 | 日期 | 类型 | 主题 | 关键结果 |
 |------|------|------|------|----------|
+| **v0.12.15** | 2026-12-15 | 去重 | 本地 embedding 接入 topic 层 | 召回 .853→.895（精度 .939） |
 | **v0.12.14** | 2026-12-15 | 去重 | LLM 标注集校准 边界规则 | 精度 .87→.985 / .71→.887 |
 | **v0.12.13** | 2026-12-15 | 去重 | 双阈值 topic 匹配 | 0.30 兜底 0.22（标题 token） |
 | **v0.12.12** | 2026-12-15 | 测试 | 8 天历史 14,755 条大规模回测 | topic 层折 1,411 → 数字闸门后 988 |
@@ -162,6 +163,37 @@
 ---
 
 ## 三、详细版本记录
+
+### v0.12.15（2026-12-15）— 本地 embedding（bge-small-zh）接入 topic 层
+
+**动机**：纯词面规则在「同事件不同措辞」上已到天花板（P .940 / R .853）。
+按用户要求不引入 LLM，改用**本地 embedding 模型**（不是生成式 LLM，不联网、不花钱）。
+
+**新增 `utils/embeddings.py`**
+
+- `EmbeddingStore`：fastembed（ONNX Runtime）+ `BAAI/bge-small-zh-v1.5`（512 维，~90MB，CPU）
+- sqlite 缓存 `data/embedding_cache.db`（key = sha1(model|text)），一次算好长期复用
+- 首次加载自动走 `HF_ENDPOINT=https://hf-mirror.com`；模型/库缺失 → `available=False`，自动退回词面
+
+**接入 `_find_topic_similar`**：词面规则（双阈值 + 同源/4-gram 闸门）没过时，
+若 embedding 余弦 >= `topic_embedding_threshold`（默认 0.82）→ 判为同一事件。
+`last_topic_esim` 记录兜底命中的语义余弦。
+
+**engine 级评测（LLM 标注 336 对）**
+
+| 规则 | 精度 | 召回 |
+|---|---|---|
+| 词面 | .940 | .853 |
+| **+ embedding ≥ 0.82** | **.939** | **.895** |
+| + embedding ≥ 0.80 | .932 | .899 |
+| + embedding ≥ 0.76 | .908 | .922 |
+
+- 折叠数：12-08 117→121、12-14 160→163（embedding-only 4 / 11 条）
+- Skydive 8 条仍 1 组；66 tests OK；today-window 端到端 24.6s 正常
+- 依赖：`fastembed>=0.10.0` 已加 requirements.txt
+- 配置：`dedup.fold.embedding: {enabled, model, threshold, cache_path}`
+
+---
 
 ### v0.12.14（2026-12-15）— 用 LLM 离线标注集校准：同源闸门 + 4-gram 闸门
 

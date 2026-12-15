@@ -16,6 +16,7 @@
 - `lcs_title` / `lcs_full`：标题 / 全文最长公共子串长度（归一化后）
 - `g4`：4-gram 重叠系数（|Qa∩Qb| / min(|Qa|,|Qb|)）
 - `cj`：正文 bigram Jaccard；`lenr`：长度比；`same_src`：是否同源；`num_ov`：数字重叠
+- `esim`：本地 embedding（BAAI/bge-small-zh-v1.5）余弦相似度
 
 ## 生成方式
 
@@ -28,3 +29,14 @@
 
 - LLM 标注本身有噪声（如「伊朗击落美军 MQ-9」两条被标 N）
 - 只有两天、336 对，阈值是在这上面调的，可能有轻微过拟合
+
+## embedding 评测（v0.12.15）
+
+在 engine 级（`DedupEngine(embedder=EmbeddingStore())`）对同样的 336 对：
+
+| 规则 | 精度 | 召回 |
+|---|---|---|
+| 词面（双阈值 + 同源/4-gram 闸门） | .940 | .853 |
+| + embedding ≥ 0.82 | .939 | .895 |
+| + embedding ≥ 0.80 | .932 | .899 |
+| + embedding ≥ 0.76 | .908 | .922 |

@@ -27,3 +27,6 @@ openpyxl>=3.1.0
 # LLM
 anthropic>=0.30.0
 openai>=1.0.0
+
+# 本地语义向量（去重 topic 层，ONNX / CPU）
+fastembed>=0.10.0
