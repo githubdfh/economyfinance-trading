@@ -49,6 +49,10 @@ class NewsItem:
     importance: int = Importance.NORMAL  # 重要性等级
     # 重要性判定依据（可审计）：例如 "金十数据 important=2 → 4星（重大）"
     importance_reason: str = ""
+    # 信息权重（与 importance 独立的长期价值轴；0=未评分，band="" 表示未知）
+    info_weight: float = 0.0
+    info_weight_band: str = ""
+    info_weight_reason: str = ""
 
     # === 关联标的 ===
     related_stocks: List[str] = field(default_factory=list)   # 关联股票代码（从原文提取）

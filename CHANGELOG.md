@@ -1,7 +1,7 @@
 # 版本记录（CHANGELOG）
 
 > 项目：股票交易信号捕捉系统 / 财经讯息收集模块
-> 当前版本：**v0.12.18**（2026-12-15）
+> 当前版本：**v0.12.19**（2026-12-15）
 
 ## 关于版本号
 
@@ -26,6 +26,7 @@
 
 | 版本 | 日期 | 类型 | 主题 | 关键结果 |
 |------|------|------|------|----------|
+| **v0.12.19** | 2026-12-15 | 权重 | 信息权重 W v0.2 训练/复核 + importance 数据对接 | 60条人工精确37/60；300教师语义学生未过；W随importance落库/出表，不改importance数值 |
 | **v0.12.18** | 2026-12-15 | 规则 | 重要性 Rubric v1.5 + 4×300 LLM 评测集 | 最终盲测 55.7%→62.7%→76.0%（未加权）；旧 20 人工 18/20 |
 | **v0.12.17** | 2026-12-15 | 去重 | Qwen3-Embedding-0.6B 评测 | F1 .922→.933，但 30x 慢 |
 | **v0.12.16** | 2026-12-15 | 实验 | cross-encoder reranker 评测 | 未超过 embedding 方案 → 不采用 |
@@ -166,6 +167,26 @@
 ---
 
 ## 三、详细版本记录
+
+### v0.12.19（2026-12-15）— 信息权重 v0.2 训练/复核 + importance 数据对接
+
+**W 体系**：外部长期价值第二轴（0–100，W0–W4/RED），`W=100×(0.30P+0.15M+0.20I+0.25F+0.10D)/4`；
+硬闸门（无新事实W0、E/D低封顶W1、无micro_anchor封顶W2、red flag RED）；K 独立。
+设计/实验见 `docs/information-weight-system.md`、`analysis/info_weight/`。
+
+- shadow：`utils/information_weight.py` + `information_weight_shadow.py` + scheduler；
+  写 `output/information_weight/weights_YYYYMMDD.jsonl`，缓存、失败降级、不改 importance。
+- 人工复核 3 批共60条（dev20+holdout1 20+holdout2 20）：v0.2 完全一致 **37/60=61.7%**，
+  ±1档 **57/60=95%**；v0.3/v0.4 候选均未在未见 holdout 上优于 v0.2，归档不采用。
+- 自主训练：给 confirm2 全量补标得到300条 v0.2 LLM教师W；bge+Qwen3 语义学生 5折CV教师一致67.6%，
+  但人工仅20/59（v0.2 36/59）→ 否决；五维calibrator/权重/阈值搜索均无稳定提升。
+  **结论：仍用 v0.2 clean prompt+规则；训练脚本与报告留档在 `analysis/info_weight/semantic/`。**
+- **importance 数据对接**：`NewsItem` 新增 `info_weight/info_weight_band/info_weight_reason`；
+  W 在利好分析后、Excel 导出前计算并写回 SQLite 三列（自动迁移）+ JSONL；
+  raw/processed/JSONL Excel 在存在 W 时于“重要性”后输出“信息权重”列；
+  排序 `importance → info_weight → publish_time`（W 仅次级键）。`importance` 数值/筛选不变。
+  shadow 缺 key/失败时字段为空、主流程不阻断。
+- 回归：**95 tests OK**（新增5项字段/存储/Excel对接测试）。
 
 ### v0.12.18（2026-12-15）— 重要性 Rubric v1.5 + 独立 LLM 评测集
 

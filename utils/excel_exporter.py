@@ -214,8 +214,14 @@ def _write_raw_excel(
     ws = wb.active
     ws.title = "LLM原始结果"
 
-    headers = ["发布时间", "来源", "标题", "内容", "重要性", "利好", "URL"]
-    widths = [18, 14, 50, 80, 8, 65, 50]
+    include_w = any(getattr(x, "info_weight_band", "") for x in items)
+    headers = ["发布时间", "来源", "标题", "内容", "重要性"]
+    widths = [18, 14, 50, 80, 8]
+    if include_w:
+        headers.append("信息权重")
+        widths.append(12)
+    headers += ["利好", "URL"]
+    widths += [65, 50]
     header_font = Font(bold=True, color="FFFFFF", name="微软雅黑")
     header_fill = PatternFill(start_color="4472C4", end_color="4472C4", fill_type="solid")
     header_align = Alignment(horizontal="center", vertical="center", wrap_text=True)
@@ -234,7 +240,7 @@ def _write_raw_excel(
         ws.column_dimensions[get_column_letter(idx)].width = w
     ws.row_dimensions[1].height = 25
 
-    rows = sorted(items, key=lambda x: (-x.importance, -x.publish_time))
+    rows = sorted(items, key=lambda x: (-x.importance, -(x.info_weight or 0), -x.publish_time))
     for r, item in enumerate(rows, 2):
         time_str = ""
         if item.publish_time:
@@ -247,12 +253,19 @@ def _write_raw_excel(
         ws.cell(r, 3, item.title or "")
         ws.cell(r, 4, item.content or "")
         ws.cell(r, 5, _importance_text(item.importance))
-        ws.cell(r, 6, _format_benefit(item.benefit_stocks))
-        cell = ws.cell(r, 7, item.url or "")
+        col = 6
+        if include_w:
+            band = getattr(item, "info_weight_band", "")
+            score = getattr(item, "info_weight", 0) or 0
+            ws.cell(r, col, f"{band} {float(score):.0f}" if band else "")
+            col += 1
+        ws.cell(r, col, _format_benefit(item.benefit_stocks))
+        col += 1
+        cell = ws.cell(r, col, item.url or "")
         if item.url:
             cell.hyperlink = item.url
             cell.font = Font(color="0563C1", underline="single")
-        for c in range(1, 8):
+        for c in range(1, len(headers) + 1):
             cell = ws.cell(r, c)
             cell.alignment = Alignment(vertical="top", wrap_text=True)
             cell.border = thin_border
@@ -264,7 +277,7 @@ def _write_raw_excel(
         importance_cell.alignment = Alignment(horizontal="center", vertical="center")
 
     ws.freeze_panes = "A2"
-    ws.auto_filter.ref = f"A1:G{len(rows) + 1}"
+    ws.auto_filter.ref = f"A1:{get_column_letter(len(headers))}{len(rows) + 1}"
     saved = _safe_save_workbook(wb, filepath, protect_shrink=protect_shrink)
     wb.close()
     return saved
@@ -545,10 +558,12 @@ def export_to_excel(
 
     filepath = output_dir / filename
 
+    include_w = any(getattr(x, "info_weight_band", "") for x in filtered_items)
+
     # 按重要性倒序 + 时间倒序排序
     sorted_items = sorted(
         filtered_items,
-        key=lambda x: (-x.importance, -x.publish_time),
+        key=lambda x: (-x.importance, -(x.info_weight or 0), -x.publish_time),
     )
 
     # 创建工作簿
@@ -557,15 +572,10 @@ def export_to_excel(
     ws.title = "财经资讯"
 
     # 表头
-    headers = [
-        "发布时间",
-        "来源",
-        "标题",
-        "内容",
-        "重要性",
-        "利好",
-        "URL",
-    ]
+    headers = ["发布时间", "来源", "标题", "内容", "重要性"]
+    if include_w:
+        headers.append("信息权重")
+    headers += ["利好", "URL"]
 
     # 边框样式（与 incomplete 报表一致）
     thin_border = Border(
@@ -589,15 +599,14 @@ def export_to_excel(
 
     # 行高、列宽
     ws.row_dimensions[1].height = 25
-    col_widths = {
-        1: 18,   # 发布时间
-        2: 14,   # 来源
-        3: 50,   # 标题
-        4: 80,   # 内容
-        5: 8,    # 重要性
-        6: 65,   # 利好
-        7: 50,   # URL
-    }
+    col_widths = {1: 18, 2: 14, 3: 50, 4: 80, 5: 8}
+    if include_w:
+        col_widths[6] = 12
+        col_widths[7] = 65
+        col_widths[8] = 50
+    else:
+        col_widths[6] = 65
+        col_widths[7] = 50
     for col, width in col_widths.items():
         ws.column_dimensions[get_column_letter(col)].width = width
 
@@ -623,9 +632,12 @@ def export_to_excel(
             item.title or "",
             item.content or "",
             _importance_label(item.importance),
-            benefit_text,
-            url,
         ]
+        if include_w:
+            band = getattr(item, "info_weight_band", "")
+            score = getattr(item, "info_weight", 0) or 0
+            row_data.append(f"{band} {float(score):.0f}" if band else "")
+        row_data += [benefit_text, url]
 
         for col_idx, value in enumerate(row_data, 1):
             cell = ws.cell(row=row_idx, column=col_idx, value=value)
@@ -640,6 +652,10 @@ def export_to_excel(
         ws.cell(row=row_idx, column=5).alignment = Alignment(
             horizontal="center", vertical="center"
         )
+        if include_w:
+            ws.cell(row=row_idx, column=6).alignment = Alignment(
+                horizontal="center", vertical="center"
+            )
 
         # 时间列居中
         ws.cell(row=row_idx, column=1).alignment = Alignment(
@@ -653,7 +669,7 @@ def export_to_excel(
 
         # 原文链接超链接样式
         if url:
-            link_cell = ws.cell(row=row_idx, column=7)
+            link_cell = ws.cell(row=row_idx, column=8 if include_w else 7)
             link_cell.hyperlink = url
             link_cell.font = Font(color="0563C1", underline="single")
 

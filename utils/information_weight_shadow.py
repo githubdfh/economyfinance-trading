@@ -152,6 +152,17 @@ class InformationWeightShadow:
                 self._cache[row["cache_key"]] = row
             self.last_stats["report_file"] = str(path)
 
+        # 把 W 挂回 NewsItem，供 importance 管线落库/报表使用（不改 importance 数值）
+        for _uid, item, key in candidates:
+            row = self._cache.get(key)
+            if not row or not row.get("weight"):
+                continue
+            w = row["weight"]
+            item.info_weight = float(w.get("raw_w", w.get("base", 0)) or 0)
+            item.info_weight_band = str(w.get("band") or "")
+            item.info_weight_reason = str(row.get("why") or "")[:300]
+        self._cache.update({r["cache_key"]: r for r in out})
+
         self.last_stats.update({
             "sent": len(to_analyze),
             "matched": len(out),

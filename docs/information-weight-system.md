@@ -506,3 +506,36 @@ W2 16条 vs 用户12条、W3 1条 vs 用户6条、W0 11条 vs 用户8条——�
 - 三次复核共60条：v0.2/v0.4 精确均 **37/60=61.7%**，±1 57/60 vs 59/60。
 - **最终：v0.4归档未采用，shadow保持v0.2；不再用同60条标签调参。**
   详见 `analysis/info_weight/holdout2_summary.md`。
+
+## 22. 自主训练/寻优与 importance 数据对接（2026-12-15）
+
+### 22.1 训练结果：没有可替换 v0.2 的模型
+
+- 用 v0.2 对 confirm2 全量补标，得到 **300 条 LLM 教师 W 标签**
+  （`analysis/info_weight/scores_all300_v02.json`；W0 126 / W1 126 / W2 37 / W3 1 / RED 10）。
+- 训练文本语义学生（bge 512d + Qwen3 1024d，多分类逻辑回归，`lam=0.001`）：
+  5 折 CV 对教师一致率 **67.6%**，但对60条人工 W 仅 **20/59 完全一致**；
+  v0.2 规则在同样59条为 **36/59**、±1档56/59。**语义学生否决，不上线。**
+- 另试：在 v0.2 五维得分上训练逻辑回归/岭回归（LOOCV 约 24–29/59）、
+  5%步长权重网格（59条内最高37/59，只有+1）、阈值搜索（最高37/59）；均未稳定优于 v0.2。
+  最后人审的 holdout2 也未证明重新调权重可靠，因此**不据60条标签强改权重/阈值**。
+- **结论：训练与寻优完成；线上 W 仍用 v0.2 clean prompt + 规则公式。**
+  训练脚本/报告在 `analysis/info_weight/semantic/`，模型文件仅留档、不接入。
+
+### 22.2 importance 管线对接
+
+保持原设计“两条轴”：`importance` 数值 1–5 与筛选逻辑**不变**；W 作为同一资讯的
+长期价值字段与 importance 一起计算、落库、进报表。
+
+- `NewsItem` 新增 `info_weight`（0–100，raw W）、`info_weight_band`、`info_weight_reason`。
+- `InformationWeightShadow.analyze_items` 算完 W 后把三字段挂回 `NewsItem`；
+  scheduler 在 `_analyze_benefits` 之后、Excel 导出之前调用，再调用
+  `_persist_information_weights()` 写回 SQLite（`news.info_weight*` 三列，带自动迁移）
+  与 JSONL；shadow 关闭/失败/缺 key 时字段为空，**不影响 importance、筛选和主流程**。
+- 报表：`信息权重` 列（`Wn 分值`）紧邻 `重要性`，仅在存在 W 时出现；
+  排序变为 `importance 降序 → info_weight 降序 → publish_time 降序`（W 只做同重要性内次级键）。
+- 覆盖：`NewsItem.to_dict` / JSONL、SQLite `query_recent`、raw/processed Excel、
+  `jsonl_to_excel` 报表均可读到 W。`importance` 字段值保持不变。
+- 本地 `config.yaml` 已 `information_weight.enabled: true`；示例配置仍默认关闭。
+- 回归：**95 tests OK**（新增5项对接测试：字段roundtrip、SQLite写回、JSONL写回、
+  raw/processed Excel W列）。

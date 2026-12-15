@@ -32,6 +32,9 @@ CREATE TABLE IF NOT EXISTS news (
     channel TEXT NOT NULL DEFAULT '',
     importance INTEGER NOT NULL DEFAULT 2,
     importance_reason TEXT NOT NULL DEFAULT '',
+    info_weight REAL NOT NULL DEFAULT 0,
+    info_weight_band TEXT NOT NULL DEFAULT '',
+    info_weight_reason TEXT NOT NULL DEFAULT '',
     related_stocks TEXT NOT NULL DEFAULT '[]',
     tags TEXT NOT NULL DEFAULT '[]',
     is_breaking INTEGER NOT NULL DEFAULT 0,
@@ -110,6 +113,9 @@ class SQLiteStorage:
             "folded_count": "INTEGER NOT NULL DEFAULT 0",
             "is_multi": "INTEGER NOT NULL DEFAULT 0",
             "importance_reason": "TEXT NOT NULL DEFAULT ''",
+            "info_weight": "REAL NOT NULL DEFAULT 0",
+            "info_weight_band": "TEXT NOT NULL DEFAULT ''",
+            "info_weight_reason": "TEXT NOT NULL DEFAULT ''",
         }
         for column, ddl in migrations.items():
             if column not in columns:
@@ -128,8 +134,9 @@ class SQLiteStorage:
             INSERT OR IGNORE INTO news
             (source_id, source, source_name, title, content, url,
              publish_time, fetch_time, category, channel, importance, importance_reason,
+             info_weight, info_weight_band, info_weight_reason,
              related_stocks, tags, is_breaking, is_update, content_hash, raw_data, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """
         params = (
             item.id,
@@ -144,6 +151,9 @@ class SQLiteStorage:
             item.channel,
             int(item.importance),
             str(item.importance_reason or ""),
+            float(item.info_weight or 0),
+            str(item.info_weight_band or ""),
+            str(item.info_weight_reason or ""),
             json.dumps(item.related_stocks, ensure_ascii=False),
             json.dumps(item.tags, ensure_ascii=False),
             1 if item.is_breaking else 0,
@@ -231,6 +241,31 @@ class SQLiteStorage:
             logger.error(f"批量更新折叠信息失败: {e}")
             return 0
 
+    async def update_information_weights(self, items: List[NewsItem]) -> int:
+        """把 shadow/模型算出的 W 字段写回已入库记录（不改 importance）。"""
+        if not items:
+            return 0
+        sql = """
+            UPDATE news
+            SET info_weight = ?, info_weight_band = ?, info_weight_reason = ?
+            WHERE source = ? AND source_id = ?
+        """
+        params = [
+            (float(i.info_weight or 0), str(i.info_weight_band or ""),
+             str(i.info_weight_reason or ""), i.source, i.id)
+            for i in items
+        ]
+        try:
+            db = await self._db()
+            cur = await db.executemany(sql, params)
+            await db.commit()
+            count = cur.rowcount
+            await cur.close()
+            return count
+        except Exception as e:
+            logger.error(f"批量更新信息权重失败: {e}")
+            return 0
+
     async def query_recent(self, hours: int = 24, limit: int = 100,
                            source: Optional[str] = None,
                            min_importance: int = 0) -> List[dict]:
@@ -241,6 +276,7 @@ class SQLiteStorage:
         sql = """
             SELECT source_id, source, source_name, title, content, url,
                    publish_time, fetch_time, category, channel, importance, importance_reason,
+                   info_weight, info_weight_band, info_weight_reason,
                    related_stocks, tags, is_breaking, content_hash,
                    folded_sources, folded_count, is_multi
             FROM news

@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.12.18**（2026-12-15）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v2.0，2026-12-15 改革），复验说明见 [annotation/README.md](annotation/README.md)，重要性 Rubric 离线评测见 [analysis/rubric_eval/README.md](analysis/rubric_eval/README.md)。
+> 当前版本：**v0.12.19**（2026-12-15）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v2.0，2026-12-15 改革），复验说明见 [annotation/README.md](annotation/README.md)，重要性 Rubric 离线评测见 [analysis/rubric_eval/README.md](analysis/rubric_eval/README.md)。
 
 > 长期维护先读 [docs/core-bible.md](docs/core-bible.md)：铁律、坑位清单、性能账本、发布流程。
 
@@ -22,7 +22,7 @@
 - **重要性可审计**：每条记录带 `importance_reason`，记录 Rubric 命中的主体、规则和判定理由
 - **重要性 Rubric**：五档定义、优先级和边界规则见 `docs/importance-rubric.md`
 - **重要性语义校准（可选）**：`importance_rubric.semantic.enabled` 开启 bge + Qwen3 embedding 逻辑回归；缺模型/失败自动回退规则。评测见 `analysis/rubric_eval/README.md`
-- **长期信息权重（shadow 已接入）**：政治经济学主干 × 巴菲特/芒格/林奇/达利欧四镜；只写 `output/information_weight/` 报告，不改 importance/筛选。见 `docs/information-weight-system.md`
+- **长期信息权重（已对接 importance 数据管线）**：政治经济学主干 × 巴菲特/芒格/林奇/达利欧四镜；W（0–100/档位/理由）随资讯写入 SQLite、JSONL 与 Excel，W 仅作同重要性内排序次键，**不改变 importance 数值/筛选**。60条人工复核后仍采用 v0.2（语义学生未过门槛）。见 `docs/information-weight-system.md`
 - **异步架构**：基于 asyncio / httpx，高并发低资源占用
 
 ## 项目结构

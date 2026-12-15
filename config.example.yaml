@@ -78,7 +78,8 @@ importance_rubric:
     # 语义 prob 上给规则命中档 +0.2（两折交叉验证；0=纯语义）
     rule_weight: 0.2
 
-# 信息权重 v0.2 shadow（只写独立报告；不改 importance/筛选/排序；默认关闭）
+# 信息权重 v0.2（写独立报告 + W 三字段随 importance 管线落库/入表；不改 importance 数值/筛选；默认关闭）
+# 开启后 Excel 排序为 importance → info_weight → publish_time（W 仅同重要性内次级键）
 information_weight:
   enabled: false
   # 0/1 不限；默认只评重要性 >=1

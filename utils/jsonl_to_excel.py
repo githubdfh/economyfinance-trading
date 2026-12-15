@@ -131,6 +131,9 @@ def create_excel_from_news(news_list: List[dict], output_path: str,
     ]
     if include_importance:
         columns.append(("重要性", 10))
+    include_info_weight = any(str(n.get("info_weight_band") or "") for n in news_list)
+    if include_info_weight:
+        columns.append(("信息权重", 12))
     columns.append(("URL", 50))
 
     # 写入表头 + 列宽
@@ -168,6 +171,10 @@ def create_excel_from_news(news_list: List[dict], output_path: str,
         }
         if include_importance:
             values["重要性"] = format_importance(news.get('importance', 2))
+        if include_info_weight:
+            band = str(news.get('info_weight_band') or "")
+            score = news.get('info_weight') or 0
+            values["信息权重"] = f"{band} {float(score):.0f}" if band else ""
 
         for col_idx, (header_name, _) in enumerate(columns, 1):
             cell = ws.cell(row=row_idx, column=col_idx, value=values.get(header_name, ''))

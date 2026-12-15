@@ -248,6 +248,10 @@ class JsonFileStorage:
                     record["is_multi"] = item.is_multi_source
                     if item.importance_reason:
                         record["importance_reason"] = item.importance_reason
+                    if getattr(item, "info_weight_band", ""):
+                        record["info_weight"] = float(item.info_weight or 0)
+                        record["info_weight_band"] = item.info_weight_band
+                        record["info_weight_reason"] = item.info_weight_reason or ""
                     new_line = _dumps_line(record)
                     if line != new_line:
                         lines[i] = new_line
@@ -322,6 +326,10 @@ class JsonFileStorage:
                     record["is_multi"] = item.is_multi_source
                     if item.importance_reason:
                         record["importance_reason"] = item.importance_reason
+                    if getattr(item, "info_weight_band", ""):
+                        record["info_weight"] = float(item.info_weight or 0)
+                        record["info_weight_band"] = item.info_weight_band
+                        record["info_weight_reason"] = item.info_weight_reason or ""
                     new_line = _dumps_line(record)
                     if new_line != lines[pos]:
                         lines[pos] = new_line

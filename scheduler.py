@@ -730,6 +730,15 @@ class SignalCollector:
                 "如需分析历史窗口，请使用 --reanalyze-hours N"
             )
 
+        # 信息权重 v0.2：写独立报告 + 把 W 字段挂到同一条资讯（不改 importance 数值/筛选）
+        if with_analysis and self.collected_items:
+            try:
+                await self._analyze_information_weight_shadow()
+                if any(getattr(x, "info_weight_band", "") for x in self.collected_items):
+                    await self._persist_information_weights()
+            except Exception as e:
+                logger.warning(f"[信息权重] shadow 失败（不影响主流程）: {e}")
+
         # 生成 Excel 报表（利好分析版，仅完整版执行）
         if with_analysis and not analysis_ok:
             logger.error("[Excel导出] 利好分析失败，跳过报表导出，避免覆盖已有完整报表")
@@ -742,13 +751,6 @@ class SignalCollector:
                     logger.error(f"[Excel导出] 生成报表失败: {e}")
             elif excel_cfg.get("enabled", True):
                 logger.info("[Excel导出] 本次无新增利好分析结果，跳过 LLM 报表")
-
-        # 信息权重 v0.2 的 shadow（只写独立报告，不改 importance/筛选/排序）
-        if with_analysis and self.collected_items:
-            try:
-                await self._analyze_information_weight_shadow()
-            except Exception as e:
-                logger.warning(f"[信息权重] shadow 失败（不影响主流程）: {e}")
 
         # 转换 JSONL 为 Excel（原始数据完整版）
         jsonl_convert_cfg = self.config.get("output", {}).get("jsonl_to_excel", {})
@@ -987,6 +989,22 @@ class SignalCollector:
             )
         except Exception as e:
             logger.warning(f"[信息权重] shadow 异常（跳过，不影响主流程）: {e}")
+
+    async def _persist_information_weights(self):
+        """把已挂到 NewsItem 的 W 字段写回 SQLite 与 JSONL（不改 importance）。"""
+        items = [x for x in self.collected_items if getattr(x, "info_weight_band", "")]
+        if not items:
+            return
+        if self.db_storage:
+            try:
+                await self.db_storage.update_information_weights(items)
+            except Exception as e:
+                logger.warning(f"[信息权重] SQLite 写回失败（不影响主流程）: {e}")
+        if self.json_storage:
+            try:
+                self.json_storage.update_items_batch(items)
+            except Exception as e:
+                logger.warning(f"[信息权重] JSONL 写回失败（不影响主流程）: {e}")
 
     def _export_excel(self, excel_cfg: dict):
         """导出 Excel 报表"""

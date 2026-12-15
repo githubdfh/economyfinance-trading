@@ -1,6 +1,6 @@
 # 信息权重体系打样与验证（2026-12-15）
 
-设计文档：`docs/information-weight-system.md`（v0.2，设计稿；未接线上 importance）。
+设计文档：`docs/information-weight-system.md`（v0.2；W 已接入 importance 数据管线，不改 importance 数值/筛选）。
 
 ## 文件
 
@@ -39,6 +39,9 @@
 | `analyze_review.py` | 从已填复核表复算汇总 |
 | `review_pack_20.csv` / `.md` | 同一份数据的机器版 / 卡片式阅读版 |
 | `build_review_pack.py` | 从 pilot 与 clean_independent 分数重建 xlsx/csv/md 复核包 |
+| `weight_all300.json` / `scores_all300_v02.json` | confirm2 全量300条 v0.2 教师W标签（W0 126/W1 126/W2 37/W3 1/RED 10） |
+| `semantic/` | 语义学生训练/评估产物：`train_semantic_weight.py`、`info_weight_semantic_weights.json`、`train_semantic_report.md` |
+| `holdout2_review_20_reviewed.xlsx` / `holdout2_summary.md` | 第二批 unseen holdout 人工复核：v0.4未优于v0.2 |
 
 模型：qwen4-max，config.yaml 的 token-plan endpoint，temperature=0（pass2 曾用 0.3）。
 每个 score JSON 的 meta 都有 `prompt_sha`、usage、成本；没有给模型看 v2 标签或旧评分。
@@ -97,10 +100,12 @@ Spearman(v2)=0.66；与上一版清洁结果相比 W 带 51/60 一致、Spearman
   **决定：废弃 v0.3，不切 shadow/生产；保持 v0.2。** 详见 `holdout_summary.md`。
 - `utils/information_weight.py` 已抽出共享核心（prompt/解析/公式/闸门），8 个 core
   单测通过；`utils/information_weight_shadow.py` + scheduler 钩子已实现（默认
-  `information_weight.enabled: false`），4 个 shadow 单测通过；总计 90 tests OK。
-  shadow 只写 `output/information_weight/weights_YYYYMMDD.jsonl`，完全不改
-  importance/筛选/排序；**本地 config.yaml 已开启**（max_items=50），example 默认 false。
+  `information_weight.enabled: false`），4 个 shadow 单测 + 5 个对接单测通过；
+  **总计 95 tests OK**。**本地 config.yaml 已开启**（max_items=50），example 默认 false。
   跨运行缓存 `use_cache: true` 按 `title+content[:500]` 复用；重跑不重复计费。
+  shadow 写 `output/information_weight/weights_YYYYMMDD.jsonl`，并把 W 挂到同一条
+  `NewsItem` / SQLite / JSONL / Excel；`importance` 数值和筛选不变，W 仅作为同重要性内
+  排序次级键。缺 key / 失败时 W 为空，不阻断主流程。
 - v0.2 两次人工复核（dev 15/20、holdout 13/20）合计 28/40=70%，±1 档 39/40；
   **W带精确一致仍不稳，只能 shadow 参考**。不再据这20条 holdout 调参；若继续，
   需另取新样本并重新检验。
@@ -122,6 +127,13 @@ v0.2/v0.4 精确均37/60=61.7%，±1 57/60 vs 59/60。详见 `holdout2_summary.m
   `B≥3,L≥3` 的10条里仍混有W3/W2/W1/W0（5/3/1/1），R088与R230的B/L相同却
   用户W2/W3 → 两把尺是必要线索而非充分规则，不能简单加进线性公式。
   详见 `breadth_level_probe_report.md`。
+- **自主训练/寻优（2026-12-15）**：300条教师W上训练 bge+Qwen3 语义学生，5折CV教师
+  一致67.6%，但人工59条仅20/59（v0.2 36/59）→ 否决；五维calibrator、权重网格、阈值
+  搜索最高也只到约37/59，无稳定提升。**结论：线上W仍用v0.2 clean prompt+规则；训练
+  产物留档在 `semantic/`。**
+- **importance 数据对接完成**：`NewsItem.info_weight/info_weight_band/info_weight_reason`；
+  SQLite `news` 三列自动迁移；JSONL/Excel（raw/processed/JSONL转换）同步输出
+  “信息权重”列；排序 `importance → info_weight → publish_time`。详见设计文档 §22。
 
 ## 复现
 

@@ -53,6 +53,9 @@ class TestInformationWeightShadow(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(items[0].importance, 4)
             self.assertEqual(items[1].importance, 3)
             self.assertEqual(items[0].benefit_stocks, [])
+            self.assertEqual(items[0].info_weight_band, "W3")
+            self.assertAlmostEqual(items[0].info_weight, 57.5, places=1)
+            self.assertEqual(items[1].info_weight_band, "W3")
             self.assertEqual(rows[0]["scores"]["p"], 3)
 
     async def test_min_importance_and_max_items(self):
