@@ -1,7 +1,7 @@
 # 核心圣经（CORE BIBLE）
 
-> 最后校准：2026-12-14 · v0.12.10 · commit `9ad72d2`
-> 读法：先看 §1 铁律；改代码前看 §3、§4；发布看 §7。
+> 最后校准：2026-12-15 · **v0.12.17** · commit `275946e`
+> 读法：先看 §1 铁律；改代码前看 §3、§4；去重调参看 §5；发布看 §8。
 > 本文件只记**结论**，推导与实测过程在 `CHANGELOG.md` 里按版本可查。
 
 ---
@@ -31,6 +31,16 @@
    过滤后为空 → 跳过 processed，绝不用空表覆盖旧表。
 10. **只报实测数字**。没量到就说不确定。
 11. 数据修复用脚本 + 一次性核对，**不要手改 DB**。
+12. **去重要「保留最完整的一篇」**：批量处理前把全源条目按 `len(content)+len(title)` 降序
+    排好再 `handle_message` —— 同一事件里最完整的那篇先登记，才是 canonical。
+13. **去重环节不调用 LLM**（用户明确要求）。LLM 只用于 `analysis/` 的**离线标注/评测**。
+    线上语义判断靠本地 embedding（fastembed / ONNX）。
+14. **改 `dedup` 阈值 / 加规则后必须回测** `analysis/` 的 336 对标注（§5），
+    并确认 **Skydive 8 条仍能收成 1 组**（§5 的回归用例）。
+15. **embedding 模型/库缺失必须自动降级**（`EmbeddingStore.available=False` → 退回纯词面），
+    不能把主流程搞挂。
+16. **`config.yaml` 不入库**（本地配置）。改默认值要同时改代码里的 `fold_cfg.get(..., 默认值)`
+    和本文件 / CHANGELOG；新机器照 §6 重配。
 
 ---
 
@@ -41,10 +51,12 @@
 | 根目录 | `%FIN_WORKSPACE%\交易` |
 | Python | `%FIN_WORKSPACE%\.venv\Scripts\python.exe` |
 | 仓库 | https://github.com/githubdfh/economyfinance-trading |
-| 版本 | **v0.12.10**（2026-12-14） |
+| 版本 | **v0.12.17**（2026-12-15） |
 | 入口 | `run_complete.py`（抓取+LLM+导出）、`run_incomplete.py`、`run_significant.py` |
 | 自定义窗口 | `run_today_window.py`（今日 00:00 → now） |
 | 测试 | `python -m unittest discover`（66 项） |
+| 评测集 | `analysis/`（336 对 LLM 标注，见 `analysis/README.md`） |
+| 本地 embedding 模型 | fastembed 缓存 + 可选 `%FIN_WORKSPACE%\models\Qwen3-Embedding-0.6B-onnx` |
 
 ```
 scheduler.py        SignalCollector：抓取、去重折叠、分析、导出的主流程
@@ -52,16 +64,19 @@ spiders/            6 个源：jin10 / cls / eastmoney / gelonghui / ths / stcn
 > base.py           fetch_range 分页循环，page_parallel 并发预取
 storage/            sqlite_storage.py（主库）、json_storage.py（按天 JSONL）
 utils/
+  dedup.py              去重引擎：哈希 / 标题 / bigram Jaccard / topic(TF-IDF+embedding) 四层
+  embeddings.py         EmbeddingStore：fastembed ONNX + sqlite 缓存 + 自动降级
   benefit_analyzer.py   LLM 利好分析（分批、并发、缓存、去重）
   llm_client.py         OpenAI 兼容客户端 + Key 解析
-  dedup.py              三层去重：内容哈希 / 归一化标题 / bigram Jaccard（带倒排索引）
   rubric_v1.py          重要性定级 rubric（v1.0）
   importance.py         旧的重要性打分 + 颜色/标签
   excel_exporter.py     complete 报表
   jsonl_to_excel.py     JSONL→incomplete/significant 报表
   cleanup_artifacts.py  .lock / _partial_ / .stale / .tmp 清理 + --archive-to
 output/              news/*.jsonl、complete/raw|processed、incomplete、significant、archive…
-data/news.db         SQLite 主库（news 表）
+data/news.db         SQLite 主库（news 表，约 3.2 万行 @2026-12-15）
+data/embedding_cache.db   embedding 向量缓存（key=sha1(model|text)）
+analysis/            去重评测集（`*_feats.json`、`*_rerank.json`、`*_qwen_emb.json`）+ README
 prompts/             finance_news_analyst.md（system prompt，改这个会让缓存失效）
 ```
 
@@ -70,8 +85,9 @@ prompts/             finance_news_analyst.md（system prompt，改这个会让�
 ## 3. 数据流
 
 ```
-6 个 spider.fetch_range(window_start, window_end)
-  → 按源顺序 handle_message(item)：
+6 个 spider.fetch_range(window_start, window_end)         # 并发抓，asyncio.gather
+  → 全源结果**按 len(content)+len(title) 降序**排好（v0.12.11 起，保「最完整」当 canonical）
+  → 逐条 handle_message(item)：
       不可读过滤 → clean_text → rubric_v1 定级 → 语言过滤 → 重要性门槛
       → dedup.check(item)（seed 自 DB 最近窗口）
           新 canonical → SQLite save + JSONL save
@@ -80,7 +96,7 @@ prompts/             finance_news_analyst.md（system prompt，改这个会让�
   → excel_exporter（complete）+ jsonl_to_excel（incomplete / significant）
 ```
 
-- **按源顺序处理**：不是结果顺序；并发只发生在 fetch 阶段。
+- **并发只在 fetch 阶段**；dedupe / 入库是单线程顺序处理（顺序 = 完整度降序）。
 - **折叠落盘延迟**：批量模式 `_defer_folds=True`，处理完所有源 `_flush_folds()` 一次批量写。
 - **缓存**：`_id_cache` 按 item.id 命中 `llm_results_*.jsonl`，跨运行幂等。
 - **导出签名跳过**：`output/.export_state.json` 存 signature（窗口日期+目标参数+jsonl size/mtime），
@@ -88,7 +104,73 @@ prompts/             finance_news_analyst.md（system prompt，改这个会让�
 
 ---
 
-## 4. 性能账本（同一窗口、无 LLM 调用的完整跑）
+## 4. 去重体系（v0.12.17 定版）
+
+`DedupEngine.check(item)` 按顺序：
+
+| 层 | 规则 | 说明 |
+|---|---|---|
+| 0 | `(source, id)` 已见 → `last_repeat=True` | 轮询重复，调用方直接跳过 |
+| 1 | `content_hash` 精确 | 同稿 |
+| 2 | 归一化标题精确 | `normalize_text` 去来源/日期前缀 + 标点 |
+| 3 | 近似 `_find_similar` | 标题 bigram Jaccard（倒排索引 prefilter，`need=ceil(0.30*|A|)`）；`tj≥0.85` 或 (`tj≥0.60` 且 `cj≥0.80`) 或 (`cj≥0.95` 且 `tj≥0.30`)；`numbers_compatible` + 长度预筛；窗口 48h |
+| 4 | 话题 `_find_topic_similar` | 同一事件、措辞完全不同：见下 |
+
+### 4.1 topic 层（`_find_topic_similar`）
+
+```text
+候选 = 共享一个「罕见英文词」的记录（该词 token_index bucket ≤ 12，如 skydive）
+判定 = 全文（标题+正文）字符 bigram 的 TF-IDF 余弦 cos   （df 随 _register/淘汰维护）
+      cos < 0.22                                   → 跳过
+词面路径：
+      cos ≥ 0.30（默认）                           → 候选可收
+      若双方标题共享罕见英文词（title_tokens）→ 阈值降到 0.22
+      闸门 A：同源 pair（rec.item.source == item.source）→ 要求 cos ≥ 0.50
+      闸门 B：cos < 0.45 → 要求 4-gram 重叠 g4 = |∩|/min ≥ 0.15
+语义兜底（词面没过时）：
+      embedding（本地模型）余弦 ≥ 0.82             → 收
+```
+
+配套实现要点：
+- `_Record` 存：`doc_tf`（2-gram 计数）、`doc_norm`（归一化全文）、`tokens`（全文英文词）、
+  `title_tokens`（标题英文词，折叠时并入）、`embedding`（懒加载）。
+- `_token_index` / `_df` / `_doc_count` 随 `_register` 增、淘汰（`_recycle`）减；`clear()` 清空。
+- `last_topic_cos` / `last_topic_esim` 记录最近一次命中（回测用）。
+- `_fold_duplicate` 幂等；`folded_sources` 条目带 id/source/source_name/url/publish_time/title；
+  `is_multi_source` ≥2 平台 → 报表 `[M]`。
+
+### 4.2 canonical 选择（v0.12.11）
+
+`start_batch` 把 6 源结果汇总后按 `len(content)+len(title)` **降序** `handle_message`。
+→ 同一事件最完整的那篇先登记成为 canonical。旧逻辑（源顺序+时间正序）谁先扫到谁当，
+常是最短的快讯（Skydive 案：43 字金十快讯）。
+
+### 4.3 评测集与结果（`analysis/`，LLM 离线标注）
+
+- 标注：12-14 184 对 + 12-08 152 对 = **336 对**；qwen4-max 判「是否同一件事」（Y=258 / N=78）。
+  提示词：「只涉及同一公司/行业/话题不算同一件事」。
+- 特征在 `*_feats.json`（cos/esim/tj/g4/cj/lcs/lenr/same_src/num_ov），rerank 分数在
+  `dedupe_pairs_rerank.json`，qwen 余弦在 `dedupe_pairs_qwen_emb.json`。
+- **pair 级（336 对）**：
+
+| 规则 | 精度 | 召回 | F1 |
+|---|---|---|---|
+| 词面（双阈值 + 同源/4gram 闸门） | .933 | .868 | .900 |
+| **+ embedding ≥ .82（默认，bge-small-zh）** | **.922** | **.922** | **.922** |
+| + embedding ≥ .80 | .921 | .953 | — |
+| + Qwen3-Embedding ≥ .82（可选，慢 30x） | .927 | .938 | .933 |
+| + Qwen3-Embedding ≥ .78 单独 | .944 | .915 | — |
+| cross-encoder reranker（bge-reranker-v2-m3-int8） | ≤ .84 / ≤ .92 组合也无提升 → **不采用** |
+
+- **engine 级**（按「被折叠的条目」口径，bge .82）：P .891 / R .946；只词面：P .891 / R .922。
+- **回归用例**：Skydive 8 条 → `['NEW','DUP'×7]` 1 组（用 xlsx 附件 + DB seed 复跑）；
+  修完后 DB 只剩 1 行 `gelonghui_2810243`（298 字，folded_sources 11）。
+- 已知局限：LLM 标注有噪声；「同一栏目不同期 / 开盘 vs 收盘 / 预告 vs 实际」这类语义边界
+  词面+小 embedding 仍会错；要再上只有更大模型（Qwen）或 LLM 蒸馏。
+
+---
+
+## 5. 性能账本（同一窗口、无 LLM 调用的完整跑）
 
 | 版本 | 耗时 | 做了什么 |
 |---|---|---|
@@ -99,20 +181,20 @@ prompts/             finance_news_analyst.md（system prompt，改这个会让�
 | v0.12.8 | 4.4s | 并发调参 + SQLite 已存在键内存判重 |
 | v0.12.9 | 3.2s | 去重预热窗口 + 折叠幂等 → 导出签名跳过生效 |
 | 含 LLM 的一天 | 228s | 抓取 6s + **LLM 221s** + 导出 2s（1564 条，106 次调用） |
+| v0.12.15 后 today-window | 24.6s | 含 embedding（bge）、LLM 2 次 8,986→1,637 tokens |
 
-### 今日剩余结构（3.2s 空跑）
-
-```text
-init 0.08s / handle_message 0.60s / flush_folds 0.18s / 导出(跳过) 0 / fetch ~2s / 启动 ~0.3s
-```
+- **embedding 开销**：bge-small-zh 563 条文本 7.2s（13ms/条）；
+  Qwen3-Embedding-0.6B 563 条 228.5s（0.41s/条，30x）。
+- 每日仿真（含 embedding）：12-08 8.9s、12-14 9.8s（含 seed 48h）。
+- **空跑 3.2s 的结构**：init .08 / handle .60 / flush .18 / 导出(跳过) 0 / fetch ~2 / 启动 .3。
 
 ### 并发参数（当前 config.yaml）
 
 | 参数 | 值 | 说明 |
 |---|---|---|
 | `llm.batch_size` | 30 | 摊薄每次 1310 tokens 的 system prompt |
-| `llm.concurrency` | 8 | 实测 8/16 并发均 0 错误（16 并发 3.2s 小请求） |
-| `jin10.SLICES` | 16 | 金十 max_time 是时间 → 按时间切 16 段并发走游标（1712 条一致） |
+| `llm.concurrency` | 8 | 实测 8/16 并发均 0 错误 |
+| `jin10.SLICES` | 16 | 金十 max_time 是时间 → 按时间切 16 段并发走游标 |
 | `gelonghui.PARALLEL_SEGMENTS` | 16 | 先插值定位 liveId 起点，再切 16 段并发 |
 | `eastmoney.page_parallel` | 8 | 试过 12 → 2.72s 反而慢（限流） |
 | `ths/stcn page_parallel` | 12 | |
@@ -126,10 +208,11 @@ init 0.08s / handle_message 0.60s / flush_folds 0.18s / 导出(跳过) 0 / fetch
   所以 batch 翻倍只省输入 token，不会省一半时间。
 - 用户侧载荷已压成一行一条 `[n] id|来源|重要性|标题|内容`（−15% 字符，实测
   279.1 → 237.7 input tokens/条，解析 16/16）。**system prompt 未动，缓存指纹未变。**
+- 2026-12-14 换紧凑格式后首测：16 条 / 1 次调用 → 输入 3,803、输出 1,031，16/16 解析成功。
 
 ---
 
-## 5. 配置速查（config.yaml，本地不入库）
+## 6. 配置速查（config.yaml，**本地不入库**）
 
 ```yaml
 llm:
@@ -144,43 +227,86 @@ llm:
   benefit_dedup: {enabled: true, min_repeat: 2, max_keep: 1}
   allow_legacy_cache: false
 batch: {close_time: "15:00", open_time: "09:30", max_pages: 120}
+
+dedup:
+  fold:
+    enabled: true
+    fuzzy: true
+    window_hours: 48
+    title_threshold: 0.85
+    content_threshold: 0.80
+    max_folded: 12
+    # v0.12.11–v0.12.17 话题层
+    topic_threshold: 0.30
+    topic_title_threshold: 0.22
+    topic_same_source_threshold: 0.50
+    topic_quad_threshold: 0.15
+    topic_quad_cos: 0.45
+    embedding:
+      enabled: true
+      model: "BAAI/bge-small-zh-v1.5"
+      threshold: 0.82
+      cache_path: "./data/embedding_cache.db"
+      # 可选升级（更准 ~30x 慢）：
+      # model: "Qwen/Qwen3-Embedding-0.6B-Q"
+      # model_path: "%FIN_WORKSPACE%/models/Qwen3-Embedding-0.6B-onnx"
+      # threshold: 0.82
 ```
 
-环境：`QWEN_TOKEN_PLAN_API_KEY`（User 级变量，115 位，`sk-sp-`）。
-从 PowerShell 子进程跑要先
-`$env:QWEN_TOKEN_PLAN_API_KEY = [Environment]::GetEnvironmentVariable('QWEN_TOKEN_PLAN_API_KEY','User')`
-（本目录的 pwsh 工具环境不继承用户变量）。
+- 环境：`QWEN_TOKEN_PLAN_API_KEY`（User 级，`sk-sp-`）。跑之前：
+  `$env:QWEN_TOKEN_PLAN_API_KEY = [Environment]::GetEnvironmentVariable('QWEN_TOKEN_PLAN_API_KEY','User')`
+  （pwsh 工具环境不继承用户变量）。
+- 依赖：`fastembed>=0.10.0` 已在 requirements.txt（连带 numpy / onnxruntime / tokenizers / huggingface-hub）。
+- **embedding 模型下载**：hf-mirror 被限速（~70KB/s）→ 用 **ModelScope**（12.5MB/s）：
+  - bge-small-zh：fastembed 自带缓存（`%LOCALAPPDATA%\Temp\fastembed_cache\models--Qdrant--bge-small-zh-v1.5`）
+  - Qwen3：`https://www.modelscope.cn/models/Qdrant/Qwen3-Embedding-0.6B-onnx`，下
+    `config.json tokenizer.json tokenizer_config.json merges.txt vocab.json special_tokens_map.json onnx/model_quantized.onnx`
+    到 `%FIN_WORKSPACE%\models\Qwen3-Embedding-0.6B-onnx\`
+  - 模块默认 `HF_ENDPOINT=https://hf-mirror.com`；缺失时自动降级为纯词面。
 
 常用：
 
 ```powershell
 python run_complete.py                        # 默认窗口
 python run_complete.py --reanalyze-hours 24   # 从 DB 回填 N 小时（不抓取）
-python run_complete.py --reanalyze-hours 24 --limit 50
 python run_today_window.py                    # 今日 00:00 → now
 python -m utils.cleanup_artifacts --dir output --days 7 --apply
-python -m utils.cleanup_artifacts --dir output --days 7 --apply --archive-to superseded
+python -m unittest discover -q                # 66 tests
 ```
 
 ---
 
-## 6. 坑位清单（都踩过）
+## 7. 坑位清单（都踩过）
 
 | 症状 | 真因 | 处置 |
 |---|---|---|
 | 每轮「多平台验证」700 条日志、folded_count 涨 | 预热只有 48h，窗口 79.8h | §1 第 4 条；`folded_count` 用 unique(folded_sources) 重算 |
 | JSONL 每轮 mtime 变、导出签名永不命中 | 同上 + 折叠重复计数 | 折叠幂等（§1 第 5 条） |
+| **Skydive 8 条重复没折叠** | 标题被各家改写（tj 最高 0.39 < 0.30 门槛）；旧逻辑 canonical=先到的最短稿 | §4.1 topic 层 + §4.2 完整度排序；当天 8→1 修数据（见 §7.1） |
+| topic 层 0.22 误合并（同话题不同事件） | 阈值太低、无闸门 | 双阈值 0.30/0.22 + 同源闸门 + 4-gram 闸门 + embedding 兜底 |
+| 阈值提到 0.30 后 Skydive 又裂成 2~3 组 | 短稿 cos 只有 0.27/0.28 | 标题共享英文词时阈值降到 0.22（title_tokens） |
 | `401 Invalid API-key` | 用了 `DASHSCOPE_API_KEY` 打 token-plan 端点 | 先 `resolve_api_key_with_source` 看来源 |
+| DashScope embedding 401 / token-plan 无 embedding 模型 | 该 Key 无 embedding 权限；token plan 模型列表 25 个无 embedding | 走本地 fastembed（§6） |
+| hf-mirror 下载 570MB 卡住/限速 | 出口限流 ~70KB/s | 换 ModelScope 直链（12.5MB/s） |
+| embedding 首次加载慢 | 模型加载 ~1.1s（Qwen 1.3s）+ 首次计算 | 缓存 `data/embedding_cache.db` 复用；降级兜底 |
 | PyCharm 里新 env 读不到 | 进程没重启 | 重启 IDE |
 | `.lock` 越积越多 | `jsonl_io.file_lock` 用完不删 | `cleanup_artifacts`（独占探测成功 + mtime>60s 才删） |
 | `news/backup/` 混在业务目录 | 2026-12-06/07 手工迁移 | 新批次统一 `output/archive/<标签>_<日期>/` |
 | Excel 被占用 / 行数变少 | — | `_locked_` / `_partial_` 后缀，不覆盖旧表 |
 | 空跑没数据 | 默认窗口截到今天 09:30 | `run_today_window.py` |
-| push 报 Connection reset | GitHub 偶发不通 | 重试；再不行 Git Data API（blob→tree→commit→ref） |
+| push / tag push 报 Connection reset / Failed to connect | GitHub 偶发不通（2026-12-15 晚一次 3+4 次失败） | 重试（换 `-c http.lowSpeedLimit=500 -c http.lowSpeedTime=30`）；master 通了但 tag 推不上 → 走 Release API 建 tag（已验证指向 master HEAD），再核对 sha |
+
+### 7.1 2026-12-15 Skydive 数据修复（已做）
+
+- 8 条 Skydive 行合并到最完整的 `gelonghui_2810243`（298 字）：`folded_sources` 11 条，
+  删掉其余 7 行 **DB + JSONL**；`folded_count=11, is_multi=1`。
+- 重跑 today-window：skydive 行数仍为 1（被折回，没复现）。
+- 当天 incomplete 报表因文件被占另存 `news_20261215_incomplete_locked_121052.xlsx`（1 条 skydive）。
+- 教训：**修数据要同步 DB 与 JSONL**；修完必须再跑一轮确认不会复现。
 
 ---
 
-## 7. 发布流程
+## 8. 发布流程
 
 ```powershell
 # 1) 测试
@@ -193,15 +319,16 @@ git push origin master
 # 4) tag + Release（api.github.com 可用；token 取自 git credential fill）
 git tag -a vX.Y.Z -m "..."
 git push origin vX.Y.Z
-# 然后 POST /repos/githubdfh/economyfinance-trading/releases  {tag_name, name, body}
+# POST /repos/githubdfh/economyfinance-trading/releases {tag_name, name, body}
 ```
 
-> 坑：**Release API 若在 tag push 之前调用，会自动把 tag 建在默认分支 HEAD（旧 commit）**。
-> 顺序必须是先 push tag，再建 Release；如果顺序错了，用 PATCH `/git/refs/tags/<tag>` 修。
+> 坑：Release API 若在 tag 不存在时调用，会**自动在默认分支 HEAD 建 lightweight tag**（= 刚 push 的 master HEAD）。
+> 若 `git push origin vX.Y.Z` 一直失败，可以直接建 Release 兜底，然后用
+> `GET /git/ref/tags/vX.Y.Z` 核对 `object.sha == git rev-parse HEAD`。
 
 ---
 
-## 8. 版本里程碑
+## 9. 版本里程碑
 
 | 版本 | 要点 |
 |---|---|
@@ -213,13 +340,23 @@ git push origin vX.Y.Z
 | v0.12.8 | 并发调参 + SQLite 内存判重：→4.4s |
 | v0.12.9 | 去重预热窗口 + 折叠幂等：→3.2s（导出跳过生效） |
 | v0.12.10 | 紧凑提示词（−15% 载荷，system prompt 不动） |
+| v0.12.11 | **topic 层**（罕见英文词 + TF-IDF 余弦 0.22）+ 完整度排序；Skydive 8→1 数据修复 |
+| v0.12.12 | 8 天 14,755 条回测（旧 94 折 → topic 1,411 → 数字闸门后 988）；`numbers_compatible` 进 topic |
+| v0.12.13 | 双阈值（0.30 默认；标题 token 0.22）；`last_topic_cos` |
+| v0.12.14 | LLM 离线标注 336 对；同源闸门（cos≥.50）+ 4-gram 闸门（≥.15）→ 精度 .87→.985 / .71→.887 |
+| v0.12.15 | **本地 embedding**（bge-small-zh，fastembed ONNX，sqlite 缓存）+ 0.82 兜底 → R .853→.895 |
+| v0.12.16 | cross-encoder reranker（bge-reranker-v2-m3-int8）评测：无提升，不采用 |
+| v0.12.17 | Qwen3-Embedding-0.6B 评测（F1 .922→.933，但 30x 慢）；`EmbeddingStore.model_path` 支持本地模型 |
 
 ---
 
-## 9. 还没做 / 下一步方向
+## 10. 还没做 / 下一步方向
 
+- **去重精度天花板**：词面 + bge 已到 P≈.92/R≈.92（对 LLM 标注，pair 级）。
+  剩下的错都是「同栏目不同期 / 开盘 vs 收盘 / 预告 vs 实际」——语义边界。
+  可选：Qwen3-Embedding（+1pt F1、30x 慢）或 LLM 蒸馏（但用户不想在去重环节用 LLM）。
 - **输出侧再压**：98k output tokens（~62/条）要动 schema（去 `name`、数组式紧凑）→ 会碰解析与质量。
-- **去重引擎确定性**：上次试「折叠幂等」时发现 seed 窗口不一致是根因；已修，但 seed 仍是 48h 设计，
-  今后扩大窗口记得同步改 `_seed_dedup_from_db` 的 hours。
 - 日常自动：Windows 计划任务 `EconomyFinance-Cleanup` 每天 03:30。
 - `.stale` 文件清理已并入 `cleanup_artifacts`。
+- 评测集只有 2 天 336 对，阈值在上面调过 → 有轻微过拟合风险；想扩大可多标几天
+  （`analysis/README.md` 有生成方式）。
