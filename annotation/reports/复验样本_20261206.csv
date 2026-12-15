@@ -1,0 +1,21 @@
+﻿uid,date,source,title,url,importance,auto_level,rule,reason,confidence
+W001,2026-12-05,cls,国产半导体产业链能否提速？特邀行业专家全面解读AI半导体所需设备、材料,https://api3.cls.cn/share/article/2553214?os=web&sv=8.7.9&app=CailianpressWeb,2,2,行业例行/活动,命中行业词 行业，但为例行/活动,medium
+W002,2026-11-30,stcn,四川成渝：控股子公司拟向中石油四川集团采购成品油,https://www.stcn.com/article/detail/4360026.html,2,3,单个公司公告,公司名前缀 四川成渝,medium
+W003,2026-12-04,cls,"证监会就""老鼠仓""行政处罚公开征求意见 ""点炮者""也要担责",https://api3.cls.cn/share/article/2553364?os=web&sv=8.7.9&app=CailianpressWeb,2,5,国家政策,命中国家级主体 证监会 + 政策词 意见,high
+W004,2026-11-30,stcn,新亚强：涉嫌信息披露违法违规 被证监会立案,https://www.stcn.com/article/detail/4360044.html,3,3,单个公司监管,公司 新亚强 被监管处罚/立案,high
+W005,2026-12-01,eastmoney,康惠股份拟以1170万元出售方元医药 接盘方由逾九年前的卖方与其子新设,http://finance.eastmoney.com/a/202612013943323065.html,2,3,单个公司公告,命中公司公告词 新设,high
+W006,2026-12-05,jin10,美国总统特朗普：在总统任期之初，我曾提议与伊朗进行谈判，但遭到了拒绝；如今，他们却希望进行谈判。,https://www.jin10.com/flash/20261205084116746800.html,2,1,外国普通消息,美国，无政策/公司/地缘强信号,medium
+W007,2026-12-04,eastmoney,国内商品期市夜盘收盘多数下跌 能源品跌幅居前,https://finance.eastmoney.com/a/202612043948102478.html,2,1,汇总/回顾,命中汇总词 收盘，无新增事实,high
+W008,2026-12-06,jin10,金十数据12月6日讯，欧洲天然气基础设施协会公布,https://www.jin10.com/flash/20261206041407107800.html,2,4,外国地缘,欧洲 + 战争/制裁/直接影响,medium
+W009,2026-12-05,jin10,金十图示：2026年12月05日（周六）新闻联播今日要点,https://www.jin10.com/flash/20261205202154358800.html,2,1,汇总/回顾,命中汇总词 要点，无新增事实,high
+W010,2026-12-04,ths,凯撒旅业：控股股东环海湾文旅增持计划期限过半，累计增持0.77%触及5%整数倍,https://news.10jqka.com.cn/20261204/c682569165.shtml,2,3,单个公司公告,公司名前缀 凯撒旅业,medium
+W011,2026-12-06,gelonghui,全球大型养老金开始减持美国资产，资金转向欧洲和新兴市场,https://www.gelonghui.com/live/2796328,2,1,外国普通消息,美国，无政策/公司/地缘强信号,medium
+W012,2026-12-06,jin10,金十数据12月6日讯，根据国家能源局统,https://www.jin10.com/flash/20261206090646041800.html,2,2,一般新内容,未命中政策/行业/公司/汇总/假设强信号，按一般新内容,low
+W013,2026-12-01,ths,纽约可可期货价格下跌近6%,https://news.10jqka.com.cn/20261201/c682378938.shtml,2,1,外国普通消息,纽约，无政策/公司/地缘强信号,medium
+W014,2026-12-06,cls,以色列北部发生枪击事件 至少5人受伤,https://api3.cls.cn/share/article/2553949?os=web&sv=8.7.9&app=CailianpressWeb,2,1,外国普通冲突,以色列 冲突，但非主要国家/无直接传导,medium
+W015,2026-11-30,ths,*ST航图：预计年底前无法完成重整程序,https://news.10jqka.com.cn/20261130/c682372775.shtml,2,3,单个公司监管,公司 *ST航图 被监管处罚/立案,high
+W016,2026-11-30,eastmoney,英国海上贸易行动办公室：阿曼附近海域一油轮遭袭,http://finance.eastmoney.com/a/202611303943055124.html,2,4,外国地缘,英国 + 战争/制裁/直接影响,medium
+W017,2026-12-01,cls,欧洲央行就意大利银行税草案表态：净利润下降将减少留存收益,https://api3.cls.cn/share/article/2548831?os=web&sv=8.7.9&app=CailianpressWeb,2,4,外国央行,欧洲 主要央行政策/利率,medium
+W018,2026-12-04,eastmoney,11月英伟达B200现货租赁价格较半年前上涨28%,https://finance.eastmoney.com/a/202612043947729410.html,2,2,行业例行/活动,命中行业词 价格，但为例行/活动,medium
+W019,2026-12-04,gelonghui,南天信息：公司因会计核算不准确等被云南证监局责令改正并出具警示函,https://www.gelonghui.com/live/2794841,2,3,单个公司监管,公司 南天信息 被监管处罚/立案,high
+W020,2026-12-01,cls,在岸人民币兑美元较上周五夜盘收盘涨13点,https://api3.cls.cn/share/article/2548844?os=web&sv=8.7.9&app=CailianpressWeb,2,1,汇总/回顾,命中汇总词 收盘，无新增事实,high

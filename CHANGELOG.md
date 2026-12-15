@@ -1,7 +1,7 @@
 # 版本记录（CHANGELOG）
 
 > 项目：股票交易信号捕捉系统 / 财经讯息收集模块
-> 当前版本：**v0.14.0**（2026-12-15）
+> 当前版本：**v0.14.1**（2026-12-15）
 
 ## 关于版本号
 
@@ -26,6 +26,7 @@
 
 | 版本 | 日期 | 类型 | 主题 | 关键结果 |
 |------|------|------|------|----------|
+| **v0.14.1** | 2026-12-15 | 整理 | **工作区整理与文件收口** | 14个annotation成果入库；旧日志22.1→5.1MB、旧JSONL 30.3→4.7MB、清14个临时报表；删过时脚本/中间文件；99 tests |
 | **v0.14.0** | 2026-12-15 | 规则 | **Rubric v3.0：信息权重 W 唯一主判定** | W0→1…W4→5；RED独立置前；全量新canonical先评W再定importance；旧v2.0/v1.5仅fallback；99 tests |
 | **v0.13.0** | 2026-12-15 | 标准 | **重要性 Rubric v2.0 定稿与版本基线** | 影响范围优先；v1.1归档、confirm2 按v2.0重标；代码迁移另起版本 |
 | **v0.12.19** | 2026-12-15 | 权重 | 信息权重 W v0.2 训练/复核 + importance 数据对接 | 60条人工精确37/60；300教师语义学生未过；W随importance落库/出表，不改importance数值 |
@@ -169,6 +170,30 @@
 ---
 
 ## 三、详细版本记录
+
+### v0.14.1（2026-12-15）— 工作区整理与文件收口
+
+不改业务逻辑，只做文件归属、去重与清理；完整清单见 `docs/workspace-inventory.md`。
+
+- **该入库的入库**：14 个此前被 `.gitignore` 的 `annotation/` 复验成果（4 xlsx 样本、
+  4 分发包 zip、6 报告 csv/json）用 `git add -f` 纳入版本管理；README 明确标注它们是
+  v1.1 历史复验，不是当前 rubric。
+- **过时文件移除**：`git rm` 5 个 2026-10 的一次性 Excel 修复脚本
+  （`fix_excel_by_com*.ps1`、`fix_excel_columns.ps1`、`fix_excel_headers.ps1`、
+  `remove_duplicate_columns.py`）与 6 个中间语义训练文件
+  （`embeddings60/100.npz`、`teacher100_labels.json`、`build_teacher100.py`、
+  `embed_teacher100.py`、`embed60.py`）；只留最终 300 教师/60 人工数据与训练脚本。
+- **日志精简**：26 个旧日志压成 `logs/archive/logs_before_20261215.zip`（22.1→5.1MB），
+  删除 `logs/rubric_v1_*.py` 临时备份与下载日志；当前日志 1.8MB。
+- **output 精简**：删除 14 个 `_partial_`/`_locked_` 临时报表（约1.2MB）和空归档目录；
+  旧 JSONL 备份 12 文件 30.3MB→`news_jsonl_bak_20261207.zip` 4.7MB。
+- **保留运行数据**：`data/news.db`、`embedding_cache.db`、2 个 canonical 前备份 DB、
+  `output/news`/报表、`output/backup`、`output/archive/flash_test` 未删；`config.yaml`
+  含密钥继续忽略。清理 10 个 `__pycache__`/`.pytest_cache`。
+- **新增文档**：`docs/workspace-inventory.md`（tracked vs runtime、清理明细、复现入口）；
+  `README` 项目结构、`analysis/README.md`、`annotation/README.md`、
+  `analysis/info_weight/semantic/README.md`、`docs/output-layout.md` 同步。
+- **回归**：`python -m unittest discover -q` **99 tests OK**（无代码行为改动）。
 
 ### v0.14.0（2026-12-15）— Rubric v3.0：信息权重 W 成为唯一重要性主判定
 

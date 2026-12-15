@@ -1,6 +1,6 @@
 # 核心圣经（CORE BIBLE）
 
-> 最后校准：2026-12-15 · **v0.14.0** · 见 git log `v0.14.0`
+> 最后校准：2026-12-15 · **v0.14.1** · 见 git log `v0.14.1`
 > 读法：先看 §1 铁律；改代码前看 §3、§4；去重调参看 §5；发布看 §8。
 > 本文件只记**结论**，推导与实测过程在 `CHANGELOG.md` 里按版本可查。
 
@@ -351,6 +351,7 @@ git push origin vX.Y.Z
 | v0.12.19 | **信息权重 W v0.2 接入 importance 数据管线**：60条人工37/60；300教师语义学生否决；W落库/入表不改importance；95 tests |
 | v0.13.0 | **重要性 Rubric v2.0 定稿+版本基线**：影响范围优先；v1.1归档、confirm2按v2.0重标；代码迁移另起版本 |
 | v0.14.0 | **Rubric v3.0：信息权重 W 唯一主判定**：W0→1…W4→5；RED独立置前；全量新canonical先评W再定importance；旧v2.0/v1.5仅fallback；99 tests |
+| v0.14.1 | **工作区整理与文件收口**：annotation 14成果入库；日志/旧JSONL压缩；临时报表与过时脚本/中间文件精简；见 `docs/workspace-inventory.md` |
 
 ---
 

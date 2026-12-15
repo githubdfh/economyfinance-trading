@@ -79,5 +79,15 @@
 
 ## 重要性 Rubric 离线评测
 
-见 [`rubric_eval/README.md`](rubric_eval/README.md)（三套各 300 条、qwen4-max 标注；
-确认集 `type5-v1.5` 未加权 61.0% / 加权 69.2%，基线 53.3% / 57.5%）。
+见 [`rubric_eval/README.md`](rubric_eval/README.md)（四套各 300 条、qwen4-max 标注；
+确认集 `type5-v1.5` 未加权 61.0% / 70% 级历史结果；v2.0 同题重标见
+`labels_confirm2_v2_pass1.json`）。这些是 v1.1/v2.0 历史评测，**不是当前 v3.0/W 成绩**。
+
+## 信息权重 W 与当前 Rubric v3.0
+
+- [`info_weight/README.md`](info_weight/README.md)：W v0.2 规则、60 条人工复核（3 批）、
+  v0.3/v0.4 候选否决、300 条教师标签、语义学生训练实验；以及 W 接入 importance 的说明。
+- 当前标准：`docs/importance-rubric.md` **v3.0（W 唯一主判定）**；
+  W0→1…W4→5，RED 单独置前；v2.0 归档 `docs/importance-rubric-v2.0.md`。
+- 关键数据：`info_weight/human_labels_40.json`、`holdout2_results.json`、
+  `scores_all300_v02.json`、`semantic/`（训练/trace）。

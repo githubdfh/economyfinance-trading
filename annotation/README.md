@@ -1,9 +1,10 @@
 # 标注 / 复验目录
 
-> 状态：**v1.1 已归档；Rubric v2.0 于 2026-12-15 批准，迁移中**。旧校准样本、标注包和
-> 评估脚本已清理；“标注程序关闭”只适用于 v1.1 时代。v2.0 重新使用
-> `analysis/rubric_eval/` 做同题重标（见 `docs/rubric-review-20261215.md`）。
-> 本周复验清洗版 20/20 一致；当前保留定稿版、清洗版和历史测试集。
+> 状态：**v1.1 历史复验归档**。Rubric 已先后演进到 v2.0、**v3.0（信息权重 W 唯一主判定，
+> 2026-12-15）**；当前标准见 `docs/importance-rubric.md`（v2.0 归档
+> `docs/importance-rubric-v2.0.md`）。本目录只保留 2026-12-06 的 v1.1 人工复验成果与
+> 历史样本（14 个工作文件已纳入 git），**不是当前 rubric/评测入口**；当前离线评测在
+> `analysis/rubric_eval/` 与 `analysis/info_weight/`。
 
 ## 1. 当前文件
 
@@ -45,7 +46,7 @@
 
 当前状态：W002～W020 + W021 共 20 条全部复验，自动等级与人工 20/20 一致。
 
-## 3. 冻结后的 Rubric
+## 3. 冻结后的 Rubric（v1.1 历史标准，非当前）
 
 - `docs/importance-rubric.md`（v1.0，已定稿）
 - `docs/rubric-conflicts.md`（6 处冲突 + 7 条最终裁决）

@@ -39,5 +39,12 @@ annotation/packages/
 annotation/reports/*.csv
 annotation/reports/*.json
 
+# ===== annotation 历史复验成果（v0.14.1 起入库） =====
+!annotation/packages/
+!annotation/packages/*.zip
+!annotation/reports/*.csv
+!annotation/reports/*.json
+!annotation/*.xlsx
+
 # ===== 个人/非代码目录 =====
 financal statement/

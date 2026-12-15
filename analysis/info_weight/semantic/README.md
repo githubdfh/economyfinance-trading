@@ -27,4 +27,7 @@ python analysis/info_weight/semantic/train_semantic_weight.py
 ```
 
 输出 `info_weight_semantic_weights.json`（仅留档，不接入）与 `train_semantic_report.md`。
-线上 W 的调用、入库和报表对接见 `docs/information-weight-system.md` §22。
+线上 W 的调用、入库和报表对接见 `docs/information-weight-system.md` §23。
+
+> 目录已精简：只保留最终训练/评估所需的 300 条数据与 60 条人工标签；
+> 中间 teacher100 / embeddings60 / embeddings100 过程文件已移除（可由脚本重建）。

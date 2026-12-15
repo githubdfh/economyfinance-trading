@@ -2,9 +2,10 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.14.0**（2026-12-15）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v3.0：信息权重 W 唯一主判定）；v2.0 归档 [docs/importance-rubric-v2.0.md](docs/importance-rubric-v2.0.md)。复验说明见 [annotation/README.md](annotation/README.md)，离线评测见 [analysis/rubric_eval/README.md](analysis/rubric_eval/README.md)。
+> 当前版本：**v0.14.1**（2026-12-15）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v3.0：信息权重 W 唯一主判定）；v2.0 归档 [docs/importance-rubric-v2.0.md](docs/importance-rubric-v2.0.md)。复验说明见 [annotation/README.md](annotation/README.md)，离线评测见 [analysis/rubric_eval/README.md](analysis/rubric_eval/README.md)。
 
 > 长期维护先读 [docs/core-bible.md](docs/core-bible.md)：铁律、坑位清单、性能账本、发布流程。
+> 文件归属/清理记录：[docs/workspace-inventory.md](docs/workspace-inventory.md)（v0.14.1）。
 
 ## 功能特性
 
@@ -29,52 +30,47 @@
 
 ```
 stock-signal-system/
-├── config.yaml             # 全局配置
-├── requirements.txt        # Python 依赖
-├── CHANGELOG.md            # 版本与构筑优化记录
+├── config.example.yaml     # 配置模板（config.yaml 含密钥，本地忽略）
+├── requirements.txt         # Python 依赖
+├── CHANGELOG.md             # 版本与构筑优化记录
 ├── docs/
-│   └── importance-rubric.md # 重要性分级 rubric
-├── annotation/             # Rubric 测试集与查验脚本
-├── prompts/                # LLM 分析 prompt（财经分析 overlay）
-├── run_complete.py         # 启动入口：抓取 + LLM 分析 + 报表（不输出重要性列）
-├── run_incomplete.py       # 启动入口：仅抓取（保留重要性列）
-├── run_significant.py      # 启动入口：只保留 >=3 星重要资讯
-├── test_sources.py         # 单源测试
-├── test_importance.py      # 重要性规则单测
-├── test_exchange_calendar.py # 交易所休市日历单测
-├── test_benefit_analyzer.py # 财经 prompt/受益标的清洗单测
-├── query_db.py             # 数据查询
-├── scheduler.py            # 核心调度器
+│   ├── importance-rubric.md           # 当前 Rubric v3.0（W 唯一主判定）
+│   ├── importance-rubric-v2.0.md      # v2.0 归档
+│   ├── importance-rubric-v1.1.md      # v1.1 归档
+│   ├── information-weight-system.md   # W 规则、实验与 §23 对接
+│   ├── core-bible.md                  # 铁律/坑位/发布流程
+│   └── rubric-review-20261215.md      # v2.0 决策记录
+├── annotation/              # v1.1 历史人工复验成果（非当前评测）
+├── analysis/
+│   ├── rubric_eval/         # 重要性 v1.5/v2.0 历史评测
+│   └── info_weight/         # W 人类复核、300教师标签、语义学生实验
+├── prompts/                 # LLM 分析 prompt（财经分析 overlay）
+├── run_complete.py          # 完整版：抓取 + W rubric + LLM 利好分析 + 报表
+├── run_incomplete.py        # 仅抓取；W rubric 标重要性
+├── run_significant.py       # 只保留 >=3 星（即 W≥W2）
+├── run_today_window.py      # 今日窗口
+├── scheduler.py             # 核心调度器（含 W-rubric 判定）
 ├── models/
-│   └── news_item.py        # 统一消息模型
+│   └── news_item.py         # 统一消息模型（含 importance_band/W 字段）
 ├── spiders/
-│   ├── base.py             # 爬虫基类
-│   ├── jin10.py            # 金十数据
-│   ├── cls.py              # 财联社
-│   ├── eastmoney.py        # 东方财富
-│   ├── gelonghui.py        # 格隆汇
-│   ├── ths.py              # 同花顺
-│   └── stcn.py             # 证券时报
+│   └── ...                 # 6 大信源（金十/财联社/东方财富/格隆汇/同花顺/证券时报）
 ├── storage/
 │   ├── sqlite_storage.py   # SQLite 存储
 │   └── json_storage.py     # JSON 文件存储
 ├── utils/
-│   ├── config.py           # 配置加载
-│   ├── logger.py           # 日志配置
-│   ├── http_client.py      # HTTP 客户端（带重试/UA轮换）
-│   ├── time_parser.py      # 时间解析
-│   ├── importance.py       # 重要性规则/标签/颜色
-│   ├── content_filter.py   # VIP/付费/不可读过滤
-│   ├── exchange_calendar.py # 交易所/法定节假日休市日历
-│   ├── dedup.py            # 去重/多平台折叠引擎
-│   ├── dedupe_jsonl.py     # JSONL 归档去重工具
-│   └── backfill_importance.py  # 历史重要性依据回填
-├── data/                   # SQLite 数据库目录
-├── logs/                   # 日志目录
+│   ├── importance_rubric.py  # W→importance 映射、RED排序
+│   ├── information_weight.py # W prompt/公式/闸门
+│   ├── information_weight_shadow.py # W 评分器（兼容旧类名）
+│   ├── rubric_v1.py          # 旧 v1.5 规则（仅 W 失败 fallback）
+│   ├── dedup.py              # 去重/多平台折叠引擎
+│   └── ...                   # 其余抓取/过滤/存储/日历工具
+├── scripts/                # 定时清理脚本
+├── data/                   # SQLite 数据库（news.db 等运行数据，忽略）
+├── logs/                   # 日志与旧日志归档（忽略）
 └── output/
-    ├── news/               # JSONL 归档目录
+    ├── news/               # JSONL 归档（全量）
     ├── incomplete/         # 全量/分类 Excel（含重要性列）
-    ├── significant/        # 重要性 >=3 的 Excel
+    ├── significant/        # importance >=3 的 Excel
     └── complete/
         ├── raw/            # LLM 未处理结果
         └── processed/      # LLM 过滤后结果
