@@ -140,6 +140,7 @@ class _Record:
     doc_tf: dict = None
     doc_grams: frozenset = frozenset()
     tokens: frozenset = frozenset()
+    title_tokens: frozenset = frozenset()
 
 
 class DedupEngine:
@@ -157,7 +158,8 @@ class DedupEngine:
         title_threshold: float = 0.85,
         content_threshold: float = 0.80,
         fuzzy: bool = True,
-        topic_threshold: float = 0.22,
+        topic_threshold: float = 0.30,
+        topic_title_threshold: float = 0.22,
     ):
         self.max_size = max_size
         self.window = float(window_hours) * 3600
@@ -165,6 +167,7 @@ class DedupEngine:
         self.content_threshold = content_threshold
         self.fuzzy = fuzzy
         self.topic_threshold = topic_threshold
+        self.topic_title_threshold = topic_title_threshold
 
         self._recent: Deque[_Record] = deque()
         self._hash_map: Dict[str, _Record] = {}
@@ -242,6 +245,9 @@ class DedupEngine:
             rec.tokens = rec.tokens | toks
             for tok in toks:
                 self._token_index.setdefault(tok, set()).add(rec)
+        title_toks = _ascii_tokens(item.title or "")
+        if title_toks:
+            rec.title_tokens = rec.title_tokens | title_toks
 
     def _find_topic_similar(self, item: NewsItem) -> Optional[_Record]:
         """同一事件、措辞完全不同的重复：罕见英文词做候选 + 全文 TF-IDF 余弦。
@@ -272,6 +278,7 @@ class DedupEngine:
             return None
         ts = item.publish_time or item.fetch_time or time.time()
         numbers = extract_numbers(item.title)
+        title_tokens = _ascii_tokens(item.title or "")
 
         for rec in sorted(candidates, key=lambda r: r.order, reverse=True):
             if abs(rec.ts - ts) > self.window or not rec.doc_tf:
@@ -288,7 +295,15 @@ class DedupEngine:
             if rec_norm_sq <= 0:
                 continue
             cos = dot / (item_norm * math.sqrt(rec_norm_sq))
-            if cos >= self.topic_threshold:
+            # 双阈值：余弦 >= topic_threshold 直接收；余弦落在
+            # [topic_title_threshold, topic_threshold) 时，要求双方标题
+            # 都含同一个罕见英文词（如 Skydive）才收 —— 短讯/改写标题的
+            # 余弦天然偏低，但标题里顶着 event token，是强信号。
+            title_hit = bool(title_tokens & rec.title_tokens)
+            threshold = (
+                self.topic_title_threshold if title_hit else self.topic_threshold
+            )
+            if cos >= threshold:
                 self.last_topic_cos = cos
                 return rec
         return None
@@ -370,6 +385,7 @@ class DedupEngine:
         rec.doc_tf = counts
         rec.doc_grams = frozenset(counts)
         rec.tokens = _ascii_tokens(text)
+        rec.title_tokens = _ascii_tokens(item.title or "")
         for g in rec.doc_grams:
             self._df[g] = self._df.get(g, 0) + 1
         for tok in rec.tokens:

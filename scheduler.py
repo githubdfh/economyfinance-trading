@@ -62,7 +62,8 @@ class SignalCollector:
             title_threshold=fold_cfg.get("title_threshold", 0.85),
             content_threshold=fold_cfg.get("content_threshold", 0.80),
             fuzzy=fold_cfg.get("fuzzy", True),
-            topic_threshold=float(fold_cfg.get("topic_threshold", 0.22)),
+            topic_threshold=float(fold_cfg.get("topic_threshold", 0.30)),
+            topic_title_threshold=float(fold_cfg.get("topic_title_threshold", 0.22)),
         )
 
         # 存储
