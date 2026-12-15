@@ -3,23 +3,24 @@
 > 仅离线评测；线上 `utils/rubric_v1.py` 仍不调用 LLM。
 > 数据来自 `data/news.db`（2026-12-01 之后），并排除 `annotation/` 里 40 条已有 URL。
 
-## 数据集（三套，互不相交，各 300 条）
+## 数据集（四套，互不相交，各 300 条）
 
 | 文件 | seed | 用途 | 标注 |
 |---|---:|---|---|
 | `rubric_eval_1215.json` + `labels_final.json` | 20261215 | 调参集 1 | qwen4-max 三遍，含 17 条争议裁决 |
 | `rubric_eval_fresh_1215.json` + `labels_fresh_pass1.json` | 20261216 | 调参集 2 | qwen4-max 单遍 |
-| `rubric_eval_confirm_1215.json` + `labels_confirm_pass1.json` | 20261217 | 确认集 | qwen4-max 单遍；**规则改完后才首次评测** |
+| `rubric_eval_confirm_1215.json` + `labels_confirm_pass1.json` | 20261217 | 阶段确认（规则；后也用于语义方案比较） | qwen4-max 单遍 |
+| `rubric_eval_confirm2_1215.json` + `labels_confirm2_pass1.json` | 20261218 | **最终盲测（方案冻结后唯一一次）** | qwen4-max 单遍 |
 
 - 抽样：按当时 `rubric_v1` 的预测等级分层，固定配额 L1=80 / L2=70 / L3=70 / L4=45 / L5=35；
-  universe 为 20,594 → 20,294 → 19,994 条（逐套排除前面的评测集 `db_id`）。
+  universe 为 20,594 → 20,294 → 19,994 → 19,694 条（逐套排除前面的评测集 `db_id`）。
 - `content` 取正文前 500 字，与 `rubric_v1.classify` 的窗口一致。
 - 第一条集里的 `split` (dev/holdout) 在调参中也先后被使用，**不能当独立 holdout**。
 - 标注输入只有标题+正文，不给模型看自动等级。system prompt 内嵌
   `docs/importance-rubric.md` 全文（`label_eval.py`，model=qwen4-max，`prompt_sha=689e560b6a0ee9ed`）。
 - 第一套的 pass1/pass2 完全一致 283/300（94.3%）；17 条争议用 pass3 取多数（16 条，
   另有 1 条三方各异取 pass1）。fresh/confirm 只跑了一遍，没有二次裁决。
-- 五遍调用的估算成本合计约 **¥11.1**（按 config 的 qwen4-max 单价）。
+- 多轮调用的估算成本合计约 **¥13.8**（按 config 的 qwen4-max 单价）。
 
 ## 主要指标
 
@@ -31,14 +32,17 @@
 |---|---|---:|---:|---:|---:|
 | tune1 (300) | 调参 1 | 49.7% | 60.0% | 93.0% | 92.9% |
 | fresh (300) | 调参 2 | 58.3% | 61.0% | 65.0% | 64.7% |
-| **confirm (300)** | **独立确认** | **53.3%** | **57.5%** | **61.0%** | **69.2%** |
+| confirm (300) | 阶段确认（规则） | 53.3% | 57.5% | 61.0% | 69.2% |
+| **confirm2 (300)** | **最终盲测** | **55.7%** | **62.6%** | **62.7%** | **67.9%** |
 
 **结论要写粗体：tune1 的 93% 是样本内成绩（它和 fresh 都已被用于改规则），不能对外宣称。**
-唯一可作为本次泛化成绩的是 confirm 的 **加权 69.2%**（基线 57.5%，+11.7pt）。
-confirm 的未加权准确率 61.0%、±1 星率 80.7%；按层分 P/R/F1 如下：
+规则 v1.5 的最终盲测是 confirm2：**未加权 62.7% / 加权 67.9%**
+（v1.4 基线 55.7% / 62.6%）。打开语义校准后 confirm2 为 **76.0% / 81.6%**
+（相对规则 +13.3 / +13.7pt，相对基线 +20.3 / +19.0pt）。
+阶段 confirm 的未加权 61.0%、±1 星率 80.7%，按层分 P/R/F1 如下（用来看错误形态）：
 
-> 注：confirm 在规则 v1.5 阶段未参与改规则；后来比较语义校准方案时也读了它的分数，
-> 因此语义模型的 confirm 数字是 exploratory，严格泛化还需要再建一套全新确认集。
+> 注：confirm 在规则 v1.5 阶段未参与改规则，但后来比较语义方案时读了它的分数；
+> confirm2 在方案冻结后才建，没用于任何选型，是本次最终盲测。
 
 | 真实等级 | 支持 | P | R | F1 |
 |---:|---:|---:|---:|---:|
@@ -75,7 +79,7 @@ confirm 的未加权准确率 61.0%、±1 星率 80.7%；按层分 P/R/F1 如下
   规则对“没有显式发文动作的政策部署”“行业供需综述”“公司产品发布”等仍覆盖不足。
 - 没有改 `docs/importance-rubric.md` 的定稿标准文本，只修了实现与评测。
 
-## 可选语义校准（已实现，默认关闭）
+## 语义校准（已实现，本地 config.yaml 已开启）
 
 规则到 69.2% 后继续上探的阻力最小路径：不重写规则，不接在线 LLM，把三套 LLM 标注
 当训练数据，做一个本地 embedding 的逻辑回归校准器。
@@ -91,16 +95,25 @@ confirm 的未加权准确率 61.0%、±1 星率 80.7%；按层分 P/R/F1 如下
 - 线上入口 `utils/rubric_semantic.py` → `SemanticRubric.classify(title, content, rule_level)`；
   `scheduler.py` 仅在 `importance_rubric.semantic.enabled: true` 时启用，失败/缺模型自动
   退回规则。`config.example.yaml` 已给配置块（默认 false）。
-- 代价：Qwen3 本地模型 1.1GB，约 0.4s/条；bge 可命中已有缓存。纯规则仍是最快路径。
+- 速度：冷启动逐条实际约 **0.78s/条**（Qwen3 1.1GB；bge 可命中已有缓存）。
+  `importance_floor<=1` 时 scheduler 把语义评分延后到语言过滤 + 去重之后：
+  最近一次抓取 2100 条中只有 61 条新 canonical 需要（约 48s，而逐条 2100 条约 27min）。
+  纯规则仍是最快路径。
 - 复现：`python analysis/rubric_eval/train_semantic.py --cross-val`
 
 ## 复现
 
 ```powershell
-# 已有评测直接重算
+# 规则 v1.5 在最终盲测上的重算
 python analysis/rubric_eval/evaluate_eval.py --split all \
-  --eval analysis/rubric_eval/rubric_eval_confirm_1215.json \
-  --labels analysis/rubric_eval/labels_confirm_pass1.json --show-errors 0
+  --eval analysis/rubric_eval/rubric_eval_confirm2_1215.json \
+  --labels analysis/rubric_eval/labels_confirm2_pass1.json --show-errors 0
+
+# 规则 + 语义校准
+python analysis/rubric_eval/evaluate_semantic.py \
+  --eval analysis/rubric_eval/rubric_eval_confirm2_1215.json \
+  --labels analysis/rubric_eval/labels_confirm2_pass1.json \
+  --json-out analysis/rubric_eval/eval_confirm2_semantic.json
 
 # 重建一套（排除已有集）
 python analysis/rubric_eval/build_eval.py --seed 20261218 --out analysis/rubric_eval/new.json \

@@ -297,23 +297,19 @@ class SignalCollector:
         item.content_hash = item._calc_hash()
 
         # 统一使用最终 Rubric v1.0 重算重要性，避免各源旧字段映射只剩 2/3/4 星
+        semantic_pending = False
         try:
             decision = rubric_classify(item.title, item.content)
-            if self.rubric_semantic is not None:
-                try:
-                    semantic = self.rubric_semantic.classify(
-                        item.title, item.content, rule_level=decision.level
-                    )
-                    if semantic is not None:
-                        decision = semantic
-                    else:
-                        logger.warning("[重要性] 语义校准无结果，后续退回规则")
-                        self.rubric_semantic = None
-                except Exception as e:
-                    logger.warning(f"[重要性] 语义校准失败，本轮退回规则: {e}")
-                    self.rubric_semantic = None
+            # 需要 importance_floor 先筛的配置：语义必须现在算，否则会漏掉升星。
+            if self.rubric_semantic is not None and self.importance_floor > 1:
+                decision = self._apply_semantic(item, decision)
             item.importance = decision.level
             item.importance_reason = f"rubric_v1 {decision.rule}：{decision.reason}"
+            # floor=1 时延后到「语言过滤 + 去重」之后：一次 2000 条抓取里通常只有
+            # 几十条新 canonical 需要语义，避免给 2000 条重复稿都跑 Qwen3。
+            semantic_pending = (
+                self.rubric_semantic is not None and self.importance_floor <= 1
+            )
         except Exception as e:
             logger.debug(f"[重要性] Rubric 计算失败，保留源字段: {e}")
 
@@ -350,6 +346,11 @@ class SignalCollector:
 
         # 通过本次去重检查的条数（注意：跨运行重复的稿子也会走到这里）
         self.stats["total_new"] += 1
+
+        if semantic_pending:
+            decision = self._apply_semantic(item, decision)
+            item.importance = decision.level
+            item.importance_reason = f"rubric_v1 {decision.rule}：{decision.reason}"
 
         # 存储
         stored = False
@@ -408,6 +409,21 @@ class SignalCollector:
         output_cfg = self.config.get("output", {})
         if output_cfg.get("console", True):
             self._print_news(item)
+
+    def _apply_semantic(self, item, decision):
+        """用可选语义校准替换规则 decision；失败/无结果时原样返回并关闭功能。"""
+        try:
+            semantic = self.rubric_semantic.classify(
+                item.title, item.content, rule_level=decision.level
+            )
+            if semantic is not None:
+                return semantic
+            logger.warning("[重要性] 语义校准无结果，后续退回规则")
+            self.rubric_semantic = None
+        except Exception as e:
+            logger.warning(f"[重要性] 语义校准失败，本轮退回规则: {e}")
+            self.rubric_semantic = None
+        return decision
 
     async def _fold_duplicate(self, canonical: NewsItem, duplicate: NewsItem) -> bool:
         """
