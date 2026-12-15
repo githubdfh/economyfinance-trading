@@ -21,6 +21,8 @@
 | `holdout_review_20.xlsx` / `build_holdout_review.py` | 空白 holdout 盲评模板（先给W，再看模型对照） |
 | `holdout_review_20_reviewed.xlsx` | 用户已完成的盲评（20/20）；2026-12-15 |
 | `holdout_summary.md` / `holdout_results.json` / `analyze_holdout.py` | holdout 对比：v0.3 被否决 |
+| `human_labels_40.json` / `build_labels_40.py` | dev20+holdout20 合并的人工 W 标签（含备注/维度） |
+| `error_analysis_40.md` | 40条误差分析：12条不一致、权重/阈值天花板、待澄清的W3规则 |
 | `report_pilot.py` | 复算分布、v2 交叉表、Spearman、一致性和权重敏感性 |
 | `review_pack_20.xlsx` | **空白复核模板**（换行/列宽/行高/下拉/冻结）；全部 W2/W3 + 4条W1 +4条W0 |
 | `review_pack_20_reviewed.xlsx` | 用户已填的复核表（20/20，已补 R291）；2026-12-15 |
@@ -93,6 +95,10 @@ Spearman(v2)=0.66；与上一版清洁结果相比 W 带 51/60 一致、Spearman
 - v0.2 两次人工复核（dev 15/20、holdout 13/20）合计 28/40=70%，±1 档 39/40；
   **W带精确一致仍不稳，只能 shadow 参考**。不再据这20条 holdout 调参；若继续，
   需另取新样本并重新检验。
+- **40条误差分析**：12条不一致中10条模型判低、2条判高；模型 W2 16 vs用户12、
+  W3 1 vs用户6。权重5%网格和阈值搜索的样本内精确率都超不过28/40；同维度
+  R133/R187 用户给W2/W3、同维度 R192/R140 用户W3/W2 → 是语义/类别缺口，不是权重。
+  详见 `error_analysis_40.md`；下一步先请用户澄清 W3 的类别规则，再谈 v0.4。
 
 ## 复现
 

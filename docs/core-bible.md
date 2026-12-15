@@ -449,6 +449,10 @@ git push origin vX.Y.Z
   （±1档均20/20；quadratic kappa .764 vs .629）。v0.3 在 holdout 改3条（R133/R289/R270）
   全错、修复 dev 分歧0/7 → **废弃 v0.3，保持 v0.2 shadow**。v0.2 两次核对
   28/40=70% 完全一致、39/40 ±1档；带级精确一致仍不稳，只作参考，不回写 importance。
+- **40条误差分析**：12错中10错为模型判低（W2 16 vs用户12、W3 1 vs用户6）；5%权重
+  网格/阈值搜索样本内精确率仍≤28/40；同维度 R133/R187 用户W2/W3、R192/R140
+  用户W3/W2 → 是“顶层战略/基础制度”类别缺口，不是权重。下一步先澄清W3规则，
+  不再据40条调参；详见 `analysis/info_weight/error_analysis_40.md`。
 - 仍未上线：`utils/information_weight.py` 已抽出共享核心 + 8 个 core 单测 +
   4 个 shadow 单测（90 tests OK），
   scheduler 已可 shadow 调用（`information_weight.enabled` 默认 false；只写
