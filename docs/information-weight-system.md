@@ -425,6 +425,6 @@ n=20 单复核人不足以拟合权重；这 20 条作为 dev 集，不能当 ho
   其中 7 条未复核（R190/R178/R194/R195 上调，R298 上调，R016/R152 下调），
   需防漂移。与 v2 importance 的 Spearman .65（v0.2 .66）。
 - **结论：候选未切 shadow/生产。** 这 20 条是 dev 集（锚点是看它写的）。
-  未复核的剩余40条全是v0.2 W0/W1，只能测低档漂移；要测 W2/W3 主边界，需从
-  confirm2 未入60的240条另抽 holdout 同日评 v0.2/v0.3 再人工复核。细节见
+  已从 confirm2 未入60的240条另抽 20 条 holdout（v2=4:10,3:5,2:3,1:2），
+  v0.2/v0.3 均已完成评分，`holdout_review_20.xlsx` 待用户盲评。细节见
   `analysis/info_weight/v03_candidate_report.md`。

@@ -1,0 +1,403 @@
+{
+  "meta": {
+    "pass": "holdout20_v02",
+    "model": "qwen4-max",
+    "temperature": 0.0,
+    "prompt_sha": "c8461f29934f61f1",
+    "rubric_version": "v0.2",
+    "addendum_file": "",
+    "input_file": "analysis/info_weight/weight_holdout_20.json",
+    "key_source": "QWEN_TOKEN_PLAN_API_KEY",
+    "usage": {
+      "calls": 4,
+      "prompt_tokens": 25291,
+      "completion_tokens": 1662
+    },
+    "scored": 20,
+    "elapsed_sec": 9.6,
+    "missing_uid": [],
+    "estimated_cost": 0.3028
+  },
+  "scores": {
+    "R017": {
+      "p": 0,
+      "m": 2,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "6周国债得标利率4.13%较前值微降，属短端货币市场例行数据，无行业企业传导，日内噪声。",
+      "weight": {
+        "base": 7.5,
+        "raw_w": 7.5,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R202": {
+      "p": 1,
+      "m": 0,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "俄方澄清事故在非核场地并有伤亡，仅单一表态，无价格量成本变量，一次性事件。",
+      "weight": {
+        "base": 7.5,
+        "raw_w": 7.5,
+        "band": "W0",
+        "personal_fit_k": 1
+      }
+    },
+    "R250": {
+      "p": 0,
+      "m": 2,
+      "i": 2,
+      "f": 0,
+      "d": 2,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "统计局公布投资同比降8.9%、知识产权投资增9.4%，指向资本开支需求收缩与结构切换，官方数据但无企业落点。",
+      "weight": {
+        "base": 22.5,
+        "raw_w": 22.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R206": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": false,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "纯股指期货行情波动，无新增可验证事实与传导机制，不进长期判断。",
+      "weight": {
+        "base": 0.0,
+        "raw_w": 0.0,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R127": {
+      "p": 1,
+      "m": 0,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "市长称基辅遭导弹袭击，战事延续中的单次事件，未改变规则或供需变量，无可量化微观锚点。",
+      "weight": {
+        "base": 7.5,
+        "raw_w": 7.5,
+        "band": "W0",
+        "personal_fit_k": 1
+      }
+    },
+    "R074": {
+      "p": 0,
+      "m": 0,
+      "i": 1,
+      "f": 1,
+      "d": 1,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "校企联合实验室揭牌属合作表态，无投入、产出或成本数据，难落到单位经济，故微观与耐久均低。",
+      "weight": {
+        "base": 13.8,
+        "raw_w": 13.8,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R273": {
+      "p": 1,
+      "m": 0,
+      "i": 0,
+      "f": 1,
+      "d": 1,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": true,
+      "why": "证监会立案实控人违规减持，触发诚信红旗先调查；未涉经营，公司现金流影响暂不明。",
+      "weight": {
+        "base": 16.2,
+        "raw_w": 16.2,
+        "band": "RED",
+        "personal_fit_k": 2
+      }
+    },
+    "R270": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 2,
+      "d": 0,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "和解付款1196万在已计提负债内，仅一次性冲回小幅利润，不改长期盈余与ROIC。",
+      "weight": {
+        "base": 12.5,
+        "raw_w": 12.5,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R102": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 1,
+      "d": 0,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "回购公告披露流通股东加仓，属筹码结构变化，非经营变量，对内在价值无传导。",
+      "weight": {
+        "base": 6.2,
+        "raw_w": 6.2,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R054": {
+      "p": 1,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "官网保留6.4万套件待推出、销售称将开通，若落地增软件高毛利收入；仍属转述待证实。",
+      "weight": {
+        "base": 35.0,
+        "raw_w": 35.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R193": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "协会发布保荐执业规范并备案施行，约束投行合规成本与准入，属行业级规则，未及具体券商现金流。",
+      "weight": {
+        "base": 38.8,
+        "raw_w": 38.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R289": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 2,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "工信部通知规范IDC及云算力计费合规，影响运营商计费系统与用户权益，方向明确但幅度未量化。",
+      "weight": {
+        "base": 36.2,
+        "raw_w": 36.2,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R059": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 1,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "知情人士称15家支付机构暂停新增收单商户15-30天，短期交易量受损，来源单一且期限短。",
+      "weight": {
+        "base": 40.0,
+        "raw_w": 40.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R177": {
+      "p": 2,
+      "m": 2,
+      "i": 1,
+      "f": 0,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "澳洲联储售金约36吨、基准权重定10%，改变储备配置与黄金边际需求，无企业落点，单一转述。",
+      "weight": {
+        "base": 32.5,
+        "raw_w": 32.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R094": {
+      "p": 0,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "日经称HDD成交价环比涨一成、连涨七季，AI数据中心挤占供给，厂商量价改善但为单一媒体数据。",
+      "weight": {
+        "base": 27.5,
+        "raw_w": 27.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R163": {
+      "p": 0,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 1,
+      "e": 1,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "现货价两周跌20%有具体报价，反映需求弱与去库存，压模组厂售价毛利；但现货波动短、单一媒体转述，故I2F1D1E1。",
+      "weight": {
+        "base": 18.8,
+        "raw_w": 18.8,
+        "band": "W1",
+        "personal_fit_k": 3
+      }
+    },
+    "R133": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "协会执业规范即日施行，抬高保代核查合规成本、约束投行执业质量；属行业自律规则非分配重构，无量化经营变量，故P2I2F1D3。",
+      "weight": {
+        "base": 38.8,
+        "raw_w": 38.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R187": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "两部委正式办法设股票管理费0.8%上限，直接压缩社保委托管理人费率收入，改变买方议价权；范围限社保委托，2027年生效故D3E3。",
+      "weight": {
+        "base": 38.8,
+        "raw_w": 38.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R064": {
+      "p": 2,
+      "m": 1,
+      "i": 2,
+      "f": 2,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "港交所宣布拟推人民币实物交割金期货，增交易所合约量与离岸人民币工具；仍待监管批准且2027年落地，故P2M1I2F2E2。",
+      "weight": {
+        "base": 48.8,
+        "raw_w": 48.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R156": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "近百项航空器国标已发布，统一验证口径降供应链交易成本、利国产配套；但无具体标准清单与企业成本数据，仅记者转述故E1F1。",
+      "weight": {
+        "base": 38.8,
+        "raw_w": 38.8,
+        "band": "W1",
+        "personal_fit_k": 1
+      }
+    }
+  }
+}

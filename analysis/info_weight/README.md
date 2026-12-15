@@ -16,6 +16,9 @@
 | `prompt_v03_addendum.txt` | v0.3 候选锚点（只改 A 新闻主体/B 中央战略/C 官方回应；不改权重/阈值） |
 | `scores_pilot_v03_candidate.json` | v0.3 候选在 60 条 clean pilot 上的评分；**未上线** |
 | `v03_candidate_report.md` | v0.3 对照：人工一致率、改带清单、残差与漂移 |
+| `weight_holdout_20.json` / `build_holdout.py` | 从 confirm2 未入60的240条抽的新 holdout（v2=4:10,3:5,2:3,1:2，seed 20261219） |
+| `scores_holdout20_v02.json` / `_v03.json` | v0.2、v0.3 对 holdout 的独立评分 |
+| `holdout_review_20.xlsx` / `build_holdout_review.py` | **待用户盲评**的 holdout 工作簿（先给W，再看模型对照） |
 | `report_pilot.py` | 复算分布、v2 交叉表、Spearman、一致性和权重敏感性 |
 | `review_pack_20.xlsx` | **空白复核模板**（换行/列宽/行高/下拉/冻结）；全部 W2/W3 + 4条W1 +4条W0 |
 | `review_pack_20_reviewed.xlsx` | 用户已填的复核表（20/20，已补 R291）；2026-12-15 |
@@ -83,9 +86,9 @@ Spearman(v2)=0.66；与上一版清洁结果相比 W 带 51/60 一致、Spearman
   shadow 只写 `output/information_weight/weights_YYYYMMDD.jsonl`，完全不改
   importance/筛选/排序；**本地 config.yaml 已开启**（max_items=50），example 默认 false。
   跨运行缓存 `use_cache: true` 按 `title+content[:500]` 复用；重跑不重复计费。
-- 下一步：冻结 v0.3 候选。未复核的剩余40条全是 v0.2 的 W0/W1，只能抽20条测
-  “低档是否乱升”的漂移；要检验 W2/W3 主边界，需从 confirm2 未入60的240条抽新
-  holdout 样本（同日评 v0.2/v0.3）。通过后才谈切 shadow；不据 n=20 拟合权重。
+- 下一步：冻结 v0.3 候选。已从 confirm2 未入60的240条抽好20条 holdout 并完成
+  v0.2/v0.3 双评分（`holdout_review_20.xlsx` 待用户盲评）。剩余未复核的40条全是
+  v0.2 W0/W1，可另测低档漂移；通过后才谈切 shadow；不据 n=20 拟合权重。
 
 ## 复现
 
