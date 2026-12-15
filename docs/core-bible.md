@@ -8,7 +8,7 @@
 
 ## 1. 铁律（违反会出事）
 
-1. **先测再改**。`python -m unittest discover` 78 项，全绿才能提交。
+1. **先测再改**。`python -m unittest discover` 86 项，全绿才能提交。
    改代码前先 read 文件，不要凭记忆写。
 2. **发布 = 五件事**：CHANGELOG（顶部版本行 + 总览表 + 详细段）、README 版本行、
    commit、push、tag + GitHub Release。缺一不算发布。
@@ -54,7 +54,7 @@
 | 版本 | **v0.12.18**（2026-12-15） |
 | 入口 | `run_complete.py`（抓取+LLM+导出）、`run_incomplete.py`、`run_significant.py` |
 | 自定义窗口 | `run_today_window.py`（今日 00:00 → now） |
-| 测试 | `python -m unittest discover`（78 项） |
+| 测试 | `python -m unittest discover`（86 项） |
 | 评测集 | `analysis/`（336 对 LLM 标注，见 `analysis/README.md`） |
 | 本地 embedding 模型 | fastembed 缓存 + 可选 `%FIN_WORKSPACE%\models\Qwen3-Embedding-0.6B-onnx` |
 
@@ -271,7 +271,7 @@ python run_complete.py                        # 默认窗口
 python run_complete.py --reanalyze-hours 24   # 从 DB 回填 N 小时（不抓取）
 python run_today_window.py                    # 今日 00:00 → now
 python -m utils.cleanup_artifacts --dir output --days 7 --apply
-python -m unittest discover -q                # 78 tests
+python -m unittest discover -q                # 86 tests
 ```
 
 ---
@@ -310,7 +310,7 @@ python -m unittest discover -q                # 78 tests
 
 ```powershell
 # 1) 测试
-python -m unittest discover -q          # 78 tests OK
+python -m unittest discover -q          # 86 tests OK
 # 2) 文档：CHANGELOG 顶部版本行 + 总览表 + 详细段；README 版本行
 # 3) 提交并 push（失败重试，GitHub 会抽风）
 git add -A
@@ -347,7 +347,7 @@ git push origin vX.Y.Z
 | v0.12.15 | **本地 embedding**（bge-small-zh，fastembed ONNX，sqlite 缓存）+ 0.82 兜底 → R .853→.895 |
 | v0.12.16 | cross-encoder reranker（bge-reranker-v2-m3-int8）评测：无提升，不采用 |
 | v0.12.17 | Qwen3-Embedding-0.6B 评测（F1 .922→.933，但 30x 慢）；`EmbeddingStore.model_path` 支持本地模型 |
-| v0.12.18 | **重要性 Rubric v1.5**：4×300 独立 LLM 评测；最终盲测 55.7%→62.7%→76.0%（未加权）；78 tests |
+| v0.12.18 | **重要性 Rubric v1.5**：4×300 独立 LLM 评测；最终盲测 55.7%→62.7%→76.0%（未加权）；86 tests |
 
 ---
 
@@ -382,7 +382,7 @@ git push origin vX.Y.Z
   地方政策/目标价/纯行情等各自收紧。
 - 原 20 条人工复验 18/20：W008（欧洲天然气储备）、W017（欧洲央行银行税草案
   表态）降到 1，与新 LLM 标注边界冲突；没有改定稿标准文本。
-- 回归：`python -m unittest discover -q` **78 tests OK**（9 个 Rubric 边界 +
+- 回归：`python -m unittest discover -q` **86 tests OK**（9 个 Rubric 边界 +
   3 个语义校准/调度集成用例）。
 - **语义校准器**：`utils/rubric_semantic.py` +
   `analysis/rubric_eval/train_semantic.py`；bge 512d + Qwen3 1024d 拼接，numpy
@@ -409,7 +409,7 @@ git push origin vX.Y.Z
 - **现行 type5-v1.5 按 v1.1 实现，尚未迁移**；用 v2 标签重评旧模型明显掉分
   （规则+语义 未加权 62.0% / 加权 71.5%），不能把旧标签当 v2 gold。
 - 下一步：其余 900 条按 v2 重标 → 用 v2 标签重训/重评规则与语义校准 → 新盲测过线才切线上；
-  在切换前线上仍是 `type5-v1.5 + 语义校准`。测试仍 78 tests OK。
+在切换前线上仍是 `type5-v1.5 + 语义校准`。测试仍 86 tests OK。
 
 ---
 
@@ -426,9 +426,12 @@ git push origin vX.Y.Z
   E 只做证据闸门/置信，**能力圈 K 是个人变量，不进入通用 W**。
   W 带：W4≥75 / W3≥55 / W2≥35 / W1≥15 / W0；低 E/D 封 W1、无微观锚点封 W2、
   red flag 单列不排序。
-- 60 条 pilot（confirm2 v2 标签每级 12 条，qwen4-max）：
-  v0.1 的 E×K 双乘数把 54/60 压成 W0（最高 28.8）；v0.2 后 W0 18 / W1 26 / W2 14 /
-  W3 2 / W4 0，与 v2 importance Spearman 0.67，两轴相关但不等同。
-- 第二遍（temp .3，稍微不同的 prompt）W 带一致 93.3%、Spearman .93、top10 重叠 8/10；
-  四种权重先验的秩相关 .93–.99 —— 排序不是权重刀尖巧合。
-- 仍未上线：只是离线打样；尚无人工一致性/行情验证。`analysis/info_weight/` 有全部产物。
+- v0.1 的 E×K 双乘数把 54/60 压成 W0；v0.2 改为 W=基础分、E 只闸门、K 独立。
+- **2026-12-15 晚检查发现两个验证污染并修了**：初版60条里4条与文档§11示例重复
+  （示例泄漏）；同批模型引用“第1条”导致 R167 被误判W0（同批串扰）。现在
+  `build_system_prompt` 只取 §0–§10，并加“每条独立”条款。
+- 清洗后（去示例、未加独立性）：W0 17/W1 34/W2 8/W3 1，Spearman(v2)=.55；
+  同 prompt 复测 W带一致 91.7%、Spearman .97。加独立性后 W0 12/W1 36/W2 11/W3 1，
+  与上一版一致 85%、Spearman .88。**单遍 W 带不够稳；接线上前需多遍平均/人工复核。**
+- 仍未上线：`utils/information_weight.py` 已抽出共享核心+8个新单测（86 tests OK），
+  scheduler 未调用；尚无人工/行情验证。`analysis/info_weight/` 有全部产物。
