@@ -75,7 +75,7 @@ def main():
         "",
         "## 回收与一致性",
         "",
-        f"- 回收 **{len(filled)}/20**；未填：**{', '.join(blank)}**。",
+        f"- 回收 **{len(filled)}/20**；未填：**{', '.join(blank) if blank else '无'}**。",
         f"- **完全一致 {exact}/{len(filled)} = {exact/len(filled)*100:.1f}%**；边界 {sum(x['agree']=='边界' for x in filled)}；不同意 {len(disagreements)}。",
         f"- **±1 档内 {within1}/{len(filled)} = {within1/len(filled)*100:.1f}%**；二次加权 kappa {kq:.3f}，未加权 kappa {kl:.3f}。",
         f"- 高优先级（原 W2/W3，{len(high)} 条已填）：{sum(x['agree']=='同意' for x in high)}/{len(high)} 同意；全部 ±1 内。",

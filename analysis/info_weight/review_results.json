@@ -1,13 +1,11 @@
 {
-  "reviewed": 19,
-  "blank": [
-    "R291"
-  ],
-  "exact": 14,
-  "exact_rate": 73.7,
-  "within1": 18,
-  "quadratic_kappa": 0.764,
-  "unweighted_kappa": 0.627,
+  "reviewed": 20,
+  "blank": [],
+  "exact": 15,
+  "exact_rate": 75.0,
+  "within1": 19,
+  "quadratic_kappa": 0.767,
+  "unweighted_kappa": 0.638,
   "disagreements": [
     {
       "uid": "R068",
@@ -106,8 +104,8 @@
       "priority": "先看",
       "model": "W2",
       "base": 38.8,
-      "agree": null,
-      "user_band": null,
+      "agree": "同意",
+      "user_band": "W2",
       "note": ""
     },
     {

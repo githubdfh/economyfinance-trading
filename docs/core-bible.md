@@ -437,8 +437,8 @@ git push origin vX.Y.Z
   `_analyze_information_weight_shadow`（只写 `output/information_weight/`；本地
   config 已 enabled=true，max_items=50；example 默认 false）。一次真实单条 smoke
   命中 W3、usage 5973 in / 88 out、约 ¥0.062，报告已删除（不把 smoke 冒充真数据）。
-- **第一次人工复核（用户，19/20，R291未填）**：完全一致 14/19=73.7%，±1档内
-  18/19=94.7%，二次加权 kappa .764；5条分歧=用户上调4条（R068/R230/R192→W3、
+- **第一次人工复核（用户，20/20，已补R291）**：完全一致 15/20=75.0%，±1档内
+  19/20=95.0%，二次加权 kappa .767；5条分歧=用户上调4条（R068/R230/R192→W3、
   R096→W1）、下调1条（R162→W1）。信号是高层战略/系统性风险被模型低估、官方新
   表态闸门可能过严、行情综述不应因顺带提及Fed决议升W2。细节见
   `analysis/info_weight/review_summary.md`；下一步只改prompt锚点做v0.3对照。
