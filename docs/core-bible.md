@@ -1,6 +1,6 @@
 # 核心圣经（CORE BIBLE）
 
-> 最后校准：2026-12-15 · **v0.12.18** · commit `82918ea`
+> 最后校准：2026-12-15 · **v0.13.0** · 见 git log `v0.13.0`
 > 读法：先看 §1 铁律；改代码前看 §3、§4；去重调参看 §5；发布看 §8。
 > 本文件只记**结论**，推导与实测过程在 `CHANGELOG.md` 里按版本可查。
 
@@ -8,7 +8,7 @@
 
 ## 1. 铁律（违反会出事）
 
-1. **先测再改**。`python -m unittest discover` 90 项，全绿才能提交。
+1. **先测再改**。`python -m unittest discover` 95 项，全绿才能提交。
    改代码前先 read 文件，不要凭记忆写。
 2. **发布 = 五件事**：CHANGELOG（顶部版本行 + 总览表 + 详细段）、README 版本行、
    commit、push、tag + GitHub Release。缺一不算发布。
@@ -349,6 +349,7 @@ git push origin vX.Y.Z
 | v0.12.17 | Qwen3-Embedding-0.6B 评测（F1 .922→.933，但 30x 慢）；`EmbeddingStore.model_path` 支持本地模型 |
 | v0.12.18 | **重要性 Rubric v1.5**：4×300 独立 LLM 评测；最终盲测 55.7%→62.7%→76.0%（未加权）；90 tests |
 | v0.12.19 | **信息权重 W v0.2 接入 importance 数据管线**：60条人工37/60；300教师语义学生否决；W落库/入表不改importance；95 tests |
+| v0.13.0 | **重要性 Rubric v2.0 定稿+版本基线**：影响范围优先；v1.1归档、confirm2按v2.0重标；代码迁移另起版本 |
 
 ---
 
@@ -400,6 +401,7 @@ git push origin vX.Y.Z
 
 详见 `docs/rubric-review-20261215.md`；新标准是 `docs/importance-rubric.md`（v2.0），
 原 v1.1 在 `docs/importance-rubric-v1.1.md`。
+版本基线：**v0.13.0**（定稿内容 commit `8787604`；代码迁移另起实现版本）。
 
 - 已拍板 D1/D2/D3：**影响范围优先**（新增可验证事实 × 能直接重定价的资产范围）；
   **国家部委单一行业全国性政策 5→4**；主 KPI=加权 F1@≥3，护栏=加权 recall@≥4。

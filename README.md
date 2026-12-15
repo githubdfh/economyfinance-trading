@@ -2,7 +2,7 @@
 
 以各大主流财经媒体为信源的实时财经讯息采集系统，用于后续交易信号的捕捉与分析。
 
-> 当前版本：**v0.12.19**（2026-12-15）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v2.0，2026-12-15 改革），复验说明见 [annotation/README.md](annotation/README.md)，重要性 Rubric 离线评测见 [analysis/rubric_eval/README.md](analysis/rubric_eval/README.md)。
+> 当前版本：**v0.13.0**（2026-12-15）。完整的构筑/优化记录见 [CHANGELOG.md](CHANGELOG.md)，重要性分级标准见 [docs/importance-rubric.md](docs/importance-rubric.md)（v2.0 定稿，2026-12-15 改革；代码迁移另起版本），复验说明见 [annotation/README.md](annotation/README.md)，重要性 Rubric 离线评测见 [analysis/rubric_eval/README.md](analysis/rubric_eval/README.md)。
 
 > 长期维护先读 [docs/core-bible.md](docs/core-bible.md)：铁律、坑位清单、性能账本、发布流程。
 
