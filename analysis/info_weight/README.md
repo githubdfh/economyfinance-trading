@@ -83,8 +83,9 @@ Spearman(v2)=0.66；与上一版清洁结果相比 W 带 51/60 一致、Spearman
   shadow 只写 `output/information_weight/weights_YYYYMMDD.jsonl`，完全不改
   importance/筛选/排序；**本地 config.yaml 已开启**（max_items=50），example 默认 false。
   跨运行缓存 `use_cache: true` 按 `title+content[:500]` 复用；重跑不重复计费。
-- 下一步：冻结 v0.3 候选，从**未看的剩余 40 条**中抽 20 条做 holdout 人工复核，
-  比较 v0.2/v0.3；通过后才谈是否切 shadow。不据 n=20 拟合权重。
+- 下一步：冻结 v0.3 候选。未复核的剩余40条全是 v0.2 的 W0/W1，只能抽20条测
+  “低档是否乱升”的漂移；要检验 W2/W3 主边界，需从 confirm2 未入60的240条抽新
+  holdout 样本（同日评 v0.2/v0.3）。通过后才谈切 shadow；不据 n=20 拟合权重。
 
 ## 复现
 
