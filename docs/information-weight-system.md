@@ -484,3 +484,7 @@ W2 16条 vs 用户12条、W3 1条 vs 用户6条、W0 11条 vs 用户8条——�
 - 已从剩余未用的220条另抽第二批未见 holdout 20 条（seed 20261220；v2=4:10,3:5,
   2:3,1:2），v0.2/v0.4 均已完成评分，`holdout2_review_20.xlsx` 待用户盲评；
   若 v0.4 在第二批上不优于 v0.2，则维持 shadow v0.2。
+- 另做 B/L 单独探测（`breadth_probe.py`）：影响广度B与人工W Spearman .36、
+  决策层级L .55；`B≥3,L≥3` 的10条仍混有W3/W2/W1/W0（5/3/1/1），R088与R230
+  的B/L同为3/3但用户W2/W3 → 两把尺是必要线索、非充分规则，不宜直接加权。
+  详见 `analysis/info_weight/breadth_level_probe_report.md`。

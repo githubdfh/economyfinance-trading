@@ -26,6 +26,7 @@
 | `human_input_40.json` | 40条人工标签对应的原始输入（v0.4 对照用） |
 | `prompt_v04_addendum.txt` / `scores_human40_v04.json` | v0.4 候选锚点（影响广度+决策层级）及40条评分 |
 | `v04_candidate_report.md` | v0.4 对照：修5错5、精确28/40持平、±1 40/40 |
+| `breadth_probe.py` / `breadth_level_40.json` / `breadth_level_probe_report.md` | 单独探测 B影响广度/L决策层级（与人工W的Spearman .36/.55；不够定档） |
 | `weight_holdout2_20.json` / `build_holdout2.py` | 第二批未见 holdout（排除pilot60+holdout1；v2=4:10,3:5,2:3,1:2，seed 20261220） |
 | `scores_holdout2_20_v02.json` / `_v04.json` | v0.2、v0.4 对第二批 holdout 的评分 |
 | `holdout2_review_20.xlsx` / `build_holdout2_review.py` | **待用户盲评**的 v0.4 holdout 工作簿 |
@@ -113,6 +114,10 @@ Spearman(v2)=0.66；与上一版清洁结果相比 W 带 51/60 一致、Spearman
 已抽好第二批未见 holdout 20 条并完成 v0.2/v0.4 双评分，
 `holdout2_review_20.xlsx` 待用户盲评。若 v0.4 在第二批上也不优于 v0.2，则维持
 shadow v0.2、不再用同一批标签调参。
+- **B/L 单独探测**：影响广度B与人工W的Spearman .36，决策层级L .55；
+  `B≥3,L≥3` 的10条里仍混有W3/W2/W1/W0（5/3/1/1），R088与R230的B/L相同却
+  用户W2/W3 → 两把尺是必要线索而非充分规则，不能简单加进线性公式。
+  详见 `breadth_level_probe_report.md`。
 
 ## 复现
 

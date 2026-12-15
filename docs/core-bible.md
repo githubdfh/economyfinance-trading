@@ -455,8 +455,11 @@ git push origin vX.Y.Z
   `analysis/info_weight/error_analysis_40.md`。
 - **用户澄清两把尺**（影响广度 + 决策层级）→ v0.4 prompt候选：40条精确仍28/40，
   ±1升至40/40；修对R068/R192/R096/R187/R193、改错5条；W3 1→4（用户6）。
-  不采用，shadow仍v0.2；下一步把广度/层级做成显式字段B/L，并在新holdout验证。
+  不采用，shadow仍v0.2；下一步在第二批新holdout验证。
   详见 `analysis/info_weight/v04_candidate_report.md`。
+- **B/L单独探测**：B与人工W Spearman .36、L .55；B≥3&L≥3的10条仍混有
+  W3/W2/W1/W0(5/3/1/1)，R088与R230的B/L同为3/3但用户W2/W3 → 两把尺必要
+  不充分，不能直接加权。详见 `analysis/info_weight/breadth_level_probe_report.md`。
 - 仍未上线：`utils/information_weight.py` 已抽出共享核心 + 8 个 core 单测 +
   4 个 shadow 单测（90 tests OK），
   scheduler 已可 shadow 调用（`information_weight.enabled` 默认 false；只写
