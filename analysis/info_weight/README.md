@@ -14,8 +14,9 @@
 | `scores_pilot_v02_clean.json` / `_clean_repeat.json` | 去掉示例后的正式清洁 prompt；同 prompt 两次 |
 | `scores_pilot_v02_clean_independent.json` | 再补“每条独立，不参考同批”指令后的最新一轮 |
 | `report_pilot.py` | 复算分布、v2 交叉表、Spearman、一致性和权重敏感性 |
-| `review_pack_20.csv` / `.md` | 20 条人工复核包（全部 W2/W3 + 4条W1 +4条W0，seed 20261215）；待填 |
-| `build_review_pack.py` | 从 pilot 与 clean_independent 分数重建复核包 |
+| `review_pack_20.xlsx` | **20 条人工复核主表**（格式好：换行/列宽/行高/下拉/冻结）；全部 W2/W3 + 4条W1 +4条W0 |
+| `review_pack_20.csv` / `.md` | 同一份数据的机器版 / 卡片式阅读版 |
+| `build_review_pack.py` | 从 pilot 与 clean_independent 分数重建 xlsx/csv/md 复核包 |
 
 模型：qwen4-max，config.yaml 的 token-plan endpoint，temperature=0（pass2 曾用 0.3）。
 每个 score JSON 的 meta 都有 `prompt_sha`、usage、成本；没有给模型看 v2 标签或旧评分。
@@ -63,7 +64,8 @@ Spearman(v2)=0.66；与上一版清洁结果相比 W 带 51/60 一致、Spearman
 ## 尚未做 / 接入状态
 
 - 尚无人工作为 gold、无第二模型、无行情结果前向验证；**n=60 单个 qwen4-max 多遍，不能宣称已验证**。
-  20 条复核包已生成（`review_pack_20.csv/.md`），但还没填——**尚未有独立人工结论**。
+20 条复核包已生成（主表 `review_pack_20.xlsx`，另有 csv/md），但还没填——
+**尚未有独立人工结论**。
 - `utils/information_weight.py` 已抽出共享核心（prompt/解析/公式/闸门），8 个 core
   单测通过；`utils/information_weight_shadow.py` + scheduler 钩子已实现（默认
   `information_weight.enabled: false`），4 个 shadow 单测通过；总计 90 tests OK。
