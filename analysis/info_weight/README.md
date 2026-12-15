@@ -23,6 +23,9 @@
 | `holdout_summary.md` / `holdout_results.json` / `analyze_holdout.py` | holdout 对比：v0.3 被否决 |
 | `human_labels_40.json` / `build_labels_40.py` | dev20+holdout20 合并的人工 W 标签（含备注/维度） |
 | `error_analysis_40.md` | 40条误差分析：12条不一致、权重/阈值天花板、待澄清的W3规则 |
+| `human_input_40.json` | 40条人工标签对应的原始输入（v0.4 对照用） |
+| `prompt_v04_addendum.txt` / `scores_human40_v04.json` | v0.4 候选锚点（影响广度+决策层级）及40条评分 |
+| `v04_candidate_report.md` | v0.4 对照：修5错5、精确28/40持平、±1 40/40 |
 | `report_pilot.py` | 复算分布、v2 交叉表、Spearman、一致性和权重敏感性 |
 | `review_pack_20.xlsx` | **空白复核模板**（换行/列宽/行高/下拉/冻结）；全部 W2/W3 + 4条W1 +4条W0 |
 | `review_pack_20_reviewed.xlsx` | 用户已填的复核表（20/20，已补 R291）；2026-12-15 |
@@ -98,7 +101,13 @@ Spearman(v2)=0.66；与上一版清洁结果相比 W 带 51/60 一致、Spearman
 - **40条误差分析**：12条不一致中10条模型判低、2条判高；模型 W2 16 vs用户12、
   W3 1 vs用户6。权重5%网格和阈值搜索的样本内精确率都超不过28/40；同维度
   R133/R187 用户给W2/W3、同维度 R192/R140 用户W3/W2 → 是语义/类别缺口，不是权重。
-  详见 `error_analysis_40.md`；下一步先请用户澄清 W3 的类别规则，再谈 v0.4。
+  详见 `error_analysis_40.md`。
+- **用户澄清了 W3 两把尺**：影响广度（R187社保/养老千家万户 > R133仅保荐人）+
+  决策层级（中央经济工作会议是指导旗帜 > 外汇局是调控执行）。据此做 v0.4：
+  40条**精确仍 28/40**、±1提升到 40/40；修对 R068/R192/R096/R187/R193，
+  改错 R088/R113/R161/R133/R289。分布更接近用户（W3 4 vs1，用户6）但精确没赢。
+  **v0.4 不采用，shadow 仍 v0.2。** 详见 `v04_candidate_report.md`；
+  下一步需把广度/层级做成显式字段并用新 holdout 验证，不再用这40条调权重。
 
 ## 复现
 

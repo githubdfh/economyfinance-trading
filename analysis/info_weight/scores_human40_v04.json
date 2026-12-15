@@ -1,0 +1,783 @@
+{
+  "meta": {
+    "pass": "human40_v04",
+    "model": "qwen4-max",
+    "temperature": 0.0,
+    "prompt_sha": "0fa1495593b903cb",
+    "rubric_version": "v0.4-candidate",
+    "addendum_file": "analysis/info_weight/prompt_v04_addendum.txt",
+    "input_file": "analysis/info_weight/human_input_40.json",
+    "key_source": "QWEN_TOKEN_PLAN_API_KEY",
+    "usage": {
+      "calls": 8,
+      "prompt_tokens": 57135,
+      "completion_tokens": 3338
+    },
+    "scored": 40,
+    "elapsed_sec": 12.2,
+    "missing_uid": [],
+    "estimated_cost": 0.6715
+  },
+  "scores": {
+    "R284": {
+      "p": 0,
+      "m": 0,
+      "i": 1,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": false,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "仅收储呼声与历史科普，无落地决定；价格传导只是假设，故各维低分。",
+      "weight": {
+        "base": 0.0,
+        "raw_w": 0.0,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R200": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": false,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "主体为涨停盘面，消费税公告系昨日旧闻背景，无本条新事实，权重归零。",
+      "weight": {
+        "base": 0.0,
+        "raw_w": 0.0,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R279": {
+      "p": 0,
+      "m": 1,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": false,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "交易员定价预期变动属市场押注非政策决议，无可验证新事实，宏观仅口头档。",
+      "weight": {
+        "base": 0.0,
+        "raw_w": 0.0,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R264": {
+      "p": 2,
+      "m": 1,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "四央企766亿发债且募资重现项目建设，融资准入放宽改善资本开支，量化可查但持续期未定。",
+      "weight": {
+        "base": 46.2,
+        "raw_w": 46.2,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R113": {
+      "p": 0,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "公告35亿多肽寡核苷酸产能投资，属可量化CAPEX，但仅备忘录、回报与订单未明。",
+      "weight": {
+        "base": 22.5,
+        "raw_w": 22.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R088": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 0,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "医保局拓展个账购商保、22省药店白名单，改变支付边界与商保保费来源；部门规则范围有限，无企业量化。",
+      "weight": {
+        "base": 32.5,
+        "raw_w": 32.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R068": {
+      "p": 4,
+      "m": 3,
+      "i": 2,
+      "f": 0,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "政治局定调积极财政、适度宽松货币及稳楼市股市，属中央跨周期方向，经利率信用传导；尚无细则与企业数据。",
+      "weight": {
+        "base": 58.7,
+        "raw_w": 58.7,
+        "band": "W3",
+        "personal_fit_k": 2
+      }
+    },
+    "R161": {
+      "p": 2,
+      "m": 3,
+      "i": 1,
+      "f": 0,
+      "d": 2,
+      "e": 2,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "美联储上调准备金利率与贴现率至4.15%/4.25%，抬高美元资金成本与全球贴现率；无行业企业落点。",
+      "weight": {
+        "base": 36.2,
+        "raw_w": 36.2,
+        "band": "W2",
+        "personal_fit_k": 3
+      }
+    },
+    "R160": {
+      "p": 2,
+      "m": 3,
+      "i": 1,
+      "f": 0,
+      "d": 2,
+      "e": 2,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "联邦基金目标区间加息25bp至4.00-4.25%，改变美元利率与贴现率路径；单一快讯，无微观敏感度。",
+      "weight": {
+        "base": 36.2,
+        "raw_w": 36.2,
+        "band": "W2",
+        "personal_fit_k": 3
+      }
+    },
+    "R167": {
+      "p": 2,
+      "m": 3,
+      "i": 1,
+      "f": 0,
+      "d": 2,
+      "e": 2,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "美联储加息25bp至4%-4.25%且符合预期，更新美元资本价格；未指明行业量价或企业现金流影响。",
+      "weight": {
+        "base": 36.2,
+        "raw_w": 36.2,
+        "band": "W2",
+        "personal_fit_k": 3
+      }
+    },
+    "R162": {
+      "p": 2,
+      "m": 3,
+      "i": 1,
+      "f": 0,
+      "d": 2,
+      "e": 3,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "美联储正式加息25bp改变全球贴现率，但正文主体为盘面涨跌，无企业量化落点，故M高F零。",
+      "weight": {
+        "base": 36.2,
+        "raw_w": 36.2,
+        "band": "W2",
+        "personal_fit_k": 3
+      }
+    },
+    "R230": {
+      "p": 4,
+      "m": 0,
+      "i": 3,
+      "f": 0,
+      "d": 3,
+      "e": 3,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "证监会内幕交易处罚规则征求意见，属全市场执法与投资者保护基础制度，覆盖全体投资者；尚未落地且无公司数据。",
+      "weight": {
+        "base": 52.5,
+        "raw_w": 52.5,
+        "band": "W2",
+        "personal_fit_k": 3
+      }
+    },
+    "R140": {
+      "p": 2,
+      "m": 2,
+      "i": 1,
+      "f": 1,
+      "d": 2,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "外汇局设月度50万美元结汇及备用金额度，属部委操作规则，降低跨境资金合规成本，覆盖面有限。",
+      "weight": {
+        "base": 38.7,
+        "raw_w": 38.7,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R299": {
+      "p": 3,
+      "m": 1,
+      "i": 3,
+      "f": 2,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "三部门公告消费税征收环节后移至零售、珠宝税率降至5%，改变汽车珠宝等行业税负分配与定价，长期生效。",
+      "weight": {
+        "base": 61.3,
+        "raw_w": 61.3,
+        "band": "W3",
+        "personal_fit_k": 2
+      }
+    },
+    "R192": {
+      "p": 4,
+      "m": 3,
+      "i": 2,
+      "f": 0,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "中央经济工作会议定化债、融资平台退出、中小机构化险方向，影响地方信用与财政周期，跨年持续但无企业量化。",
+      "weight": {
+        "base": 58.7,
+        "raw_w": 58.7,
+        "band": "W3",
+        "personal_fit_k": 2
+      }
+    },
+    "R105": {
+      "p": 0,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 1,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "公司称七厂复产、余下待安全审查，产能恢复可量化但无细节；单一转述、短期扰动，故F2、E1、D1。",
+      "weight": {
+        "base": 20.0,
+        "raw_w": 20.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R269": {
+      "p": 0,
+      "m": 1,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "公告月度签约面积增而金额降，量价背离压低毛利与回款；公司经营数据可验证，跨一个地产周期，故F2、I2、D2。",
+      "weight": {
+        "base": 31.2,
+        "raw_w": 31.2,
+        "band": "W1",
+        "personal_fit_k": 3
+      }
+    },
+    "R263": {
+      "p": 2,
+      "m": 0,
+      "i": 1,
+      "f": 3,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "澳税局审查决定拟调增所得7.98亿澳元、潜在税款2.39亿，直接冲击现金流与负债；非正式征税通知，故E2、F3、D2。",
+      "weight": {
+        "base": 43.8,
+        "raw_w": 43.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R291": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "工信部试行办法要求附条件准入产品季度评估与售后责任，抬高车企合规成本与准入门槛；部委规则长期有效，故P2、I2、D3。",
+      "weight": {
+        "base": 38.8,
+        "raw_w": 38.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R096": {
+      "p": 1,
+      "m": 0,
+      "i": 1,
+      "f": 0,
+      "d": 1,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "商务部对美出口管制新规首次表态，仅敦促纠正无具体措施，无价格量成本落点；属回应性表态，故P1、F0、D1。",
+      "weight": {
+        "base": 15.0,
+        "raw_w": 15.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R193": {
+      "p": 2,
+      "m": 0,
+      "i": 1,
+      "f": 0,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "协会发布保荐代表人执业规范并备案施行，约束单一职业群体合规成本，非全市场制度，无公司量化数据。",
+      "weight": {
+        "base": 27.5,
+        "raw_w": 27.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R289": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 0,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "工信部规范IDC及云算力计费，属部委操作规则，影响行业计费合规与用户议价，缺企业量化落点。",
+      "weight": {
+        "base": 30.0,
+        "raw_w": 30.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R059": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 1,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "媒体引知情人士称15家支付机构暂停新增收单商户15-30天，短期抑制增量商户与交易量，未获官方证实。",
+      "weight": {
+        "base": 40.0,
+        "raw_w": 40.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R177": {
+      "p": 1,
+      "m": 2,
+      "i": 1,
+      "f": 0,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "单一媒体称澳洲联储售金约36吨、基准权重降至10%，改变储备资产配置与黄金边际需求，无企业落点。",
+      "weight": {
+        "base": 25.0,
+        "raw_w": 25.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R094": {
+      "p": 0,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "日经报HDD成交价环比涨一成、连涨七季，AI数据中心需求致供给紧张，抬升厂商单价毛利但仅单一媒体。",
+      "weight": {
+        "base": 27.5,
+        "raw_w": 27.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R163": {
+      "p": 0,
+      "m": 1,
+      "i": 2,
+      "f": 1,
+      "d": 1,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "NAND现货两周跌20%有具体报价，反映需求弱与去库存；但属短期价格波动、单一媒体转述，无制度含义，故P0、D1、E1。",
+      "weight": {
+        "base": 22.5,
+        "raw_w": 22.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R133": {
+      "p": 2,
+      "m": 0,
+      "i": 1,
+      "f": 1,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "协会发布保代执业规范并即日施行，约束AI替代尽调，仅覆盖单一职业群体，合规成本小幅上升，故P2、I1、F1。",
+      "weight": {
+        "base": 31.2,
+        "raw_w": 31.2,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R187": {
+      "p": 4,
+      "m": 1,
+      "i": 3,
+      "f": 1,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "两部委正式办法给社保委托管理费设上限，压降全民长期资金费率、重塑资管议价权，2027年起长期生效，故P4、I3、D3。",
+      "weight": {
+        "base": 62.5,
+        "raw_w": 62.5,
+        "band": "W3",
+        "personal_fit_k": 2
+      }
+    },
+    "R064": {
+      "p": 2,
+      "m": 1,
+      "i": 2,
+      "f": 1,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "港交所宣布拟与上金所推人民币实物交割黄金期货，仍待批准且2027年落地，新增离岸人民币工具与交易所收入来源，故P2、I2。",
+      "weight": {
+        "base": 40.0,
+        "raw_w": 40.0,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R156": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 0,
+      "d": 2,
+      "e": 2,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "标准委称年内发布近百项航空器国标，降低供应链验证成本、利于国产配套，但无清单与企业量化数据，故P2、I2、F0。",
+      "weight": {
+        "base": 30.0,
+        "raw_w": 30.0,
+        "band": "W1",
+        "personal_fit_k": 1
+      }
+    },
+    "R017": {
+      "p": 0,
+      "m": 2,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "6周国债得标利率4.13%较前值微降，属常规短端资金价格数据，无制度含义、期限极短，故M2其余低。",
+      "weight": {
+        "base": 7.5,
+        "raw_w": 7.5,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R202": {
+      "p": 1,
+      "m": 0,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "机构确认非核工业场地事故有伤亡，为单一来源表态，未给出产能或成本变量，一次性事件，各维度低。",
+      "weight": {
+        "base": 7.5,
+        "raw_w": 7.5,
+        "band": "W0",
+        "personal_fit_k": 1
+      }
+    },
+    "R250": {
+      "p": 0,
+      "m": 2,
+      "i": 2,
+      "f": 0,
+      "d": 2,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "统计局公布投资同比降8.9%、知识产权投资增9.4%，官方数据显示需求与结构变化，跨年度但无企业落点，F0。",
+      "weight": {
+        "base": 22.5,
+        "raw_w": 22.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R206": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": false,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "仅股指期货盘中涨幅，纯行情无新增可验证事实，不进入长期判断。",
+      "weight": {
+        "base": 0.0,
+        "raw_w": 0.0,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R127": {
+      "p": 1,
+      "m": 0,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "市长通报基辅遭导弹袭击，单一来源战事快讯，未指明价格量成本传导，一次性事件，权重极低。",
+      "weight": {
+        "base": 7.5,
+        "raw_w": 7.5,
+        "band": "W0",
+        "personal_fit_k": 1
+      }
+    },
+    "R074": {
+      "p": 0,
+      "m": 0,
+      "i": 1,
+      "f": 1,
+      "d": 1,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "校企共建实验室揭牌属实，但无投入、产出或成本量化，仅研发意向，难改长期现金流。",
+      "weight": {
+        "base": 13.8,
+        "raw_w": 13.8,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R273": {
+      "p": 1,
+      "m": 0,
+      "i": 0,
+      "f": 1,
+      "d": 1,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": true,
+      "why": "证监会对实控人之一违规减持立案，属诚信红旗先调查；个人事项未涉经营，传导有限。",
+      "weight": {
+        "base": 16.2,
+        "raw_w": 16.2,
+        "band": "RED",
+        "personal_fit_k": 2
+      }
+    },
+    "R270": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 2,
+      "d": 0,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "和解付工程款1196万未超已计提负债，一次性冲回小幅增利，不改长期盈余与ROIC。",
+      "weight": {
+        "base": 12.5,
+        "raw_w": 12.5,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R102": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 1,
+      "d": 1,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "回购公告披露前十大流通股东加仓50%，属持仓结构变化，非经营变量，不改内在价值。",
+      "weight": {
+        "base": 8.8,
+        "raw_w": 8.8,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R054": {
+      "p": 0,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "官网保留6.4万辅助驾驶套件待推出，销售称将开通；高毛利软件收入可期但未落地，单一来源。",
+      "weight": {
+        "base": 27.5,
+        "raw_w": 27.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    }
+  }
+}
