@@ -29,7 +29,9 @@
 | `breadth_probe.py` / `breadth_level_40.json` / `breadth_level_probe_report.md` | 单独探测 B影响广度/L决策层级（与人工W的Spearman .36/.55；不够定档） |
 | `weight_holdout2_20.json` / `build_holdout2.py` | 第二批未见 holdout（排除pilot60+holdout1；v2=4:10,3:5,2:3,1:2，seed 20261220） |
 | `scores_holdout2_20_v02.json` / `_v04.json` | v0.2、v0.4 对第二批 holdout 的评分 |
-| `holdout2_review_20.xlsx` / `build_holdout2_review.py` | **待用户盲评**的 v0.4 holdout 工作簿 |
+| `holdout2_review_20.xlsx` / `build_holdout2_review.py` | 空白 holdout2 盲评模板（先给W，再看模型对照） |
+| `holdout2_review_20_reviewed.xlsx` | 用户已完成的 holdout2 盲评（20/20） |
+| `holdout2_summary.md` / `holdout2_results.json` / `analyze_holdout2.py` | holdout2 结果：v0.4未优于v0.2 |
 | `report_pilot.py` | 复算分布、v2 交叉表、Spearman、一致性和权重敏感性 |
 | `review_pack_20.xlsx` | **空白复核模板**（换行/列宽/行高/下拉/冻结）；全部 W2/W3 + 4条W1 +4条W0 |
 | `review_pack_20_reviewed.xlsx` | 用户已填的复核表（20/20，已补 R291）；2026-12-15 |
@@ -111,9 +113,11 @@ Spearman(v2)=0.66；与上一版清洁结果相比 W 带 51/60 一致、Spearman
   40条**精确仍 28/40**、±1提升到 40/40；修对 R068/R192/R096/R187/R193，
   改错 R088/R113/R161/R133/R289。分布更接近用户（W3 4 vs1，用户6）但精确没赢。
 **v0.4 不采用，shadow 仍 v0.2。** 详见 `v04_candidate_report.md`；
-已抽好第二批未见 holdout 20 条并完成 v0.2/v0.4 双评分，
-`holdout2_review_20.xlsx` 待用户盲评。若 v0.4 在第二批上也不优于 v0.2，则维持
-shadow v0.2、不再用同一批标签调参。
+**第二批 unseen holdout 20 条（用户盲评）已验证**：v0.2 精确 9/20=45%、
+v0.4 9/20=45%（±1：18/20 vs 19/20；quadratic kappa .361 vs .500）。
+v0.4 改5条、修2条(R155,R277)、错2条(R128,R196)、另1条缩距未修正(R173)；精确
+率持平，**未达到“优于 v0.2”的门槛，最终保持 shadow v0.2**。三次复核合计60条：
+v0.2/v0.4 精确均37/60=61.7%，±1 57/60 vs 59/60。详见 `holdout2_summary.md`。
 - **B/L 单独探测**：影响广度B与人工W的Spearman .36，决策层级L .55；
   `B≥3,L≥3` 的10条里仍混有W3/W2/W1/W0（5/3/1/1），R088与R230的B/L相同却
   用户W2/W3 → 两把尺是必要线索而非充分规则，不能简单加进线性公式。

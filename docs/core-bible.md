@@ -460,6 +460,11 @@ git push origin vX.Y.Z
 - **B/L单独探测**：B与人工W Spearman .36、L .55；B≥3&L≥3的10条仍混有
   W3/W2/W1/W0(5/3/1/1)，R088与R230的B/L同为3/3但用户W2/W3 → 两把尺必要
   不充分，不能直接加权。详见 `analysis/info_weight/breadth_level_probe_report.md`。
+- **第二批 unseen holdout 盲评**：v0.2 完全一致 9/20=45%、v0.4 9/20=45%
+  （±1：18/20 vs 19/20；kappa .361 vs .500）；两版均未给 W3（用户2条）。
+  v0.4 改5条净增0 → **未优于v0.2，v0.4归档未采用，shadow保持v0.2**。
+  三批60条合计：v0.2/v0.4 精确均37/60=61.7%，±1 57/60 vs59/60。
+  详见 `analysis/info_weight/holdout2_summary.md`。
 - 仍未上线：`utils/information_weight.py` 已抽出共享核心 + 8 个 core 单测 +
   4 个 shadow 单测（90 tests OK），
   scheduler 已可 shadow 调用（`information_weight.enabled` 默认 false；只写
