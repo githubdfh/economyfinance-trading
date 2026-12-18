@@ -72,6 +72,7 @@ class LLMClient:
         temperature: float = 0.3,
         extra_body: Optional[dict] = None,
         pricing: Optional[dict] = None,
+        max_retries: Optional[int] = None,
     ):
         self.provider = provider.lower()
         self.api_key = api_key or resolve_api_key({
@@ -88,6 +89,7 @@ class LLMClient:
         self.temperature = temperature
         self.extra_body = extra_body or {}
         self.pricing = pricing or {}
+        self.max_retries = max_retries
         self.usage = {
             "calls": 0,
             "prompt_tokens": 0,
@@ -149,6 +151,8 @@ class LLMClient:
             kwargs = {"api_key": self.api_key}
             if self.base_url:
                 kwargs["base_url"] = self.base_url
+            if self.max_retries is not None:
+                kwargs["max_retries"] = max(0, int(self.max_retries))
 
             self._client = openai.OpenAI(**kwargs)
 

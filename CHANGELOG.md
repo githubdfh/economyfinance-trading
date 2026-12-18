@@ -1,7 +1,7 @@
 # 版本记录（CHANGELOG）
 
 > 项目：股票交易信号捕捉系统 / 财经讯息收集模块
-> 当前版本：**v0.14.2**（2026-12-15）
+> 当前版本：**v0.14.3**（2026-12-18）
 
 本文件保留**版本总览 + 近期详细记录**；v0.12.18 及更早的逐条细节可在 git 历史
 （`v0.14.1` 标签的 `CHANGELOG.md`）查阅。日期按归档/交接记录回溯，不严格等于提交时间。
@@ -10,6 +10,7 @@
 
 | 版本 | 日期 | 类型 | 主题 | 关键结果 |
 |------|------|------|------|----------|
+| **v0.14.3** | 2026-12-18 | 修复 | **W 评分 429/配额保护 + 中断恢复** | 首批配额错即中止剩余批；`max_retries:0`；3854 待判定行回填 LEGACY；重生成报表；101 tests |
 | **v0.14.2** | 2026-12-15 | 文档 | 全量文档精简 + W prompt 独立冻结 | README/docs/analysis说明压缩；prompt 保持 c846；100 tests OK |
 | **v0.14.1** | 2026-12-15 | 整理 | **工作区整理与文件收口** | 14个annotation成果入库；旧日志22.1→5.1MB、旧JSONL 30.3→4.7MB、清14个临时报表；删过时脚本/中间文件；99 tests |
 | **v0.14.0** | 2026-12-15 | 规则 | **Rubric v3.0：信息权重 W 唯一主判定** | W0→1…W4→5；RED独立置前；全量新canonical先评W再定importance；旧v2.0/v1.5仅fallback；99 tests |
@@ -111,6 +112,26 @@
 ---
 
 ## 二、详细版本记录（近期）
+
+### v0.14.3（2026-12-18）— W 评分 429/配额保护 + 中断恢复
+
+- **事故**：12-18 13:27 的 `run_complete.py` 有 **2267 条新 canonical**，全量 W 按 5 条/批 =
+  **454 次 LLM 调用**；Token Plan 返回 `429 Allocated quota exceeded`，SDK 自动重试使进程卡住。
+  已终止该进程（数据已入库，但未生成报表）。
+- **W 评分保护**：`utils/information_weight_shadow.py` 识别 429/quota/rate-limit，首批失败即
+  `abort_event` 中止剩余批次；其他异常累计 `max_failures:3` 后中止；已成功批次正常写
+  `weights_YYYYMMDD.jsonl` 并挂回 W；未评条目回退 `LEGACY`。`LLMClient` 新增 `max_retries`，
+  W 默认 0（不再由 SDK 自动重试）；配置见 `information_weight.max_retries/max_failures`。
+- **调度保护**：W 因配额中止时，`start_batch` 跳过共用配额的利好分析（避免再刷 76 批），
+  继续 JSONL→Excel 全量报表；失败原因写入日志。
+- **中断恢复**：新增 `scripts/repair_pending_importance.py`（dry-run/`--apply`，按主键更新
+  SQLite + 按 id 重写 JSONL）。12-17 遗留 1587 条 + 12-18 的 2267 条待判定行（共 **3854**）
+  已回填旧 `type5-v1.5` 为 `LEGACY`（importance 1–5）；12-16/17/18 的 incomplete/significant
+  报表已重生成；`待信息权重` 剩 0 条。当前 12-17/18 共 3855 条 LEGACY（此前 6 条 W 保留）。
+- **成本提醒**：全量 W 的调用量 ≈ 日新 canonical ÷ 5；2267 条约 454 批。额度恢复后如要
+  重评这些 LEGACY 行需先另行安排；否则保持 LEGACY，不重复扣配额。
+- **测试**：新增 quota 中止 + 部分成功批次保留用例；`python -m unittest discover -q`
+  **101 tests OK**。
 
 ### v0.14.2（2026-12-15）— 全量文档精简 + W prompt 冻结
 

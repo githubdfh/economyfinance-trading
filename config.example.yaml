@@ -89,6 +89,9 @@ information_weight:
   concurrency: 2
   max_tokens: 4000
   temperature: 0.0
+  # 429/配额耗尽时快速失败并中止剩余批次，其余条目由旧规则 fallback（不再卡 454 批）
+  max_retries: 0
+  max_failures: 3
   # 按 title+content[:500] 读取历史 weights_*.jsonl 缓存；重跑不重复计费
   use_cache: true
   results_dir: "./output/information_weight"

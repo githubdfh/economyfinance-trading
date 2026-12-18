@@ -2,7 +2,7 @@
 
 财经新闻/快讯采集、重要性评级、利好分析与报表系统。
 
-> 当前版本：**v0.14.2**（2026-12-15）。
+> 当前版本：**v0.14.3**（2026-12-18）。
 > 标准：[重要性 Rubric v3.0](docs/importance-rubric.md)（信息权重 W 唯一主判定）。
 > 维护入口：[core-bible](docs/core-bible.md) · [文件清单](docs/workspace-inventory.md) · [CHANGELOG](CHANGELOG.md) · [output 布局](docs/output-layout.md)。
 
@@ -22,7 +22,7 @@
 cd %FIN_WORKSPACE%\交易
 copy config.example.yaml config.yaml
 # 按需填入 LLM Key，或使用环境变量（详见 config.yaml）
-%FIN_WORKSPACE%\.venv\Scripts\python.exe -m unittest discover -q   # 100 tests
+%FIN_WORKSPACE%\.venv\Scripts\python.exe -m unittest discover -q   # 101 tests
 ```
 
 入口：
@@ -111,13 +111,16 @@ data/ logs/ output/     运行数据（不提交；布局见 docs/output-layout.
   本轮分析/报表门槛（RED 豁免）。
 - 清理：`python -m utils.cleanup_artifacts --dir output --days 7 --apply`；
   定时任务见 `scripts/install_cleanup_task.ps1`（每天 03:30）。
+- W 评分保护：遇到 429/配额耗尽会立即中止剩余批次（`max_retries:0`、`max_failures:3`），
+  已成功批次照常落盘，未评分条目回退 `LEGACY`；被中断的“待信息权重”行可用
+  `python scripts/repair_pending_importance.py --apply` 回填旧规则。
 - Excel 保护：被占用另存 `_locked_`，行数变少另存 `_partial_`，过滤为空不覆盖旧表。
 - `config.yaml` 不入库；改默认值请同步 `config.example.yaml`、代码默认值与文档。
 
 ## 测试与维护
 
 ```powershell
-python -m unittest discover -q          # 100 tests OK
+python -m unittest discover -q          # 101 tests OK
 python -m unittest test_scheduler_integration -v
 ```
 

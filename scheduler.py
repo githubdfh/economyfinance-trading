@@ -673,7 +673,16 @@ class SignalCollector:
 
         # 利好公司分析（仅完整版执行）
         analysis_ok = True
-        if with_analysis and self.collected_items:
+        weight_quota_aborted = (
+            str((self.last_weight_stats or {}).get("aborted_reason", "")) == "quota"
+        )
+        if with_analysis and self.collected_items and weight_quota_aborted:
+            logger.warning(
+                "[利好分析] 检测到 W 评分因 429/配额耗尽中止；跳过本次利好分析"
+                "（共用 LLM 配额），保留已入库数据并继续导出全量报表"
+            )
+            analysis_ok = False
+        elif with_analysis and self.collected_items:
             try:
                 analysis_ok = await self._analyze_benefits()
             except Exception as e:
@@ -923,6 +932,7 @@ class SignalCollector:
                 temperature=float(cfg.get("temperature", 0.0)),
                 extra_body=llm_cfg.get("extra_body") or None,
                 pricing=llm_cfg.get("pricing") or None,
+                max_retries=int(cfg.get("max_retries", 0) or 0),
             )
             run_cfg = dict(cfg)
             run_cfg["results_dir"] = resolve_path(
@@ -938,6 +948,12 @@ class SignalCollector:
                     f"（缓存 {stats.get('cache_hits', 0)}）"
                     f"→ 报告 {stats.get('report_file', '（无新增）')}"
                 )
+                if stats.get("aborted"):
+                    logger.warning(
+                        f"[W-rubric] 评分提前中止（{stats.get('aborted_reason')}）："
+                        f"尝试 {stats.get('attempted_batches', 0)}/{stats.get('batches', 0)} 批，"
+                        f"成功 {stats.get('matched', 0)} 条；其余将回退旧规则"
+                    )
             return stats
         except Exception as e:
             logger.warning(f"[W-rubric] W 评分异常（将回退旧规则）: {e}")

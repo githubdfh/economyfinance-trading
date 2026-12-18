@@ -37,6 +37,7 @@ class InformationWeightShadow:
         self.concurrency = max(1, int(config.get("concurrency", 2)))
         self.min_importance = int(config.get("min_importance", 1))
         self.max_items = int(config.get("max_items", 50))
+        self.max_failures = max(1, int(config.get("max_failures", 3)))
         self.use_cache = bool(config.get("use_cache", True))
         self.results_dir = Path(config.get("results_dir") or "./output/information_weight")
         self.last_stats: dict = {}
@@ -74,6 +75,15 @@ class InformationWeightShadow:
                 continue
         return cache
 
+    @staticmethod
+    def _is_quota_or_rate_limit(exc: Exception) -> bool:
+        """429/配额耗尽/限流：重试无益，应立即中止剩余批次，让主流程 fallback。"""
+        text = f"{type(exc).__name__}: {exc}".lower()
+        return any(token in text for token in (
+            "quota", "rate_limit", "ratelimit", "rate limit",
+            "too many requests", "error code: 429", "429 -",
+        ))
+
     async def _analyze_batch(self, batch: List[NewsItem]) -> dict:
         uids = [self._uid(x) for x in batch]
         payload = [
@@ -88,7 +98,11 @@ class InformationWeightShadow:
         return extract_records(raw, uids)
 
     async def analyze_items(self, items: List[NewsItem], all_items: bool = False) -> dict:
-        self.last_stats = {"candidates": len(items or []), "sent": 0, "matched": 0, "missing": 0}
+        self.last_stats = {
+            "candidates": len(items or []), "sent": 0, "matched": 0, "missing": 0,
+            "batches": 0, "attempted_batches": 0, "failed_batches": 0,
+            "aborted": False, "aborted_reason": "",
+        }
         if not items:
             return self.last_stats
 
@@ -117,25 +131,56 @@ class InformationWeightShadow:
         to_analyze = [c for c in candidates if c[2] not in self._cache]
         self.last_stats.update({"cache_hits": cache_hits})
         out = []
+        aborted = False
+        aborted_reason = ""
+        state = {"attempted_batches": 0, "attempted_items": 0, "failed_batches": 0,
+                 "aborted_reason": ""}
+        batches = []
         if to_analyze:
             batches = [to_analyze[i:i + self.batch_size]
                        for i in range(0, len(to_analyze), self.batch_size)]
             sem = asyncio.Semaphore(self.concurrency)
             results: dict[str, dict] = {}
+            abort_event = asyncio.Event()
 
             async def run(batch):
                 async with sem:
+                    if abort_event.is_set():
+                        return {}
+                    state["attempted_batches"] += 1
+                    state["attempted_items"] += len(batch)
                     try:
                         return await self._analyze_batch([x[1] for x in batch])
                     except Exception as e:  # noqa: BLE001 - scoring must not break main pipeline
-                        logger.warning(
-                            f"[信息权重] batch 失败（跳过）: {type(e).__name__}: {e}"
-                        )
+                        state["failed_batches"] += 1
+                        if self._is_quota_or_rate_limit(e):
+                            first_abort = not abort_event.is_set()
+                            abort_event.set()
+                            state["aborted_reason"] = "quota"
+                            if first_abort:
+                                logger.warning(
+                                    f"[信息权重] 429/配额耗尽，已中止剩余批次"
+                                    f"（已尝试 {state['attempted_batches']}/{len(batches)} 批）: "
+                                    f"{type(e).__name__}: {e}"
+                                )
+                        else:
+                            logger.warning(
+                                f"[信息权重] batch 失败（跳过）: {type(e).__name__}: {e}"
+                            )
+                            if state["failed_batches"] >= self.max_failures and not abort_event.is_set():
+                                abort_event.set()
+                                state["aborted_reason"] = "max_failures"
+                                logger.warning(
+                                    f"[信息权重] 累计失败 {state['failed_batches']} 批，"
+                                    "已中止剩余批次"
+                                )
                         return {}
 
             got = await asyncio.gather(*(run(b) for b in batches))
             for mapping in got:
                 results.update(mapping)
+            aborted = abort_event.is_set()
+            aborted_reason = state["aborted_reason"]
 
             for uid, item, cache_key in to_analyze:
                 rec = results.get(uid)
@@ -171,9 +216,14 @@ class InformationWeightShadow:
             matched += 1
 
         self.last_stats.update({
-            "sent": len(to_analyze),
+            "sent": state["attempted_items"],
             "matched": matched,
             "missing": len(to_analyze) - len(out),
+            "batches": len(batches),
+            "attempted_batches": state["attempted_batches"],
+            "failed_batches": state["failed_batches"],
+            "aborted": aborted,
+            "aborted_reason": aborted_reason,
             "usage": self.client.usage_summary() if hasattr(self.client, "usage_summary") else {},
         })
         return self.last_stats

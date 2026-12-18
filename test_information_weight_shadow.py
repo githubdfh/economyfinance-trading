@@ -31,6 +31,29 @@ class FakeLLM:
         return dict(self.usage)
 
 
+class QuotaFakeLLM(FakeLLM):
+    """First batch succeeds, second raises quota exhaustion; later batches must not run."""
+
+    def __init__(self, fail_on_call=2):
+        super().__init__()
+        self.fail_on_call = fail_on_call
+
+    def chat(self, prompt, system=""):
+        self.calls += 1
+        if self.calls >= self.fail_on_call:
+            raise RuntimeError(
+                "Error code: 429 - Allocated quota exceeded, please increase your quota limit."
+            )
+        payload = json.loads(prompt)
+        self.usage["calls"] += 1
+        return json.dumps({"results": [
+            {"i": x["i"], "has_new_fact": True, "micro_anchor": True,
+             "red_flag": False, "P": 3, "M": 2, "I": 2, "F": 2, "D": 2,
+             "E": 3, "K": 2, "why": "fake"}
+            for x in payload
+        ]}, ensure_ascii=False)
+
+
 def _item(i, importance=4):
     return NewsItem(id=str(i), source="src", source_name="测试", title=f"标题{i}",
                     content="行业新规改变成本。", importance=importance)
@@ -98,6 +121,25 @@ class TestInformationWeightShadow(unittest.IsolatedAsyncioTestCase):
             self.assertAlmostEqual(cached_items[0].info_weight, 57.5, places=1)
             rows = Path(s1["report_file"]).read_text(encoding="utf-8").splitlines()
             self.assertEqual(len(rows), 2)
+
+    async def test_quota_error_aborts_remaining_batches_and_keeps_partial_results(self):
+        with tempfile.TemporaryDirectory() as d:
+            cli = QuotaFakeLLM(fail_on_call=2)
+            items = [_item(i, 4) for i in range(1, 11)]
+            a = InformationWeightShadow(
+                cli, {"results_dir": d, "batch_size": 5, "concurrency": 1}
+            )
+            stats = await a.analyze_items(items, all_items=True)
+            self.assertTrue(stats["aborted"])
+            self.assertEqual(stats["aborted_reason"], "quota")
+            self.assertEqual(stats["batches"], 2)
+            self.assertEqual(stats["attempted_batches"], 2)
+            self.assertEqual(cli.calls, 2)  # 首批成功、第二批 429 后不再发起其余批次
+            self.assertEqual(stats["matched"], 5)
+            self.assertEqual(items[0].info_weight_band, "W3")
+            self.assertEqual(items[5].info_weight_band, "")
+            rows = Path(stats["report_file"]).read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(rows), 5)  # 已成功批次的 W 不因后续 429 丢失
 
 
 if __name__ == "__main__":
