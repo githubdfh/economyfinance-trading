@@ -79,5 +79,12 @@
   `python analysis/info_weight/score_weight.py --in ... --out ...`（需 Key）。
 - 详细历史报告：`analysis/info_weight/{review_summary,holdout_summary,holdout2_summary,error_analysis_40,v03_candidate_report,v04_candidate_report}.md`。
 
+### 2026-12-19 分批回填
+
+- `scripts/backfill_w_rubric.py`：按旧重要性降序、每 100 条一提交（JSONL 原子写先、SQLite 后），
+  可重跑续上；5680 条 LEGACY 已全部补 W（5650 条批量通过；剩余 5 条被批量内容审核拦截，
+  单条重试全部通过）。最终：`RED 210 / W0 2945 / W1 2163 / W2 347 / W3 23 / W4 0`，
+  `LEGACY=0`、`待信息权重=0`；JSONL 与 DB 各档一致；12-16～19 报表已重生成。
+
 > 历史：v0.12.19 时 W 只做数据对接/次级排序；v0.14.0 起成为唯一主判定；
 > 旧 v0.12.19 详细设计稿可在 git `v0.14.1`/更早的 `CHANGELOG.md` 与 `docs/information-weight-system.md` 查阅。

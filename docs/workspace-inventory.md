@@ -1,4 +1,4 @@
-# 工作区清单与整理记录（2026-12-19，v0.14.4）
+# 工作区清单与整理记录（2026-12-19，v0.15.0）
 
 本页回答三个问题：**哪些文件应纳入 git、哪些是运行数据、哪些已精简/归档。**
 
@@ -15,6 +15,7 @@
 | 代码/测试 | `*.py`、`test_*.py` | `python -m unittest discover -q`：**102 tests OK** |
 | 运维脚本 | `scripts/install_cleanup_task.ps1`、`scripts/run_cleanup.ps1` | 定时清理 |
 | 恢复脚本 | `scripts/repair_pending_importance.py` | W 被 429/中断后的待判定行回填旧规则（DB+JSONL） |
+| 回填脚本 | `scripts/backfill_w_rubric.py` | 分批重评 LEGACY→W；按块原子提交 JSONL+SQLite，可重跑续上 |
 | 版本/运维文档 | `CHANGELOG.md`、`docs/core-bible.md`、`docs/output-layout.md`、本页 | 版本与维护入口 |
 
 ## 2. 运行数据（git ignored，保留）

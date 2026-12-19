@@ -1,6 +1,6 @@
 # 核心圣经（CORE BIBLE）
 
-> 最后校准：2026-12-19 · **v0.14.4** · 维护前先读本页；版本细节见 [CHANGELOG](../CHANGELOG.md)，文件归属见 [workspace-inventory](workspace-inventory.md)。
+> 最后校准：2026-12-19 · **v0.15.0** · 维护前先读本页；版本细节见 [CHANGELOG](../CHANGELOG.md)，文件归属见 [workspace-inventory](workspace-inventory.md)。
 
 ## 1. 铁律（违反会出事）
 
@@ -27,7 +27,7 @@
 | 项 | 值 |
 |---|---|
 | 仓库 | <https://github.com/githubdfh/economyfinance-trading> |
-| 版本 | **v0.14.4**（2026-12-19） |
+| 版本 | **v0.15.0**（2026-12-19） |
 | Python | `%FIN_WORKSPACE%\.venv\Scripts\python.exe` |
 | 当前标准 | [importance-rubric.md](importance-rubric.md) v3.0；历史 v2.0/v1.1 归档 |
 | 入口 | `run_complete.py`、`run_incomplete.py`、`run_significant.py`、`run_today_window.py` |
@@ -119,6 +119,7 @@ git tag -a vX.Y.Z -m "..."; git push origin vX.Y.Z
 - **v0.14.2**：全量文档精简；W prompt 冻结；无业务逻辑改动。
 - **v0.14.3**：W 评分 429/配额快速失败；中断待判定行回填 LEGACY 并重生成报表。
 - **v0.14.4**：W HTTP 超时/断连立即中止；每批增量落盘 + 进度日志。
+- **v0.15.0**：分批 W 回填脚本；5680 条 LEGACY 全量补 W，`LEGACY` 0 条；报表重生成。
 
 更早版本与摘要见 [CHANGELOG](../CHANGELOG.md)。
 

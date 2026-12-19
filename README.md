@@ -2,7 +2,7 @@
 
 财经新闻/快讯采集、重要性评级、利好分析与报表系统。
 
-> 当前版本：**v0.14.4**（2026-12-19）。
+> 当前版本：**v0.15.0**（2026-12-19）。
 > 标准：[重要性 Rubric v3.0](docs/importance-rubric.md)（信息权重 W 唯一主判定）。
 > 维护入口：[core-bible](docs/core-bible.md) · [文件清单](docs/workspace-inventory.md) · [CHANGELOG](CHANGELOG.md) · [output 布局](docs/output-layout.md)。
 
@@ -115,6 +115,9 @@ data/ logs/ output/     运行数据（不提交；布局见 docs/output-layout.
   （`max_retries:0`、`max_failures:3`）；每成功一批就地落盘并每 10 批打进度，
   未评分条目回退 `LEGACY`；被中断的“待信息权重”行可用
   `python scripts/repair_pending_importance.py --apply` 回填旧规则。
+- 分批 W 回填：`python scripts/backfill_w_rubric.py --dry-run` 预览；
+  `--limit 100` 试跑，默认按旧重要性从高到低、每 100 条一提交（JSONL 先写、SQLite 后提交），
+  可反复重跑续上；2026-12-19 已把 5680 条 LEGACY 全部回填为 W。
 - Excel 保护：被占用另存 `_locked_`，行数变少另存 `_partial_`，过滤为空不覆盖旧表。
 - `config.yaml` 不入库；改默认值请同步 `config.example.yaml`、代码默认值与文档。
 
