@@ -92,6 +92,9 @@ information_weight:
   # 429/配额耗尽时快速失败并中止剩余批次，其余条目由旧规则 fallback（不再卡 454 批）
   max_retries: 0
   max_failures: 3
+  # 单次 W 请求超时（秒）；超时/断连同样立即中止剩余批次并回退旧规则
+  timeout: 90
+  progress_every: 10
   # 按 title+content[:500] 读取历史 weights_*.jsonl 缓存；重跑不重复计费
   use_cache: true
   results_dir: "./output/information_weight"
@@ -151,6 +154,9 @@ llm:
   batch_size: 30
   # 并行请求数（受 Qwen RPM/TPM 限制，建议 4-8）
   concurrency: 8
+  # 单次利好分析请求超时（秒）
+  timeout: 120
+  max_retries: 1
   # Qwen4 默认开启思考，批量结构化抽取关闭以降低延迟
   extra_body:
     enable_thinking: false

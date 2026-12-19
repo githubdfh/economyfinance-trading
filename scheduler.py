@@ -673,13 +673,12 @@ class SignalCollector:
 
         # 利好公司分析（仅完整版执行）
         analysis_ok = True
-        weight_quota_aborted = (
-            str((self.last_weight_stats or {}).get("aborted_reason", "")) == "quota"
-        )
-        if with_analysis and self.collected_items and weight_quota_aborted:
+        weight_aborted = bool((self.last_weight_stats or {}).get("aborted"))
+        weight_abort_reason = str((self.last_weight_stats or {}).get("aborted_reason", ""))
+        if with_analysis and self.collected_items and weight_aborted:
             logger.warning(
-                "[利好分析] 检测到 W 评分因 429/配额耗尽中止；跳过本次利好分析"
-                "（共用 LLM 配额），保留已入库数据并继续导出全量报表"
+                f"[利好分析] W 评分已提前中止（{weight_abort_reason}）；跳过本次利好分析"
+                "（共用 LLM 端点/配额），保留已入库数据并继续导出全量报表"
             )
             analysis_ok = False
         elif with_analysis and self.collected_items:
@@ -882,6 +881,8 @@ class SignalCollector:
             max_tokens=int(llm_cfg.get("max_tokens", 8000)),
             extra_body=llm_cfg.get("extra_body") or None,
             pricing=llm_cfg.get("pricing") or None,
+            max_retries=int(llm_cfg.get("max_retries", 1) or 0),
+            timeout=float(llm_cfg.get("timeout", 120) or 120),
         )
 
         analyzer = BenefitAnalyzer(llm, config=llm_cfg)
@@ -933,6 +934,7 @@ class SignalCollector:
                 extra_body=llm_cfg.get("extra_body") or None,
                 pricing=llm_cfg.get("pricing") or None,
                 max_retries=int(cfg.get("max_retries", 0) or 0),
+                timeout=float(cfg.get("timeout", 90) or 90),
             )
             run_cfg = dict(cfg)
             run_cfg["results_dir"] = resolve_path(

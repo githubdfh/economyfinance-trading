@@ -1,4 +1,4 @@
-# 工作区清单与整理记录（2026-12-18，v0.14.3）
+# 工作区清单与整理记录（2026-12-19，v0.14.4）
 
 本页回答三个问题：**哪些文件应纳入 git、哪些是运行数据、哪些已精简/归档。**
 
@@ -12,7 +12,7 @@
 | 重要性历史评测 | `analysis/rubric_eval/` | v1.5 规则/语义、v2.0 同题重标 |
 | 早期人工复验 | `annotation/` | 2026-12-06 v1.1 标注入库资料；14 个原被 `*.xlsx`/`*.zip`/`*.csv` 忽略的成果已 `git add -f` |
 | 复现脚本 | `analysis/info_weight/*.py`、`analysis/rubric_eval/*.py` | 仅保留当前有效脚本；已删除过时根目录 Excel 修理脚本与中间训练文件 |
-| 代码/测试 | `*.py`、`test_*.py` | `python -m unittest discover -q`：**101 tests OK** |
+| 代码/测试 | `*.py`、`test_*.py` | `python -m unittest discover -q`：**102 tests OK** |
 | 运维脚本 | `scripts/install_cleanup_task.ps1`、`scripts/run_cleanup.ps1` | 定时清理 |
 | 恢复脚本 | `scripts/repair_pending_importance.py` | W 被 429/中断后的待判定行回填旧规则（DB+JSONL） |
 | 版本/运维文档 | `CHANGELOG.md`、`docs/core-bible.md`、`docs/output-layout.md`、本页 | 版本与维护入口 |
@@ -55,7 +55,7 @@
 ## 4. 复现入口
 
 ```powershell
-# 全部测试（101）
+# 全部测试（102）
 python -m unittest discover -q
 # W 训练/评估
 python analysis/info_weight/semantic/train_semantic_weight.py

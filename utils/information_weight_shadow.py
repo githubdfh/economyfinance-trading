@@ -1,12 +1,10 @@
 """信息权重 W v0.2 评分器（Rubric v3.0 的主判定源）。
 
 接入点：scheduler 在抓取/去重之后、利好分析与报表之前调用。
-- 当 `all_items=True`（Rubric 模式）时，对所有新 canonical 资讯评分，不受
-  min_importance/max_items 截断；结果挂回 NewsItem 的 W 字段，由 scheduler 映射为
-  importance（W0→1…W4→5；RED 单列）。
-- 仍保留 `InformationWeightShadow` 旧类名/旧 shadow 调用方式（默认 all_items=False），
-  便于历史单测与离线对照；失败只记录日志，不阻断主流程。
-- 评分 prompt 来自 `utils.information_weight`，只取文档 §0–§10，防示例泄漏。
+- `all_items=True`（Rubric 模式）对所有新 canonical 评分；结果挂回 NewsItem 的 W 字段。
+- 失败不阻断主流程；429/配额耗尽/请求超时立即中止剩余批次，已完成批次增量落盘。
+- 保留 `InformationWeightShadow` 旧类名/旧 shadow 调用方式（默认 all_items=False）。
+- 评分 prompt 来自 `utils.information_weight`（冻结文件，防示例泄漏）。
 """
 from __future__ import annotations
 
@@ -23,7 +21,6 @@ from models import NewsItem
 from utils.information_weight import (
     PROMPT_SHA,
     SYSTEM_PROMPT,
-    WEIGHT_VERSION,
     extract_records,
     make_result_record,
 )
@@ -38,6 +35,7 @@ class InformationWeightShadow:
         self.min_importance = int(config.get("min_importance", 1))
         self.max_items = int(config.get("max_items", 50))
         self.max_failures = max(1, int(config.get("max_failures", 3)))
+        self.progress_every = max(1, int(config.get("progress_every", 10)))
         self.use_cache = bool(config.get("use_cache", True))
         self.results_dir = Path(config.get("results_dir") or "./output/information_weight")
         self.last_stats: dict = {}
@@ -76,13 +74,29 @@ class InformationWeightShadow:
         return cache
 
     @staticmethod
-    def _is_quota_or_rate_limit(exc: Exception) -> bool:
-        """429/配额耗尽/限流：重试无益，应立即中止剩余批次，让主流程 fallback。"""
+    def _fatal_reason(exc: Exception) -> str:
+        """返回需要立即中止剩余批次的原因（空串=普通失败，可继续别的批次）。"""
         text = f"{type(exc).__name__}: {exc}".lower()
-        return any(token in text for token in (
+        if any(token in text for token in (
             "quota", "rate_limit", "ratelimit", "rate limit",
             "too many requests", "error code: 429", "429 -",
-        ))
+        )):
+            return "quota"
+        if any(token in text for token in (
+            "timeout", "timed out", "connection error", "connecterror",
+            "api connection", "apiconnection", "remoteprotocol", "connection reset",
+        )):
+            return "transport"
+        return ""
+
+    def _append_result_rows(self, rows: List[dict], path: Path) -> None:
+        """每成功一批就追加落盘并更新内存缓存，进程中断也不丢已评分结果。"""
+        self.results_dir.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as f:
+            for row in rows:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        for row in rows:
+            self._cache[row["cache_key"]] = row
 
     async def _analyze_batch(self, batch: List[NewsItem]) -> dict:
         uids = [self._uid(x) for x in batch]
@@ -130,36 +144,43 @@ class InformationWeightShadow:
         cache_hits = sum(1 for _, _, key in candidates if key in self._cache)
         to_analyze = [c for c in candidates if c[2] not in self._cache]
         self.last_stats.update({"cache_hits": cache_hits})
-        out = []
+        out: list[dict] = []
         aborted = False
         aborted_reason = ""
         state = {"attempted_batches": 0, "attempted_items": 0, "failed_batches": 0,
-                 "aborted_reason": ""}
+                 "completed_batches": 0, "scored": 0, "aborted_reason": ""}
         batches = []
+        report_path: Path | None = None
         if to_analyze:
             batches = [to_analyze[i:i + self.batch_size]
                        for i in range(0, len(to_analyze), self.batch_size)]
+            report_path = self.results_dir / f"weights_{time.strftime('%Y%m%d')}.jsonl"
             sem = asyncio.Semaphore(self.concurrency)
-            results: dict[str, dict] = {}
             abort_event = asyncio.Event()
+            logger.info(
+                f"[信息权重] 开始评分 {len(to_analyze)} 条 / {len(batches)} 批"
+                f"（批大小 {self.batch_size}，并发 {self.concurrency}）"
+            )
 
             async def run(batch):
                 async with sem:
                     if abort_event.is_set():
-                        return {}
+                        return []
                     state["attempted_batches"] += 1
                     state["attempted_items"] += len(batch)
                     try:
-                        return await self._analyze_batch([x[1] for x in batch])
+                        mapping = await self._analyze_batch([x[1] for x in batch])
                     except Exception as e:  # noqa: BLE001 - scoring must not break main pipeline
                         state["failed_batches"] += 1
-                        if self._is_quota_or_rate_limit(e):
+                        reason = self._fatal_reason(e)
+                        if reason:
                             first_abort = not abort_event.is_set()
                             abort_event.set()
-                            state["aborted_reason"] = "quota"
+                            state["aborted_reason"] = reason
                             if first_abort:
+                                label = "429/配额耗尽" if reason == "quota" else "请求超时/连接失败"
                                 logger.warning(
-                                    f"[信息权重] 429/配额耗尽，已中止剩余批次"
+                                    f"[信息权重] {label}，已中止剩余批次"
                                     f"（已尝试 {state['attempted_batches']}/{len(batches)} 批）: "
                                     f"{type(e).__name__}: {e}"
                                 )
@@ -174,34 +195,39 @@ class InformationWeightShadow:
                                     f"[信息权重] 累计失败 {state['failed_batches']} 批，"
                                     "已中止剩余批次"
                                 )
-                        return {}
+                        return []
 
-            got = await asyncio.gather(*(run(b) for b in batches))
-            for mapping in got:
-                results.update(mapping)
+                    rows = []
+                    for uid, item, cache_key in batch:
+                        rec = mapping.get(uid)
+                        if rec is None:
+                            continue
+                        row = make_result_record(uid, item, rec)
+                        row["cache_key"] = cache_key
+                        row["prompt_sha"] = PROMPT_SHA
+                        row["model"] = getattr(self.client, "model", "")
+                        row["scored_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+                        rows.append(row)
+                    if rows:
+                        self._append_result_rows(rows, report_path)
+                        state["scored"] += len(rows)
+                    state["completed_batches"] += 1
+                    if (state["completed_batches"] % self.progress_every == 0
+                            or state["completed_batches"] == len(batches)):
+                        logger.info(
+                            f"[信息权重] 进度 {state['completed_batches']}/{len(batches)} 批，"
+                            f"已评分 {state['scored']}/{len(to_analyze)}，缓存 {cache_hits}"
+                        )
+                    return rows
+
+            outcomes = await asyncio.gather(*(run(b) for b in batches))
+            for rows in outcomes:
+                out.extend(rows)
             aborted = abort_event.is_set()
             aborted_reason = state["aborted_reason"]
 
-            for uid, item, cache_key in to_analyze:
-                rec = results.get(uid)
-                if rec is None:
-                    continue
-                row = make_result_record(uid, item, rec)
-                row["cache_key"] = cache_key
-                row["prompt_sha"] = PROMPT_SHA
-                row["model"] = getattr(self.client, "model", "")
-                row["scored_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
-                out.append(row)
-
-        if out:
-            self.results_dir.mkdir(parents=True, exist_ok=True)
-            path = self.results_dir / f"weights_{time.strftime('%Y%m%d')}.jsonl"
-            with path.open("a", encoding="utf-8") as f:
-                for row in out:
-                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
-            for row in out:
-                self._cache[row["cache_key"]] = row
-            self.last_stats["report_file"] = str(path)
+        if out and report_path is not None:
+            self.last_stats["report_file"] = str(report_path)
 
         # 把 W 挂回 NewsItem（缓存命中同样挂回，供 scheduler 映射 importance 并入库）
         matched = 0
@@ -222,6 +248,7 @@ class InformationWeightShadow:
             "batches": len(batches),
             "attempted_batches": state["attempted_batches"],
             "failed_batches": state["failed_batches"],
+            "completed_batches": state["completed_batches"],
             "aborted": aborted,
             "aborted_reason": aborted_reason,
             "usage": self.client.usage_summary() if hasattr(self.client, "usage_summary") else {},

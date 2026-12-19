@@ -54,6 +54,12 @@ class QuotaFakeLLM(FakeLLM):
         ]}, ensure_ascii=False)
 
 
+class TimeoutFakeLLM(FakeLLM):
+    def chat(self, prompt, system=""):
+        self.calls += 1
+        raise TimeoutError("Request timed out.")
+
+
 def _item(i, importance=4):
     return NewsItem(id=str(i), source="src", source_name="测试", title=f"标题{i}",
                     content="行业新规改变成本。", importance=importance)
@@ -140,6 +146,21 @@ class TestInformationWeightShadow(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(items[5].info_weight_band, "")
             rows = Path(stats["report_file"]).read_text(encoding="utf-8").splitlines()
             self.assertEqual(len(rows), 5)  # 已成功批次的 W 不因后续 429 丢失
+
+    async def test_timeout_aborts_immediately_instead_of_waiting_all_batches(self):
+        with tempfile.TemporaryDirectory() as d:
+            cli = TimeoutFakeLLM()
+            items = [_item(i, 4) for i in range(1, 21)]
+            a = InformationWeightShadow(
+                cli, {"results_dir": d, "batch_size": 5, "concurrency": 1}
+            )
+            stats = await a.analyze_items(items, all_items=True)
+            self.assertTrue(stats["aborted"])
+            self.assertEqual(stats["aborted_reason"], "transport")
+            self.assertEqual(stats["batches"], 4)
+            self.assertEqual(stats["attempted_batches"], 1)
+            self.assertEqual(cli.calls, 1)
+            self.assertEqual(stats["matched"], 0)
 
 
 if __name__ == "__main__":

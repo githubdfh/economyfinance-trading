@@ -47,9 +47,10 @@
   再映射 importance；然后利好分析、Excel/JSONL 输出。**实时模式**入库前逐条评 W。
 - W 不可用（关闭/缺 key/全部失败）→ 旧 `type5-v1.5` 规则 fallback，`importance_band="LEGACY"`；
   旧语义校准不再加载。
-- 429/配额保护：W 调用默认 `max_retries:0`；首批 429/配额错误即中止剩余批次
-  （`max_failures:3` 也保护连续异常），已成功批次落盘，余下回退 `LEGACY`；
-  scheduler 检测到配额中止时跳过本轮利好分析，避免同一配额再刷 76 批。
+- 运行保护：W 默认 `max_retries:0`、单请求 `timeout:90`；首批 429/配额耗尽或超时/断连
+  即中止剩余批次（其他异常累计 `max_failures:3` 中止）。每成功一批就地追加
+  `weights_YYYYMMDD.jsonl` 并挂回缓存，每 10 批打进度；余下回退 `LEGACY`。
+  W 提前中止时 scheduler 跳过本轮利好分析，避免同一端点/配额再刷 76 批。
 - 字段：`info_weight`（0–100）、`info_weight_band`、`info_weight_reason`、`importance`、
   `importance_reason`、`importance_band`；写回 SQLite、JSONL、Excel。
 - 结果缓存：`title+content[:500]` 复用，路径 `output/information_weight/weights_YYYYMMDD.jsonl`

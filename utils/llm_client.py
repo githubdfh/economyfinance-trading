@@ -73,6 +73,7 @@ class LLMClient:
         extra_body: Optional[dict] = None,
         pricing: Optional[dict] = None,
         max_retries: Optional[int] = None,
+        timeout: Optional[float] = None,
     ):
         self.provider = provider.lower()
         self.api_key = api_key or resolve_api_key({
@@ -90,6 +91,7 @@ class LLMClient:
         self.extra_body = extra_body or {}
         self.pricing = pricing or {}
         self.max_retries = max_retries
+        self.timeout = timeout
         self.usage = {
             "calls": 0,
             "prompt_tokens": 0,
@@ -153,6 +155,8 @@ class LLMClient:
                 kwargs["base_url"] = self.base_url
             if self.max_retries is not None:
                 kwargs["max_retries"] = max(0, int(self.max_retries))
+            if self.timeout is not None:
+                kwargs["timeout"] = float(self.timeout)
 
             self._client = openai.OpenAI(**kwargs)
 
