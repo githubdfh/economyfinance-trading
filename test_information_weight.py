@@ -28,6 +28,15 @@ class TestInformationWeightV02(unittest.TestCase):
     def test_no_micro_anchor_caps_w2(self):
         self.assertEqual(compute_weight(_rec(p=4, m=4, i=4, f=4, d=4, micro_anchor=False))["band"], "W2")
 
+    def test_w4_formula_is_reachable(self):
+        # 五项全3=75(W4)；全4=100(W4)；证明 W4 不是缺失的代码路径
+        at_75 = compute_weight(_rec(p=3, m=3, i=3, f=3, d=3, e=4))
+        self.assertEqual(at_75["base"], 75.0)
+        self.assertEqual(at_75["band"], "W4")
+        at_100 = compute_weight(_rec(p=4, m=4, i=4, f=4, d=4, e=4))
+        self.assertEqual(at_100["base"], 100.0)
+        self.assertEqual(at_100["band"], "W4")
+
     def test_red_flag_is_separate(self):
         self.assertEqual(compute_weight(_rec(p=4, m=4, i=4, f=4, d=4, red_flag=True))["band"], "RED")
 

@@ -1,10 +1,10 @@
 # 核心圣经（CORE BIBLE）
 
-> 最后校准：2026-12-19 · **v0.15.0** · 维护前先读本页；版本细节见 [CHANGELOG](../CHANGELOG.md)，文件归属见 [workspace-inventory](workspace-inventory.md)。
+> 最后校准：2026-12-19 · **v0.15.1** · 维护前先读本页；版本细节见 [CHANGELOG](../CHANGELOG.md)，文件归属见 [workspace-inventory](workspace-inventory.md)。
 
 ## 1. 铁律（违反会出事）
 
-1. **先测再改**：`python -m unittest discover -q` **102 tests** 全绿才提交；改前先读文件。
+1. **先测再改**：`python -m unittest discover -q` **103 tests** 全绿才提交；改前先读文件。
 2. **发布 = 五件事**：CHANGELOG 顶部版本行 + 总览表 + 详细段、README 版本行、commit、push、tag + GitHub Release。
 3. **时区一律 CST**：`NewsItem.publish_datetime` 是唯一入口。
 4. **去重预热窗口必须盖住批量窗口**：`seed_hours = max(window/3600, 批量窗口跨度+1)`；否则老稿每轮被重登记、`folded_count` 涨。
@@ -27,11 +27,11 @@
 | 项 | 值 |
 |---|---|
 | 仓库 | <https://github.com/githubdfh/economyfinance-trading> |
-| 版本 | **v0.15.0**（2026-12-19） |
+| 版本 | **v0.15.1**（2026-12-19） |
 | Python | `%FIN_WORKSPACE%\.venv\Scripts\python.exe` |
 | 当前标准 | [importance-rubric.md](importance-rubric.md) v3.0；历史 v2.0/v1.1 归档 |
 | 入口 | `run_complete.py`、`run_incomplete.py`、`run_significant.py`、`run_today_window.py` |
-| 测试 | `python -m unittest discover -q`（102 项） |
+| 测试 | `python -m unittest discover -q`（103 项） |
 
 核心模块：
 
@@ -97,11 +97,12 @@ Qwen3-Embedding F1 .933 但 30x 慢；cross-encoder/reranker 无提升 → 不�
 | 文档修改改变了 W 评分 | prompt 曾直接读设计文档 | 已冻结 `prompts/information_weight_v0.2.md`；断言 SHA |
 | W 评分卡住/刷 429 | 2267 条全量 W=454 批，SDK 自动重试；Token Plan 配额耗尽 | fail-fast（`max_retries:0`、`max_failures:3`）+ 剩余回退 LEGACY；中断行用 `scripts/repair_pending_importance.py --apply` 回填并重生成报表 |
 | W 评分无日志/API 挂起 | 全量 W 长时间跑；HTTP 无超时（连接挂了 8 分钟） | W 请求 `timeout:90`；超时/断连立即中止剩余批；每批增量落盘 + 每10批进度；跳过同端点利好分析 |
+| 以为 W4 规则缺失 | 5688条 + 60人工 W4=0 | 机制可达：合成极端6条出3条W4；真实样本无合格事件；3个候选未采用，v0.2/c846不变 |
 
 ## 7. 发布流程
 
 ```powershell
-python -m unittest discover -q          # 102 tests OK
+python -m unittest discover -q          # 103 tests OK
 # 更新 CHANGELOG + README 版本行
 git add -A; git commit -m "type: ..."; git push origin master
 git tag -a vX.Y.Z -m "..."; git push origin vX.Y.Z
@@ -120,6 +121,7 @@ git tag -a vX.Y.Z -m "..."; git push origin vX.Y.Z
 - **v0.14.3**：W 评分 429/配额快速失败；中断待判定行回填 LEGACY 并重生成报表。
 - **v0.14.4**：W HTTP 超时/断连立即中止；每批增量落盘 + 进度日志。
 - **v0.15.0**：分批 W 回填脚本；5680 条 LEGACY 全量补 W，`LEGACY` 0 条；报表重生成。
+- **v0.15.1**：W4 核查（机制可达/真实0）；3个 W4 候选未采用，线上 v0.2 不变。
 
 更早版本与摘要见 [CHANGELOG](../CHANGELOG.md)。
 

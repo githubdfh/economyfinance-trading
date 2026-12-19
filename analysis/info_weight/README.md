@@ -17,6 +17,7 @@
 | 语义学生 | `semantic/train_semantic_weight.py`、`info_weight_semantic_weights.json`（留档不接入）、`train_semantic_report.md` |
 | 摘要报告 | `review_summary.md`、`holdout_summary.md`、`holdout2_summary.md`、`error_analysis_40.md`、`v03_candidate_report.md`、`v04_candidate_report.md`、`breadth_level_probe_report.md` |
 | 数据/脚本 | `build_pilot.py`、`build_labels_40.py`、`build_holdout*.py`、`breadth_probe.py`、`score_weight.py`、`analyze_*.py`、`review_pack_20.md/.csv` |
+| W4 核查（2026-12-19） | `prompt_v05*_w4_addendum.txt`、`weight_*_w4*.json`、`scores_*w4*.json`、`w4_candidate_report.md`；结论：v0.2可产出W4（合成压力），真实样本0；候选未采用 |
 
 ## 验证结论（速览）
 

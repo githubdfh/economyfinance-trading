@@ -1,0 +1,137 @@
+{
+  "meta": {
+    "pass": "w4_stress_v02",
+    "model": "qwen4-max",
+    "temperature": 0.0,
+    "prompt_sha": "c8461f29934f61f1",
+    "rubric_version": "v0.2",
+    "addendum_file": "",
+    "input_file": "analysis/info_weight/weight_w4_stress.json",
+    "key_source": "QWEN_TOKEN_PLAN_API_KEY",
+    "usage": {
+      "calls": 2,
+      "prompt_tokens": 11826,
+      "completion_tokens": 506
+    },
+    "scored": 6,
+    "elapsed_sec": 7.2,
+    "missing_uid": [],
+    "estimated_cost": 0.1334
+  },
+  "scores": {
+    "S1": {
+      "p": 4,
+      "m": 4,
+      "i": 3,
+      "f": 2,
+      "d": 4,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "人大立宪确立土地私有、废出让改财产税并开放资本账户，产权与贴现率范式改写，永久不可逆；无具体企业数据故F低。",
+      "weight": {
+        "base": 82.5,
+        "raw_w": 82.5,
+        "band": "W4",
+        "personal_fit_k": 2
+      }
+    },
+    "S2": {
+      "p": 4,
+      "m": 3,
+      "i": 3,
+      "f": 2,
+      "d": 4,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "全国永久房产税替代土地出让金，地方财政与房企成本结构重构，持有成本长期化；缺企业量化数据，F仅2。",
+      "weight": {
+        "base": 78.8,
+        "raw_w": 78.8,
+        "band": "W4",
+        "personal_fit_k": 2
+      }
+    },
+    "S3": {
+      "p": 4,
+      "m": 4,
+      "i": 2,
+      "f": 0,
+      "d": 4,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "汇率自由浮动、资本账户全开、转通胀目标制，货币制度与全球贴现率范式变化；未落到具体企业现金流，F为0。",
+      "weight": {
+        "base": 65.0,
+        "raw_w": 65.0,
+        "band": "W3",
+        "personal_fit_k": 2
+      }
+    },
+    "S4": {
+      "p": 4,
+      "m": 2,
+      "i": 3,
+      "f": 2,
+      "d": 4,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "立法清零外资负面清单并统一所得税降至15%，准入与税负分配永久改变，竞争格局重塑；企业层面仅税率可量化。",
+      "weight": {
+        "base": 75.0,
+        "raw_w": 75.0,
+        "band": "W4",
+        "personal_fit_k": 2
+      }
+    },
+    "S5": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "两部委通知核发核电零碳证书，一证千度电两年有效，新增核电绿色权益收入与需求认证渠道；范围有限、期限短。",
+      "weight": {
+        "base": 42.5,
+        "raw_w": 42.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "S6": {
+      "p": 0,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "公司公告百亿合同，未来三年收入可量化；无制度宏观含义，行业影响弱，公告级证据，毛利与回款未知。",
+      "weight": {
+        "base": 22.5,
+        "raw_w": 22.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    }
+  }
+}

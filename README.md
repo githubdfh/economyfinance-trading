@@ -2,7 +2,7 @@
 
 财经新闻/快讯采集、重要性评级、利好分析与报表系统。
 
-> 当前版本：**v0.15.0**（2026-12-19）。
+> 当前版本：**v0.15.1**（2026-12-19）。
 > 标准：[重要性 Rubric v3.0](docs/importance-rubric.md)（信息权重 W 唯一主判定）。
 > 维护入口：[core-bible](docs/core-bible.md) · [文件清单](docs/workspace-inventory.md) · [CHANGELOG](CHANGELOG.md) · [output 布局](docs/output-layout.md)。
 
@@ -22,7 +22,7 @@
 cd %FIN_WORKSPACE%\交易
 copy config.example.yaml config.yaml
 # 按需填入 LLM Key，或使用环境变量（详见 config.yaml）
-%FIN_WORKSPACE%\.venv\Scripts\python.exe -m unittest discover -q   # 102 tests
+%FIN_WORKSPACE%\.venv\Scripts\python.exe -m unittest discover -q   # 103 tests
 ```
 
 入口：
@@ -78,7 +78,8 @@ python test_sources.py jin10
 - 排序：RED 置前 → `importance` → `info_weight` → 发布时间；`importance_floor`/significant 对 RED 豁免。
 - 旧 `type5-v1.5` 只在 W 不可用时 fallback（`importance_band=LEGACY`）；旧语义校准不再加载。
 - 60 条人工复核：v0.2 完全一致 37/60、±1档 57/60；300 教师语义学生人工仅 20/59（未采用）。
-  W4 未在样本出现，尚无行情验证，**不是直接买卖信号**。
+  W4 真实样本 0 条（机制可达，合成压力验证；3 个候选未采用，见
+  [W4 核查报告](analysis/info_weight/w4_candidate_report.md)）；尚无行情验证，**不是直接买卖信号**。
 
 完整标准：[docs/importance-rubric.md](docs/importance-rubric.md)；
 规则/实验沉淀：[docs/information-weight-system.md](docs/information-weight-system.md)；
@@ -124,7 +125,7 @@ data/ logs/ output/     运行数据（不提交；布局见 docs/output-layout.
 ## 测试与维护
 
 ```powershell
-python -m unittest discover -q          # 102 tests OK
+python -m unittest discover -q          # 103 tests OK
 python -m unittest test_scheduler_integration -v
 ```
 

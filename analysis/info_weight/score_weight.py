@@ -40,6 +40,7 @@ def _call(batch, llm_cfg, api_key, temperature, max_tokens, system_prompt=SYSTEM
         model=llm_cfg.get("model", "qwen4-max"), provider=llm_cfg.get("provider", "openai"),
         max_tokens=max_tokens, temperature=temperature,
         extra_body=llm_cfg.get("extra_body") or None, pricing=llm_cfg.get("pricing") or None,
+        max_retries=0, timeout=90,
     )
     payload = [{"i": i, "title": x["title"], "content": x["content"]}
                for i, x in enumerate(batch, 1)]

@@ -1,0 +1,1163 @@
+{
+  "meta": {
+    "pass": "human60_v05c_w4",
+    "model": "qwen4-max",
+    "temperature": 0.0,
+    "prompt_sha": "8b16c4ea572e90d6",
+    "rubric_version": "v0.5c-w4",
+    "addendum_file": "analysis/info_weight/prompt_v05c_w4_addendum.txt",
+    "input_file": "analysis/info_weight/weight_human60_w4probe.json",
+    "key_source": "QWEN_TOKEN_PLAN_API_KEY",
+    "usage": {
+      "calls": 12,
+      "prompt_tokens": 82979,
+      "completion_tokens": 5074
+    },
+    "scored": 60,
+    "elapsed_sec": 15.6,
+    "missing_uid": [],
+    "estimated_cost": 0.982
+  },
+  "scores": {
+    "R105": {
+      "p": 0,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 1,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "公司自述七厂复产，产能利用率与出货可量化；无制度含义，恢复期短、仅单一转述，故F2、D1、E1。",
+      "weight": {
+        "base": 20.0,
+        "raw_w": 20.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R279": {
+      "p": 0,
+      "m": 1,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "仅为交易员对2027年加息的定价预期变动，非央行决议或数据，无企业传导，属日内噪声，M1、D0。",
+      "weight": {
+        "base": 3.8,
+        "raw_w": 3.8,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R200": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": false,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "正文只有涨停行情，消费税公告为12月14日旧闻背景，本条无新增事实，闸门判W0。",
+      "weight": {
+        "base": 0.0,
+        "raw_w": 0.0,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R284": {
+      "p": 0,
+      "m": 0,
+      "i": 1,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": false,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "收储只是市场呼声与历史科普，库存高价格弱为旧状况，无落地规则或新数据，不构成新事实。",
+      "weight": {
+        "base": 0.0,
+        "raw_w": 0.0,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R096": {
+      "p": 1,
+      "m": 0,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": false,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "美方管制为12月11日已发布旧规，本条仅中方表态与将评估，无约束力措施与微观变量，属表态。",
+      "weight": {
+        "base": 0.0,
+        "raw_w": 0.0,
+        "band": "W0",
+        "personal_fit_k": 1
+      }
+    },
+    "R162": {
+      "p": 2,
+      "m": 3,
+      "i": 0,
+      "f": 0,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "美联储加息25bp改变全球贴现率与资本成本，其余为行情噪声；无企业微观事实，故I、F为零。",
+      "weight": {
+        "base": 31.2,
+        "raw_w": 31.2,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R230": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "证监会内幕交易处罚规则征求意见，扩大内幕信息认定，约束披露与交易行为；尚未落地，企业层面无量化变量。",
+      "weight": {
+        "base": 38.8,
+        "raw_w": 38.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R161": {
+      "p": 2,
+      "m": 3,
+      "i": 0,
+      "f": 0,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "准备金利率4.15%、贴现率4.25%抬升银行资金成本与全球贴现率；仅单一媒体转述，无行业与企业落点。",
+      "weight": {
+        "base": 31.2,
+        "raw_w": 31.2,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R192": {
+      "p": 3,
+      "m": 2,
+      "i": 2,
+      "f": 0,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "中央级会议部署化债、平台退出与中小机构化险，涉信用风险分担与财政纪律；属部署非规则，无企业数据。",
+      "weight": {
+        "base": 47.5,
+        "raw_w": 47.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R269": {
+      "p": 0,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 1,
+      "e": 2,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "公告月度签约面积增而金额降26.8%，量价背离显示售价下行压毛利；单月数据均值回归，耐久低。",
+      "weight": {
+        "base": 25.0,
+        "raw_w": 25.0,
+        "band": "W1",
+        "personal_fit_k": 3
+      }
+    },
+    "R291": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "工信部试行办法落地，附条件准入加季度评估与售后责任，抬高车企新技术合规成本、影响准入节奏；单行业规则故P2、无企业量化数据F1。",
+      "weight": {
+        "base": 38.8,
+        "raw_w": 38.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R140": {
+      "p": 2,
+      "m": 2,
+      "i": 1,
+      "f": 1,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "外汇局通知设月度50万美元结汇及备用金限额，改跨境资金使用规则与财务成本；额度有限属操作便利化，非资本账户范式，故P2M2。",
+      "weight": {
+        "base": 41.2,
+        "raw_w": 41.2,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R113": {
+      "p": 0,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "公告拟投35亿建多肽寡核苷酸产能，CAPEX可量化但仅备忘录，订单与回报未定，不改行业格局，故F2I1D2。",
+      "weight": {
+        "base": 22.5,
+        "raw_w": 22.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R160": {
+      "p": 2,
+      "m": 3,
+      "i": 2,
+      "f": 0,
+      "d": 2,
+      "e": 3,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "美联储决议加息25bp至4-4.25%，抬升全球贴现率与融资成本，属反应函数延续非范式改变；无具体企业变量故F0。",
+      "weight": {
+        "base": 41.2,
+        "raw_w": 41.2,
+        "band": "W2",
+        "personal_fit_k": 3
+      }
+    },
+    "R167": {
+      "p": 2,
+      "m": 3,
+      "i": 2,
+      "f": 0,
+      "d": 2,
+      "e": 3,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "联储宣布加息25bp到4%-4.25%，符合预期，经利率传导至资本成本与资产定价；周期内调整故D2，缺微观敏感度F0。",
+      "weight": {
+        "base": 41.2,
+        "raw_w": 41.2,
+        "band": "W2",
+        "personal_fit_k": 3
+      }
+    },
+    "R299": {
+      "p": 3,
+      "m": 2,
+      "i": 3,
+      "f": 2,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "三部门公告将车、珠宝等消费税后移至零售并调税率，改行业定价与渠道成本分配；正式文件、跨行业长期规则，故P3I3D3。",
+      "weight": {
+        "base": 65.0,
+        "raw_w": 65.0,
+        "band": "W3",
+        "personal_fit_k": 2
+      }
+    },
+    "R264": {
+      "p": 1,
+      "m": 2,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "四央企房企拟发债766亿且募资重现项目建设，融资可得性与资本开支改善；仅媒体报道、政策红利集中央企，故P1F2E2。",
+      "weight": {
+        "base": 42.5,
+        "raw_w": 42.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R088": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "医保局会议提出个账可购商保、22省已出药店白名单，扩支付边界增商保保费与药店客流；尚属部署探索，故P2F1。",
+      "weight": {
+        "base": 36.2,
+        "raw_w": 36.2,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R263": {
+      "p": 2,
+      "m": 0,
+      "i": 0,
+      "f": 3,
+      "d": 2,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "澳税局审查决定基础方案潜在补税2.39亿澳元，直接冲击天齐现金流与负债；非正式征税通知、金额未定，故F3D2E3。",
+      "weight": {
+        "base": 38.8,
+        "raw_w": 38.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R068": {
+      "p": 3,
+      "m": 3,
+      "i": 1,
+      "f": 0,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "政治局会议定调更积极财政与适度宽松货币，影响信用与贴现率；属方向部署非落地规则，无企业变量，故P3M3F0。",
+      "weight": {
+        "base": 43.7,
+        "raw_w": 43.7,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R163": {
+      "p": 0,
+      "m": 1,
+      "i": 2,
+      "f": 1,
+      "d": 1,
+      "e": 1,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "NAND现货两周跌20%有具体报价，需求弱压价传导至存储厂收入毛利；但属短周期均值回归、单一媒体转述，故I2F1D1E1。",
+      "weight": {
+        "base": 22.5,
+        "raw_w": 22.5,
+        "band": "W1",
+        "personal_fit_k": 3
+      }
+    },
+    "R177": {
+      "p": 1,
+      "m": 2,
+      "i": 1,
+      "f": 0,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "央行售金36吨改变储备资产结构与黄金边际供需，可逆且无企业现金流落点；单媒体报道未证实，故P1M2I1F0E1。",
+      "weight": {
+        "base": 25.0,
+        "raw_w": 25.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R187": {
+      "p": 3,
+      "m": 1,
+      "i": 3,
+      "f": 2,
+      "d": 3,
+      "e": 3,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "两部委正式办法设社保委托管理费上限，直接压低资管机构费率与议价权，2027年起长期生效；有文件但公司收入影响待量化。",
+      "weight": {
+        "base": 61.3,
+        "raw_w": 61.3,
+        "band": "W3",
+        "personal_fit_k": 3
+      }
+    },
+    "R193": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "协会发布保荐代表人执业规范并备案施行，约束投行执业合规成本与责任，范围限券商投行；正文无细则与企业量化影响。",
+      "weight": {
+        "base": 36.2,
+        "raw_w": 36.2,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R289": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "工信部通知规范IDC及云算力计费，涉计费合规与用户权益，或增运营成本；多为目标表述无量化条款，企业影响不明。",
+      "weight": {
+        "base": 36.2,
+        "raw_w": 36.2,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R017": {
+      "p": 0,
+      "m": 2,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 3,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "6周国债得标利率4.13%较前值微降，属短端资金价格数据；无制度与微观传导，日内噪声耐久为零。",
+      "weight": {
+        "base": 7.5,
+        "raw_w": 7.5,
+        "band": "W0",
+        "personal_fit_k": 3
+      }
+    },
+    "R202": {
+      "p": 1,
+      "m": 0,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "俄方单方通报非核场地事故伤亡，未给规模、产能或成本变量；仅单一来源表态，无行业与企业传导。",
+      "weight": {
+        "base": 7.5,
+        "raw_w": 7.5,
+        "band": "W0",
+        "personal_fit_k": 1
+      }
+    },
+    "R250": {
+      "p": 0,
+      "m": 2,
+      "i": 2,
+      "f": 0,
+      "d": 2,
+      "e": 3,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "统计局公布投资同比降8.9%、知识产权投资增9.4%，指向需求与投资结构变化；官方数据但无企业落点。",
+      "weight": {
+        "base": 22.5,
+        "raw_w": 22.5,
+        "band": "W1",
+        "personal_fit_k": 3
+      }
+    },
+    "R127": {
+      "p": 1,
+      "m": 1,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "市长通报基辅遭导弹袭击，为战事进展转述；未指明受损产能、价格或规则变量，一次性事件。",
+      "weight": {
+        "base": 11.2,
+        "raw_w": 11.2,
+        "band": "W0",
+        "personal_fit_k": 1
+      }
+    },
+    "R206": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 3,
+      "has_new_fact": false,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "纯股指期货行情波动，无新增可验证事实与传导机制，按事实闸门记零权重。",
+      "weight": {
+        "base": 0.0,
+        "raw_w": 0.0,
+        "band": "W0",
+        "personal_fit_k": 3
+      }
+    },
+    "R059": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 1,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "15家支付机构被停新增收单商户入网15–30天，短期限制获客与交易量；属限期整改非永久规则，且仅知情人士转述，证据弱。",
+      "weight": {
+        "base": 40.0,
+        "raw_w": 40.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R064": {
+      "p": 2,
+      "m": 1,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "港交所宣布拟2027年推人民币实物交割黄金期货，涉离岸人民币与黄金定价基础设施；尚待监管批准、无收入量化，故微观分低。",
+      "weight": {
+        "base": 42.5,
+        "raw_w": 42.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R094": {
+      "p": 0,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "HDD合约价环比涨一成、连涨七季，AI数据中心挤占供给，影响存储厂毛利与PC成本；幅度可量化但持续期未定，单一媒体转述。",
+      "weight": {
+        "base": 27.5,
+        "raw_w": 27.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R133": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "中证协发布保代执业规范即日施行，约束AI替代尽调，抬高投行合规成本与责任边界；对券商现金流影响难量化，故F低。",
+      "weight": {
+        "base": 38.8,
+        "raw_w": 38.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R156": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "年内已发布近百项航空器国标，降低供应链验证与配套成本、利于国产替代；标准清单与企业受益未具体化，仅概念性理解。",
+      "weight": {
+        "base": 38.8,
+        "raw_w": 38.8,
+        "band": "W1",
+        "personal_fit_k": 1
+      }
+    },
+    "R054": {
+      "p": 0,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "官网下架EAP、保留6.4万套件待推出，销售称将开通；软件选装收入与智驾竞争有传导，但仅媒体与销售口径未落地。",
+      "weight": {
+        "base": 27.5,
+        "raw_w": 27.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R074": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 1,
+      "d": 1,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "校企联合实验室揭牌属公司消息，无投入、产出或成本量化，难落到稀土单位经济，故微观与耐久低。",
+      "weight": {
+        "base": 8.8,
+        "raw_w": 8.8,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R102": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 1,
+      "d": 1,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "回购公告披露前十大流通股东加仓50%，属筹码结构变化，不改经营现金流与ROIC，机构持仓易变，耐久低。",
+      "weight": {
+        "base": 8.8,
+        "raw_w": 8.8,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R270": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 2,
+      "d": 0,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "和解支付900万及296万工程款，未超已计提负债，一次性现金支出与小幅利润回冲，不影响长期盈余。",
+      "weight": {
+        "base": 12.5,
+        "raw_w": 12.5,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R273": {
+      "p": 1,
+      "m": 0,
+      "i": 0,
+      "f": 1,
+      "d": 1,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": true,
+      "why": "实控人之一涉违规减持被证监会立案，触及实控人诚信与治理风险，先立红旗调查，暂不排序。",
+      "weight": {
+        "base": 16.2,
+        "raw_w": 16.2,
+        "band": "RED",
+        "personal_fit_k": 2
+      }
+    },
+    "R062": {
+      "p": 0,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "新厂9亿投资50万台产能属可量化CAPEX，但仅单一媒体转述、无需求与单位经济证据，行业增量有限。",
+      "weight": {
+        "base": 22.5,
+        "raw_w": 22.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R128": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 1,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "公告确认董事长换人，属治理事实但无经营变量与战略变化说明，对长期现金流传导不明。",
+      "weight": {
+        "base": 11.2,
+        "raw_w": 11.2,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R242": {
+      "p": 0,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "车规LPDDR6样品出货、带宽提升80%为可验证产品节点，影响车用内存竞争位，但尚无订单与收入。",
+      "weight": {
+        "base": 27.5,
+        "raw_w": 27.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R265": {
+      "p": 0,
+      "m": 0,
+      "i": 2,
+      "f": 3,
+      "d": 2,
+      "e": 3,
+      "k": 3,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "8-K披露营收翻倍及200亿回购与增股息，直接改变所有者盈余与资本配置，AI需求持续性待验证。",
+      "weight": {
+        "base": 33.8,
+        "raw_w": 33.8,
+        "band": "W1",
+        "personal_fit_k": 3
+      }
+    },
+    "R292": {
+      "p": 0,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "药监局批准临床属可验证里程碑，但距上市多年、成功率低，对当期收入与ROIC无实质影响。",
+      "weight": {
+        "base": 22.5,
+        "raw_w": 22.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R282": {
+      "p": 1,
+      "m": 2,
+      "i": 0,
+      "f": 0,
+      "d": 1,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "瑞士央行维持0%符合预期，无政策反应函数变化；仅瑞郎利率条件更新，无微观传导，短期。",
+      "weight": {
+        "base": 17.5,
+        "raw_w": 17.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R283": {
+      "p": 1,
+      "m": 0,
+      "i": 1,
+      "f": 0,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "协会征求意见稿改成绩恢复与违规处理，未落地；只影响从业人员测试成本，不涉券商现金流。",
+      "weight": {
+        "base": 17.5,
+        "raw_w": 17.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R286": {
+      "p": 2,
+      "m": 1,
+      "i": 2,
+      "f": 0,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "上海五年规划提长期资金做股权、QFLP与S基金，地方方向性文件无约束细则，改善一级退出但缺企业量化。",
+      "weight": {
+        "base": 36.2,
+        "raw_w": 36.2,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R288": {
+      "p": 1,
+      "m": 1,
+      "i": 1,
+      "f": 0,
+      "d": 1,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "河南6000万餐饮券第二期，地方小额一次性补贴，短期拉动客流，无企业数据与长期机制。",
+      "weight": {
+        "base": 18.7,
+        "raw_w": 18.7,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R294": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "药监局公告CGT纳入30日临床审评通道，缩短研发时间与成本、降低准入壁垒；无具体品种数据，长期有效。",
+      "weight": {
+        "base": 38.8,
+        "raw_w": 38.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R011": {
+      "p": 2,
+      "m": 0,
+      "i": 0,
+      "f": 0,
+      "d": 1,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "组阁与安保升级属政治事件，无价格量成本传导；单一媒体转述，短期影响，故P2余项低。",
+      "weight": {
+        "base": 17.5,
+        "raw_w": 17.5,
+        "band": "W1",
+        "personal_fit_k": 1
+      }
+    },
+    "R244": {
+      "p": 0,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 1,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "两例植入手术与中心揭牌是可验证临床事实，但样本极小、无收费与产能数据，行业利润池未变。",
+      "weight": {
+        "base": 20.0,
+        "raw_w": 20.0,
+        "band": "W1",
+        "personal_fit_k": 1
+      }
+    },
+    "R247": {
+      "p": 2,
+      "m": 1,
+      "i": 2,
+      "f": 0,
+      "d": 1,
+      "e": 1,
+      "k": 1,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "油轮触雷与空袭为单方宣称、美方否认，或抬升航运保险与油价风险溢价，但证据弱且多为日内冲突噪声。",
+      "weight": {
+        "base": 31.2,
+        "raw_w": 31.2,
+        "band": "W1",
+        "personal_fit_k": 1
+      }
+    },
+    "R030": {
+      "p": 0,
+      "m": 1,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "仅澳债收益率行情读数，无政策操作或机制说明，属日内价格波动，不改贴现率长期假设。",
+      "weight": {
+        "base": 3.8,
+        "raw_w": 3.8,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R227": {
+      "p": 0,
+      "m": 1,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "日债30年收益率跌3bp为纯行情报价，无央行决议或宏观机制，日内噪声不进长期模型。",
+      "weight": {
+        "base": 3.8,
+        "raw_w": 3.8,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "R086": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "港交所发咨询文件拟并板，改上市准入与壳价值；尚属征求意见未落地，无公司量化事实。",
+      "weight": {
+        "base": 38.8,
+        "raw_w": 38.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R155": {
+      "p": 2,
+      "m": 1,
+      "i": 1,
+      "f": 1,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "美财政部新增伊朗制裁名单，抬高相关航运合规成本；范围有限、可逆，仅官方声明无量化传导。",
+      "weight": {
+        "base": 35.0,
+        "raw_w": 35.0,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R173": {
+      "p": 2,
+      "m": 1,
+      "i": 1,
+      "f": 0,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": false,
+      "red_flag": false,
+      "why": "上海印发金融中心五年规划，属地方目标性文件，无具体规则与价格量成本变量，长期但难落微观。",
+      "weight": {
+        "base": 31.2,
+        "raw_w": 31.2,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "R196": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "四部门发非常规水利用指南，影响工业用水成本与水处理装备需求；指导性非强制，缺企业量化数据。",
+      "weight": {
+        "base": 38.8,
+        "raw_w": 38.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "R277": {
+      "p": 2,
+      "m": 1,
+      "i": 1,
+      "f": 1,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "OFAC制裁伊朗运输网络个人实体船只，增合规与航运成本；单一媒体转述，名单细节与影响待证。",
+      "weight": {
+        "base": 35.0,
+        "raw_w": 35.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    }
+  }
+}

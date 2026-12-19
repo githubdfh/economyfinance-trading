@@ -1,0 +1,954 @@
+{
+  "meta": {
+    "pass": "w4_probe_v05",
+    "model": "qwen4-max",
+    "temperature": 0.0,
+    "prompt_sha": "fb173025fc247aea",
+    "rubric_version": "v0.5-w4",
+    "addendum_file": "analysis/info_weight/prompt_v05_w4_addendum.txt",
+    "input_file": "analysis/info_weight/weight_w4_probe.json",
+    "key_source": "QWEN_TOKEN_PLAN_API_KEY",
+    "usage": {
+      "calls": 10,
+      "prompt_tokens": 74564,
+      "completion_tokens": 4242
+    },
+    "scored": 49,
+    "elapsed_sec": 16.5,
+    "missing_uid": [],
+    "estimated_cost": 0.8729
+  },
+  "scores": {
+    "cls:cls_2564179": {
+      "p": 2,
+      "m": 0,
+      "i": 3,
+      "f": 3,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "欧盟批准口服GLP-1双适应症，改变减重药准入与竞争格局，扩收入池；上市待各国定价，单一媒体故证据2。",
+      "weight": {
+        "base": 56.2,
+        "raw_w": 56.2,
+        "band": "W3",
+        "personal_fit_k": 2
+      }
+    },
+    "cls:cls_2564055": {
+      "p": 3,
+      "m": 1,
+      "i": 3,
+      "f": 2,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "社保基金托管人扩容至非银机构，打破五大行垄断、压低托管费率，规则长期生效；正式办法但媒体转述。",
+      "weight": {
+        "base": 61.3,
+        "raw_w": 61.3,
+        "band": "W3",
+        "personal_fit_k": 2
+      }
+    },
+    "cls:cls_2564075": {
+      "p": 2,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "公司公告被移出美方CMC名单，缓解美国客户准入与合作限制，利于海外收入；可被重新列入，耐久有限。",
+      "weight": {
+        "base": 37.5,
+        "raw_w": 37.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "gelonghui:gelonghui_2814298": {
+      "p": 2,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "公告称美方将其移出军工企业名单，降低海外业务合规与客户流失风险；存在再列入可能，影响期不确定。",
+      "weight": {
+        "base": 37.5,
+        "raw_w": 37.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "cls:cls_2565531": {
+      "p": 2,
+      "m": 3,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "欧央行加息25bp至2.75%抬高贴现率，美光营收超预期并扩回购360亿；多源汇总未独立验证，证据低。",
+      "weight": {
+        "base": 53.8,
+        "raw_w": 53.8,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "eastmoney:eastmoney_202612183958369476": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": false,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "仅以旧消费税规则举例算账，无新增可验证事实；税负后移机制未落地本条，故各维零分。",
+      "weight": {
+        "base": 0.0,
+        "raw_w": 0.0,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261218062427121800": {
+      "p": 2,
+      "m": 0,
+      "i": 3,
+      "f": 3,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "FDA批准新一代减重药并定上市期，扩产品与定价权、影响长期收入；单一快讯证据有限。",
+      "weight": {
+        "base": 56.2,
+        "raw_w": 56.2,
+        "band": "W3",
+        "personal_fit_k": 2
+      }
+    },
+    "stcn:stcn_4386851": {
+      "p": 2,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 2,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "68.5亿同业并购注册生效补聚氨酯链，简易审核首例缩短周期；交易所文件可信，盈利增量待验。",
+      "weight": {
+        "base": 37.5,
+        "raw_w": 37.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261216201016054800": {
+      "p": 1,
+      "m": 1,
+      "i": 2,
+      "f": 3,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "监事会批40亿美元美国建厂20万辆产能，避关税汇率成本、改资本配置；关税背景非新规，单源转述。",
+      "weight": {
+        "base": 47.5,
+        "raw_w": 47.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "cls:cls_2564176": {
+      "p": 2,
+      "m": 1,
+      "i": 2,
+      "f": 2,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "监管批复省级统一法人农商行开业、123家机构并入，改农信治理与资本结构；正式批复，效益未量化。",
+      "weight": {
+        "base": 48.8,
+        "raw_w": 48.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261217230215336800": {
+      "p": 2,
+      "m": 2,
+      "i": 1,
+      "f": 1,
+      "d": 1,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "汇总含欧央行加息、快手罚没4.17亿等新事实，但无单一传导链；罚款一次性、利率仅条件变量，媒体转述证据弱。",
+      "weight": {
+        "base": 36.2,
+        "raw_w": 36.2,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "gelonghui:gelonghui_2817432": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "听证表态加预告芯片自毁与数据中心新规，尚未成文；若落地将增合规成本、限海外算力部署，仅单一媒体转述。",
+      "weight": {
+        "base": 36.2,
+        "raw_w": 36.2,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "ths:ths_5920997": {
+      "p": 1,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "重组委通过粤丰环保全资收购，垃圾焚烧集中度与产能规模提升，尚待注册；发股摊薄与协同未量化，公告级证据。",
+      "weight": {
+        "base": 37.5,
+        "raw_w": 37.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "ths:ths_5920209": {
+      "p": 1,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "反垄断不予禁止，现金购利尔化学23.5%股权可实施，农药权益投资改变资本配置；仍有审批，盈利影响未披露。",
+      "weight": {
+        "base": 35.0,
+        "raw_w": 35.0,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "eastmoney:eastmoney_202612173958014195": {
+      "p": 1,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "上交所审核通过并购粤丰环保并配套募资12亿，处理规模与行业集中度长期提升；待证监会注册，单位经济未明。",
+      "weight": {
+        "base": 37.5,
+        "raw_w": 37.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "stcn:stcn_4385517": {
+      "p": 3,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "两部门正式通知按机组月核发核电零碳证书，1证=1000千瓦时、有效期2年；确立核电环境权益计量规则，为核电增收益留口，但价格未定故I/F仅2。",
+      "weight": {
+        "base": 52.5,
+        "raw_w": 52.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "cls:cls_2564992": {
+      "p": 3,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "全国核发核电零碳证书并与绿证分开统计，可用于非化石消费认证与碳足迹；新增核电环境属性凭证需求，但无交易价格，微观传导有限。",
+      "weight": {
+        "base": 52.5,
+        "raw_w": 52.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "gelonghui:gelonghui_2815942": {
+      "p": 3,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "全国按月核发核电零碳证书，2027年起施行、暂不交易；制度长期改变核电环境权益归属，但短期无价无量，收入影响待观察。",
+      "weight": {
+        "base": 52.5,
+        "raw_w": 52.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261218170155551800": {
+      "p": 3,
+      "m": 0,
+      "i": 3,
+      "f": 3,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "总局附条件批准美团并购麦芽田：管理定价算法独立、数据防火墙并删除敏感信息；限制协同与集中度提升，压制并购后利润与资本回报。",
+      "weight": {
+        "base": 63.7,
+        "raw_w": 63.7,
+        "band": "W3",
+        "personal_fit_k": 2
+      }
+    },
+    "gelonghui:gelonghui_2813803": {
+      "p": 2,
+      "m": 1,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "港税改草案首读，五大行业合资格利润按5%或半税、期限3–5年；降税负吸引投资，但仍处立法阶段且需逐企审批，落地与受益面不确定。",
+      "weight": {
+        "base": 46.2,
+        "raw_w": 46.2,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261216201723877800": {
+      "p": 2,
+      "m": 0,
+      "i": 3,
+      "f": 3,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "FDA批准百癌血检，确立早筛准入与定价权，改写行业利润池及GRAIL长期收入；监管决定但单一媒体转述。",
+      "weight": {
+        "base": 56.2,
+        "raw_w": 56.2,
+        "band": "W3",
+        "personal_fit_k": 2
+      }
+    },
+    "cls:cls_2564204": {
+      "p": 1,
+      "m": 0,
+      "i": 2,
+      "f": 3,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "85亿美元供货承诺加10亿扩产，锁定美光长期订单、资本开支与ROIC；企业公告经单媒转述，无规则变化。",
+      "weight": {
+        "base": 43.8,
+        "raw_w": 43.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "cls:cls_2564236": {
+      "p": 1,
+      "m": 0,
+      "i": 2,
+      "f": 3,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "三星得州投资升至1330亿并增三厂，改变先进制程产能与巨额CAPEX回报风险；公司计划，量产远且证据单一。",
+      "weight": {
+        "base": 43.8,
+        "raw_w": 43.8,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "gelonghui:gelonghui_2815936": {
+      "p": 3,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 3,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "英国拟将执照费改为全民强制征收，扩大BBC缴费基础与收入结构；尚需立法，仅二手媒体转述故证据低。",
+      "weight": {
+        "base": 52.5,
+        "raw_w": 52.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "ths:ths_5923839": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "欧委会依DSA罚TikTok19.1亿欧元，一次性现金支出并强化平台合规成本；罚款可上诉，对长期现金流影响有限。",
+      "weight": {
+        "base": 42.5,
+        "raw_w": 42.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "stcn:stcn_4388136": {
+      "p": 2,
+      "m": 1,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "交易所细则后保利等发债获受理，融资成本与流动性改善；规则范围有限、金额可核，故P2F2E3。",
+      "weight": {
+        "base": 46.2,
+        "raw_w": 46.2,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "ths:ths_5931283": {
+      "p": 2,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "运行许可证落地，机组转商运带来电量收入，40年期限耐久高；单机组审批故P2I1F2。",
+      "weight": {
+        "base": 40.0,
+        "raw_w": 40.0,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261216214216215800": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "欧盟授权印度进口废金属，改变废钢废铝供给与原料成本；仅官员转述单一媒体，E1封顶留意。",
+      "weight": {
+        "base": 36.2,
+        "raw_w": 36.2,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261216235157230800": {
+      "p": 3,
+      "m": 1,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "印欧签协定分阶段降税并给汽车配额，改关税与准入；尚待议会批准、无企业数据，E1F1。",
+      "weight": {
+        "base": 50.0,
+        "raw_w": 50.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "gelonghui:gelonghui_2814409": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 1,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "欧盟解除对印废钢出口限制，影响印度钢厂原料来源与成本；媒体转述未附文件，E1低权重。",
+      "weight": {
+        "base": 36.2,
+        "raw_w": 36.2,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261217154703618800": {
+      "p": 3,
+      "m": 1,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "封关一年官方数据：零关税享惠货值386亿、减免税6136万，降进口成本但无企业落点；区域制度长期，发布会数据可信。",
+      "weight": {
+        "base": 50.0,
+        "raw_w": 50.0,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "ths:ths_5919549": {
+      "p": 3,
+      "m": 1,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "新华社披露封关一年享惠货值与减免税额，关税成本下降可量化，缺具体公司现金流；区域规则耐久，官方口径。",
+      "weight": {
+        "base": 50.0,
+        "raw_w": 50.0,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261218062754835800": {
+      "p": 2,
+      "m": 0,
+      "i": 3,
+      "f": 3,
+      "d": 3,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "FDA正式批准新减肥药，改变减重市场双寡头竞争与定价权，新增收入线并涉自我蚕食；多年影响，监管证据硬。",
+      "weight": {
+        "base": 56.2,
+        "raw_w": 56.2,
+        "band": "W3",
+        "personal_fit_k": 2
+      }
+    },
+    "eastmoney:eastmoney_202612173957980216": {
+      "p": 2,
+      "m": 0,
+      "i": 3,
+      "f": 3,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "两航合并完成，韩国干线集中度与航线议价权提升，收入23万亿韩元、机队230架可核；格局长期，单一媒体报道。",
+      "weight": {
+        "base": 56.2,
+        "raw_w": 56.2,
+        "band": "W3",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261218172137452800": {
+      "p": 2,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 2,
+      "e": 3,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "深市首单重组简易审核生效，68.5亿收购聚氨酯资产扩产能补链，审核提速属程序性；交易所文件确证，影响1–3年。",
+      "weight": {
+        "base": 37.5,
+        "raw_w": 37.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261216232328239800": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 3,
+      "d": 3,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "三星宣布得州投资增至1330亿美元、新建三座2纳米厂，属大额CAPEX与产能承诺，影响折旧与ROIC；仅CNBC单一转述，证据低。",
+      "weight": {
+        "base": 51.2,
+        "raw_w": 51.2,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "cls:cls_2564066": {
+      "p": 2,
+      "m": 0,
+      "i": 3,
+      "f": 3,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "FDA批准Galleri百癌血检上市，形成准入壁垒并打开早筛支付与销量空间，改变公司收入结构；监管决定可验证但细节待补。",
+      "weight": {
+        "base": 56.2,
+        "raw_w": 56.2,
+        "band": "W3",
+        "personal_fit_k": 2
+      }
+    },
+    "gelonghui:gelonghui_2814550": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 3,
+      "d": 3,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "三星得州扩产至1330亿美元并增三座先进制程厂，资本开支与未来折旧、产能格局受影响；来源为单一媒体转述，置信有限。",
+      "weight": {
+        "base": 51.2,
+        "raw_w": 51.2,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261216205106511800": {
+      "p": 2,
+      "m": 0,
+      "i": 1,
+      "f": 2,
+      "d": 2,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "公司公告被移出美国防部1260H名单，涉美业务准入与客户合作限制缓解，但可被重新列入，持续性与收入影响未量化。",
+      "weight": {
+        "base": 37.5,
+        "raw_w": 37.5,
+        "band": "W2",
+        "personal_fit_k": 2
+      }
+    },
+    "ths:ths_5922873": {
+      "p": 3,
+      "m": 2,
+      "i": 2,
+      "f": 2,
+      "d": 3,
+      "e": 2,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "农发行50亿金融债首次面向境外直投发行，利率1.3%/1.3834%、投标6.21倍，降低融资成本并推进一级市场开放，机制将扩围。",
+      "weight": {
+        "base": 60.0,
+        "raw_w": 60.0,
+        "band": "W3",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261217212141314800": {
+      "p": 2,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 2,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "德军49亿美元导弹订单属可量化收入与产能事实，欧洲防务采购需求上行；仅单一媒体转述、无公告细节，故证据低。",
+      "weight": {
+        "base": 42.5,
+        "raw_w": 42.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261218003709480800": {
+      "p": 3,
+      "m": 0,
+      "i": 3,
+      "f": 1,
+      "d": 3,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "FCC表决放宽地方台所有权上限，改变并购准入与集中度，长期影响广播业利润池；未落到具体公司现金流，且为媒体转述。",
+      "weight": {
+        "base": 51.2,
+        "raw_w": 51.2,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261219082744270800": {
+      "p": 3,
+      "m": 1,
+      "i": 3,
+      "f": 1,
+      "d": 3,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "SEC废除穿价禁令，改写全国最优报价执行规则，交易所与做市商定价权及订单流分配重排；无公司量化数据，单一快讯。",
+      "weight": {
+        "base": 55.0,
+        "raw_w": 55.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "gelonghui:gelonghui_2818835": {
+      "p": 3,
+      "m": 2,
+      "i": 3,
+      "f": 1,
+      "d": 3,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "参院通过十年1.4万亿农业法案，补贴与营养支出分配改变农户种植收益及农资需求，财政支出确定；尚待签署，媒体转述。",
+      "weight": {
+        "base": 58.7,
+        "raw_w": 58.7,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "gelonghui:gelonghui_2815847": {
+      "p": 3,
+      "m": 2,
+      "i": 2,
+      "f": 0,
+      "d": 3,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "十年200亿英镑公屋支出并简化强制收购权，改财政分配与地方产权程序；计划周四才公布、单一媒体转述，无企业变量。",
+      "weight": {
+        "base": 47.5,
+        "raw_w": 47.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261218072117681800": {
+      "p": 3,
+      "m": 1,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "欧盟乌克兰签防务协定，10亿欧元拨款换乌解除武器出口禁令并共享知识产权，改准入与订单来源；金额小、媒体转述。",
+      "weight": {
+        "base": 50.0,
+        "raw_w": 50.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "jin10:jin10_20261217210314029800": {
+      "p": 0,
+      "m": 0,
+      "i": 0,
+      "f": 0,
+      "d": 0,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": false,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "罚款系此前欧委会决定，本条仅TikTok反对并将上诉的表态，无新增可验证事实，不计权重。",
+      "weight": {
+        "base": 0.0,
+        "raw_w": 0.0,
+        "band": "W0",
+        "personal_fit_k": 2
+      }
+    },
+    "cls:cls_2565558": {
+      "p": 3,
+      "m": 1,
+      "i": 2,
+      "f": 1,
+      "d": 3,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "签署协定含10亿欧元防空项目与乌方解禁武器出口、共享知识产权，影响防务准入与长期订单；央视单一转述。",
+      "weight": {
+        "base": 50.0,
+        "raw_w": 50.0,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    },
+    "ths:ths_5924967": {
+      "p": 1,
+      "m": 0,
+      "i": 2,
+      "f": 2,
+      "d": 3,
+      "e": 1,
+      "k": 2,
+      "has_new_fact": true,
+      "micro_anchor": true,
+      "red_flag": false,
+      "why": "美光250亿美元建美国首个HBM封装基地，2031投产，属可量化CAPEX与本土供给变化；未落地、单一媒体，护城河未证。",
+      "weight": {
+        "base": 37.5,
+        "raw_w": 37.5,
+        "band": "W1",
+        "personal_fit_k": 2
+      }
+    }
+  }
+}
